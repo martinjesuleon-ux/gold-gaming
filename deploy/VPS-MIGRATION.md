@@ -10,7 +10,7 @@ Confirm the quoted VPS plan, sustained CPU, network/fair-use limits, Ubuntu LTS,
 2. Copy .env.vps.example to .env.vps and chmod 600. Enter the domain and the restored/test Neon branch connection, not production. Use a new administrator secret. Copy relevant gameplay configuration from Render securely; do not assume default flags match production.
 3. Run: docker compose --env-file .env.vps -f compose.vps.yaml config --quiet
 4. Run: docker compose --env-file .env.vps -f compose.vps.yaml up -d --build
-5. Check HTTPS /health, login, movement, inventory, reconnect, WebSocket upgrades and browser FPS. Ensure only the proxy has publicly mapped ports. The test branch must never receive production users.
+5. Run `node deploy/smoke-vps.js https://YOUR_DOMAIN` from a machine outside the VPS with Node 22. This verifies HTTPS certificate/health, database readiness, and an anonymous Socket.IO WebSocket handshake without joining or changing game data. Then test login, movement, inventory, reconnect and browser FPS. A successful probe does not prove gameplay, latency under load, or account persistence. Ensure only the proxy has publicly mapped ports. The test branch must never receive production users.
 6. Run bash deploy/backup-vps.sh with direct connection settings; retain encrypted off-VPS copies and test restore on a separate PostgreSQL 16 instance. Archive list verification is not a full restore test.
 
 ## Cutover
