@@ -1,0 +1,19 @@
+name: Verify VPS backup restore
+on:
+  pull_request:
+    branches: [main]
+    paths:
+      - 'deploy/**'
+      - 'compose.vps.yaml'
+      - 'test/backup-vps-ci.sh'
+      - '.github/workflows/backup-restore.yml'
+permissions:
+  contents: read
+jobs:
+  backup-restore:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 8
+    steps:
+      - uses: actions/checkout@v4
+      - name: Verify backup and restore in disposable PostgreSQL
+        run: bash test/backup-vps-ci.sh
