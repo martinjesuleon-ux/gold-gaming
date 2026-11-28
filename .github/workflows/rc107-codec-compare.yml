@@ -1,0 +1,45 @@
+name: RC107 paired codec benchmark
+on:
+  pull_request:
+    branches: [main]
+    paths:
+      - 'public/network-state-v280.js'
+      - '.github/workflows/rc107-codec-compare.yml'
+permissions:
+  contents: read
+jobs:
+  compare:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: 8964d17442b97928e8fd16d1b3efce09f03b6868
+          path: baseline
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ github.event.pull_request.head.sha }}
+          path: candidate
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - name: Compare both codecs on the same runner and workload
+        run: |
+          cp baseline/test/rc106-snapshot-stage-benchmark.js candidate/test/
+          node <<'NODE'
+          const assert=require('node:assert/strict');
+          const a=require('./baseline/test/rc106-snapshot-stage-benchmark').benchmark;
+          const b=require('./candidate/test/rc106-snapshot-stage-benchmark').benchmark;
+          a({clients:20,ticks:40});b({clients:20,ticks:40});
+          const median=arr=>[...arr].sort((x,y)=>x-y)[Math.floor(arr.length/2)];
+          for(const clients of [40,100])for(const staggered of [false,true]){
+            const samples=[];
+            for(let i=0;i<7;i++){
+              const opts={clients,ticks:200,staggered};
+              let x,y;if(i%2){y=b(opts);x=a(opts);}else{x=a(opts);y=b(opts);}
+              assert.equal(y.bytes,x.bytes);assert.equal(y.frames,x.frames);
+              samples.push({baselineMs:x.stages.encode.totalMs,candidateMs:y.stages.encode.totalMs,ratio:y.stages.encode.totalMs/x.stages.encode.totalMs,bytes:y.bytes});
+            }
+            console.log('RC107 PAIRED: '+JSON.stringify({clients,staggered,medianRatio:median(samples.map(s=>s.ratio)),samples}));
+          }
+          NODE
