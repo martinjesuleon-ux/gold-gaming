@@ -19,9 +19,10 @@ const assert=require('node:assert/strict'),path=require('node:path'),{chromium}=
    const fallback=render(shot,s=>{const unavailable=ggProjectileGPU282.create({createElement:()=>({getContext:()=>null})});const ok=unavailable.draw(ctx,[s],screen,256,128,1,0);if(!ok)ggProjectiles238.draw(ctx,s,screen,0,false);return !ok;});
    const rocket={...shot,rocket:true,kind:'rocket',ammo:'PLT-2021',color:'#ef6b47',count:1,progress:.5,tailProgress:0,sideX:0,sideY:1};
    const single=render(rocket,draw),salvo=render({...rocket,count:5},draw);
-   return {normal,wide,boss,fallback,single,salvo};
+   const impact=render({...shot,impact:.25},draw),rocketImpact=render({...rocket,impact:.25},draw),expired=render({...shot,impact:1},draw);
+   return {normal,wide,boss,fallback,single,salvo,impact,rocketImpact,expired};
   });
-  assert.deepEqual(errors,[]);assert.equal(result.normal.ok,true,'GPU failed to draw in browser fixture');assert.ok(result.normal.visible>0&&result.normal.red>0);assert.ok(result.wide.ok&&result.wide.visible>result.normal.visible*1.5,'enhanced laser must visibly widen');assert.ok(result.boss.ok&&result.boss.blue>0);assert.ok(result.fallback.ok&&result.fallback.red>0);assert.ok(result.single.ok&&result.single.red>0);assert.ok(result.salvo.ok&&result.salvo.visible>result.single.visible*2);
+  assert.deepEqual(errors,[]);assert.equal(result.normal.ok,true,'GPU failed to draw in browser fixture');assert.ok(result.normal.visible>0&&result.normal.red>0);assert.ok(result.wide.ok&&result.wide.visible>result.normal.visible*1.5,'enhanced laser must visibly widen');assert.ok(result.boss.ok&&result.boss.blue>0);assert.ok(result.fallback.ok&&result.fallback.red>0);assert.ok(result.single.ok&&result.single.red>0);assert.ok(result.salvo.ok&&result.salvo.visible>result.single.visible*2);assert.ok(result.impact.ok&&result.impact.red>0);assert.ok(result.rocketImpact.ok&&result.rocketImpact.visible>result.impact.visible);assert.ok(result.expired.ok&&result.expired.visible===0);
   console.log('WEBGL BROWSER SMOKE: '+JSON.stringify(result));console.log('PASS: actual WebGL pixel output, enhanced beam width, boss pulse color, Canvas fallback. Software GL only; no hardware FPS claims.');
  }finally{await browser.close();}
 })().catch(e=>{console.error(e);process.exitCode=1;});

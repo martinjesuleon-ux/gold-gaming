@@ -1,11 +1,12 @@
 'use strict';
 (function(root){
- // Gold-only experimental batch: beams, pulses and rocket salvos; impacts and SAB remain on Canvas.
- function eligible(s){return !!s&&s.impact===null&&s.ammo!=='SAB-50'&&(!s.rocket||[1,3,5].includes(s.count)&&[s.progress,s.tailProgress,s.sideX,s.sideY].every(Number.isFinite))&&/^#[0-9a-f]{6}$/i.test(s.color||'');}
+ // Gold-only experimental batch: beams, pulses, rocket salvos and impact rings; SAB remains on Canvas.
+ function eligible(s){return !!s&&s.ammo!=='SAB-50'&&/^#[0-9a-f]{6}$/i.test(s.color||'')&&(s.impact===null?(!s.rocket||[1,3,5].includes(s.count)&&[s.progress,s.tailProgress,s.sideX,s.sideY].every(Number.isFinite)):Number.isFinite(s.impact)&&s.impact>=0&&s.impact<=1);}
  function rgb(hex){return [parseInt(hex.slice(1,3),16)/255,parseInt(hex.slice(3,5),16)/255,parseInt(hex.slice(5,7),16)/255];}
  function mesh(samples,screen,glow=0){const out=[];
   function poly(points,x,y,a,color,alpha=1){const cos=Math.cos(a),sin=Math.sin(a);const v=([dx,dy])=>out.push(x+dx*cos-dy*sin,y+dx*sin+dy*cos,color[0],color[1],color[2],alpha);for(let i=1;i<points.length-1;i++){v(points[0]);v(points[i]);v(points[i+1]);}}
-  for(const s of samples){if(!eligible(s))continue;const h=screen(s.head.x,s.head.y),t=screen(s.tail.x,s.tail.y),l=Math.hypot(h.x-t.x,h.y-t.y);if(![h.x,h.y,t.x,t.y,s.angle,l].every(Number.isFinite)||l<=.1)continue;if(s.rocket){
+  function ring(x,y,r,width,c,alpha){const inner=Math.max(0,r-width/2),outer=r+width/2,segments=32;for(let i=0;i<segments;i++){const a=2*Math.PI*i/segments,b=2*Math.PI*(i+1)/segments;poly([[inner*Math.cos(a),inner*Math.sin(a)],[outer*Math.cos(a),outer*Math.sin(a)],[outer*Math.cos(b),outer*Math.sin(b)],[inner*Math.cos(b),inner*Math.sin(b)]],x,y,0,c,alpha);}}
+  for(const s of samples){if(!eligible(s))continue;const h=screen(s.head.x,s.head.y);if(s.impact!==null){if(![h.x,h.y].every(Number.isFinite))continue;const f=s.impact,r=2+f*(s.rocket?24:13),c=rgb(s.color),alpha=(1-f)*.85;if(alpha>0){if(!s.alien&&glow>0)ring(h.x,h.y,r,2+8*glow,c,alpha*.18);ring(h.x,h.y,r,2,c,alpha);}continue;}const t=screen(s.tail.x,s.tail.y),l=Math.hypot(h.x-t.x,h.y-t.y);if(![h.x,h.y,t.x,t.y,s.angle,l].every(Number.isFinite)||l<=.1)continue;if(s.rocket){
     const n=s.count,spread=(i,p)=>(i-(n-1)/2)*12*Math.sin(Math.PI*Math.max(0,Math.min(1,p))),c=rgb(s.color);
     for(let i=0;i<n;i++){
      const a=spread(i,s.progress),b=spread(i,s.tailProgress),x=h.x+s.sideX*a,y=h.y+s.sideY*a,tx=t.x+s.sideX*b,ty=t.y+s.sideY*b,angle=Math.atan2(y-ty,x-tx),len=Math.hypot(x-tx,y-ty);
