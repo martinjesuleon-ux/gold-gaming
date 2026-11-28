@@ -370,6 +370,16 @@
  }
  const droneColors=Object.freeze({Havoc:'#ff3838',Hercules:'#398dff',Spartan:'#ff8a24'});
  function droneColor(design){return Object.hasOwn(droneColors,design)?droneColors[design]:'#aab4bd';}
+ // Shared bounded appearance descriptors; no cached animation frames or asset contents.
+ const droneAppearanceCache=new Map();
+ function droneAppearance(code,rank,design){
+  const theme=root.ggVisualTheme?.current()||'gold',key=JSON.stringify([theme,code,rank,design]);
+  if(droneAppearanceCache.has(key)){const hit=droneAppearanceCache.get(key);droneAppearanceCache.delete(key);droneAppearanceCache.set(key,hit);return hit;}
+  const kind=droneKind(code,rank),color=droneColor(design),assetKey=design==='Spartan'?'sprite:'+kind+':Spartan':design?'drone:'+code+':'+rank+':'+design:undefined;
+  const value=Object.freeze({kind,color,assetKey,rankLabel:rank>1?String(rank):null});
+  if(droneAppearanceCache.size>=128)droneAppearanceCache.delete(droneAppearanceCache.keys().next().value);
+  droneAppearanceCache.set(key,value);return value;
+ }
  let skyCache=null;
  function sky(c,w,h,mapId){
   if(!Number.isFinite(w)||!Number.isFinite(h)||w<=0||h<=0)return;
@@ -440,5 +450,5 @@
  }
  function nameWidth(ctx,cache,name){const font=ctx.font;if(cache.name!==name||cache.font!==font||!Number.isFinite(cache.width)){cache.name=name;cache.font=font;cache.width=ctx.measureText(name).width;}return cache.width;}
  function safeRatio(value,max){return Number.isFinite(value)&&Number.isFinite(max)&&max>0?Math.max(0,Math.min(1,value/max)):0;}
- root.ggGraphics161={draw,portal,droneColor,droneKind,npcStyle,playerStyle,formationOffsets,labelLayout,cachedLabelLayout,nameWidth,safeRatio,sky};
+ root.ggGraphics161={draw,portal,droneColor,droneKind,droneAppearance,npcStyle,playerStyle,formationOffsets,labelLayout,cachedLabelLayout,nameWidth,safeRatio,sky};
 })(window);

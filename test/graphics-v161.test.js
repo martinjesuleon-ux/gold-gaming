@@ -22,7 +22,7 @@ test('each drone palette reflects its equipped design, not its rank or unknown v
  const color=window.ggGraphics161.droneColor;
  assert.equal(color(undefined),'#aab4bd');assert.equal(color(null),'#aab4bd');assert.equal(color('unknown'),'#aab4bd');
  assert.equal(color('Havoc'),'#ff3838');assert.equal(color('Hercules'),'#398dff');assert.equal(color('Spartan'),'#ff8a24');
- assert.match(read('game.js'),/droneColor\(drone\?\.design\)/);
+ assert.match(read('game.js'),/droneAppearance\(drone\?\.code,drone\?\.rank,drone\?\.design\)/);
 });
 
 test('NPC variants use different species silhouettes and preserve blue Boss Kristallin',()=>{
@@ -77,7 +77,7 @@ test('four VANT hulls render independently of equipped design colors',()=>{
  assert.equal(new Set(codes.map(g.droneKind)).size,4);
  assert.equal(g.droneKind('unknown'),'drone');
  for(const code of codes)for(const design of designs){g.draw(c,g.droneKind(code),g.droneColor(design));g.draw(c,g.droneKind(code),g.droneColor(design));}
- assert.equal(canvases,16);assert.match(read('game.js'),/droneKind\(drone\?\.code,drone\?\.rank\)/);
+ assert.equal(canvases,16);assert.match(read('game.js'),/graphics.draw\(ctx,appearance.kind,color,0,appearance.assetKey\)/);
 });
 
 test('detailed NPC hulls render for every NPC in the catalog without invalid geometry',()=>{
@@ -208,3 +208,7 @@ test('name, rank and gate marks retain one screen-space anchor during a full tur
  test('all thirteen hulls have distinct stock palettes independent of the viewer',()=>{const window={};vm.runInNewContext(read('graphics-v161.js'),{window});const g=window.ggGraphics161,ships=require('../data/catalog-v13.json').ships;assert.equal(new Set(ships.map(s=>g.playerStyle(s.id,null,true).color)).size,ships.length);for(const ship of ships)assert.equal(g.playerStyle(ship.id,null,true).color,g.playerStyle(ship.id,null,false).color);});
 
 test('stable ship label layout is reused across movement, rotation and vitals but invalidates on geometry changes',()=>{const window={};vm.runInNewContext(read('graphics-v161.js'),{window});const g=window.ggGraphics161,c={},o={ship:'goliath',type:'pilot',hp:100},v=g.playerStyle('goliath',null,true),normal=g.formationOffsets(10,'normal');const a=g.cachedLabelLayout(c,o,v,false,1,normal);assert.deepEqual(a,g.labelLayout(o,v,false,1,0,normal));for(let i=0;i<1000;i++)assert.equal(g.cachedLabelLayout(c,{...o,hp:i,angle:i},v,false,1,normal),a);const drill=g.formationOffsets(10,'drill'),b=g.cachedLabelLayout(c,o,v,false,1,drill);assert.notEqual(a,b);assert.deepEqual(b,g.labelLayout(o,v,false,1,0,drill));assert.notEqual(g.cachedLabelLayout(c,o,v,false,1.2,drill),b);const npc=g.npcStyle('Boss Kristallin','boss'),n=g.cachedLabelLayout(c,{type:'boss'},npc,true,1.7,[]);assert.equal(g.cachedLabelLayout(c,{type:'boss',hp:10},npc,true,1.7,[]),n);assert.equal(n.width,90);});
+
+test('VANT appearance descriptors preserve design, rank and theme-specific asset keys',()=>{let theme='gold';const window={ggVisualTheme:{current:()=>theme}};vm.runInNewContext(read('graphics-v161.js'),{window});const g=window.ggGraphics161,a=g.droneAppearance('iris',6,'Spartan');assert.equal(a.kind,g.droneKind('iris',6));assert.equal(a.color,g.droneColor('Spartan'));assert.equal(a.assetKey,'sprite:'+a.kind+':Spartan');assert.equal(a.rankLabel,'6');assert.equal(g.droneAppearance('iris',6,'Spartan'),a);theme='classic';const b=g.droneAppearance('iris',6,'Spartan');assert.notEqual(a,b);assert.equal(b.kind,g.droneKind('iris',6));assert.equal(g.droneAppearance('iris',1,'Havoc').rankLabel,null);assert.equal(g.droneAppearance('iris',5,'Hercules').assetKey,'drone:iris:5:Hercules');});
+
+test('formation drawing uses descriptor output while preserving original fill-only rank and local asset preference',()=>{let theme='gold',calls=[],labels=[],local=false;const window={ggVisualTheme:{current:()=>theme},ggLocalGoliath:{drone:()=>local}};vm.runInNewContext(read('graphics-v161.js'),{window});const g=window.ggGraphics161;g.draw=(ctx,...args)=>calls.push(args);const ctx={save(){},restore(){},translate(){},fillText(...args){labels.push(args);}};const game=read('game.js'),a=game.indexOf('function drawFormation('),b=game.indexOf('// Visual-only interpolation:',a);const draw=vm.runInNewContext(game.slice(a,b)+';drawFormation',{window,ctx});const o={droneVisuals:[{code:'iris',rank:6,design:'Spartan'},{code:'apis',rank:1,design:'Havoc'}]};const offsets=[{x:1,y:2},{x:3,y:4}];for(const mode of ['gold','classic']){theme=mode;calls=[];labels=[];draw(o,offsets,.5);assert.deepEqual(calls[0],[g.droneKind('iris',6),g.droneColor('Spartan'),0,'sprite:'+g.droneKind('iris',6)+':Spartan']);assert.deepEqual(calls[1],[g.droneKind('apis',1),g.droneColor('Havoc'),0,'drone:apis:1:Havoc']);assert.deepEqual(labels,[['6',-2,10]]);}local=true;calls=[];draw(o,offsets);assert.equal(calls.length,0);});
