@@ -1,0 +1,36 @@
+'use strict';
+(function(root){
+ // Gold-only experimental batch: faceted laser/pulse geometry; special shots remain on Canvas.
+ function eligible(s){return !!s&&s.impact===null&&!s.rocket&&s.ammo!=='SAB-50'&&/^#[0-9a-f]{6}$/i.test(s.color||'');}
+ function rgb(hex){return [parseInt(hex.slice(1,3),16)/255,parseInt(hex.slice(3,5),16)/255,parseInt(hex.slice(5,7),16)/255];}
+ function mesh(samples,screen,glow=0){const out=[];
+  function poly(points,x,y,a,color,alpha=1){const cos=Math.cos(a),sin=Math.sin(a);const v=([dx,dy])=>out.push(x+dx*cos-dy*sin,y+dx*sin+dy*cos,color[0],color[1],color[2],alpha);for(let i=1;i<points.length-1;i++){v(points[0]);v(points[i]);v(points[i+1]);}}
+  for(const s of samples){if(!eligible(s))continue;const h=screen(s.head.x,s.head.y),t=screen(s.tail.x,s.tail.y),l=Math.hypot(h.x-t.x,h.y-t.y);if(![h.x,h.y,t.x,t.y,s.angle,l].every(Number.isFinite)||l<=.1)continue;const w=s.alien?(s.kind==='boss'?5:3.5):(s.ammo==='RSB-75'?3.5:2)*(s.enhanced?3:1),c=rgb(s.color);
+   const hull=(r)=>s.alien?[[0,0],[-l*.30,-r],[-l*.72,-r*.72],[-l,0],[-l*.72,r*.72],[-l*.30,r]]:[[0,0],[-l*.16,-r],[-l*.72,-r*.65],[-l,0],[-l*.72,r*.65],[-l*.16,r]];
+   if(!s.alien&&glow>0)poly(hull(w+6*glow),h.x,h.y,s.angle,c,.18*glow);
+   poly(hull(w),h.x,h.y,s.angle,c);
+   const core=s.alien?[[-l*.12,0],[-l*.39,-w*.43],[-l*.67,0],[-l*.39,w*.43]]:[[-l*.06,0],[-l*.22,-w*.38],[-l*.85,0],[-l*.22,w*.38]];
+   poly(core,h.x,h.y,s.angle,rgb(s.alien?(s.kind==='boss'?'#d7eeff':'#ffd2b0'):'#fff7df'));
+  }return new Float32Array(out);
+ }
+ function create(doc){let canvas,gl,program,buffer,loc,position,color,failed=false;
+  function initialize(){
+   if(failed)return false;if(gl)return !gl.isContextLost();
+   try{canvas=doc.createElement('canvas');gl=canvas.getContext('webgl',{alpha:true,premultipliedAlpha:true,antialias:true,depth:false,stencil:false,preserveDrawingBuffer:true,failIfMajorPerformanceCaveat:true});if(!gl)throw Error('webgl');
+    canvas.addEventListener('webglcontextlost',()=>{failed=true;});
+    const shader=(type,src)=>{const s=gl.createShader(type);gl.shaderSource(s,src);gl.compileShader(s);if(!gl.getShaderParameter(s,gl.COMPILE_STATUS)){gl.deleteShader(s);throw Error('shader');}return s;};
+    program=gl.createProgram();const v=shader(gl.VERTEX_SHADER,'attribute vec2 pos;attribute vec4 rgba;uniform vec2 viewport;varying vec4 c;void main(){gl_Position=vec4(pos.x/viewport.x*2.0-1.0,1.0-pos.y/viewport.y*2.0,0.0,1.0);c=rgba;}'),f=shader(gl.FRAGMENT_SHADER,'precision mediump float;varying vec4 c;void main(){gl_FragColor=vec4(c.rgb*c.a,c.a);}');gl.attachShader(program,v);gl.attachShader(program,f);gl.linkProgram(program);gl.deleteShader(v);gl.deleteShader(f);if(!gl.getProgramParameter(program,gl.LINK_STATUS))throw Error('link');
+    buffer=gl.createBuffer();loc=gl.getUniformLocation(program,'viewport');position=gl.getAttribLocation(program,'pos');color=gl.getAttribLocation(program,'rgba');if(!buffer||loc===null||position<0||color<0)throw Error('buffer');return true;
+   }catch{failed=true;return false;}
+  }
+  function draw(ctx,samples,screen,w,h,dpr,glow){if(!samples.length)return true;if(![w,h,dpr].every(Number.isFinite)||w<=0||h<=0||dpr<=0||!initialize())return false;
+   try{const width=Math.round(w*dpr),height=Math.round(h*dpr),max=gl.getParameter(gl.MAX_RENDERBUFFER_SIZE);if(width>max||height>max||width*height>16777216)return false;if(canvas.width!==width)canvas.width=width;if(canvas.height!==height)canvas.height=height;
+    const data=mesh(samples,screen,glow);if(!data.length)return true;
+    gl.viewport(0,0,width,height);gl.clearColor(0,0,0,0);gl.clear(gl.COLOR_BUFFER_BIT);gl.disable(gl.DEPTH_TEST);gl.enable(gl.BLEND);gl.blendFunc(gl.ONE,gl.ONE_MINUS_SRC_ALPHA);gl.useProgram(program);gl.uniform2f(loc,w,h);gl.bindBuffer(gl.ARRAY_BUFFER,buffer);gl.bufferData(gl.ARRAY_BUFFER,data,gl.DYNAMIC_DRAW);gl.enableVertexAttribArray(position);gl.vertexAttribPointer(position,2,gl.FLOAT,false,24,0);gl.enableVertexAttribArray(color);gl.vertexAttribPointer(color,4,gl.FLOAT,false,24,8);gl.drawArrays(gl.TRIANGLES,0,data.length/6);
+    if(gl.isContextLost()||gl.getError()!==gl.NO_ERROR){failed=true;return false;}ctx.drawImage(canvas,0,0,w,h);return true;
+   }catch{failed=true;return false;}
+  }
+  return {draw,eligible};
+ }
+ const api={create,eligible,mesh};if(typeof module!=='undefined'&&module.exports)module.exports=api;else root.ggProjectileGPU282=api;
+})(typeof globalThis!=='undefined'?globalThis:this);
