@@ -37,3 +37,10 @@ jobs:
       - run: npm test
       - name: Verify 40 authenticated pilots on disposable PostgreSQL
         run: node test/rc21-load-ci.js
+
+      - name: Validate VPS deployment configuration and container build
+        run: |
+          cp .env.vps.example .env.vps
+          docker compose --env-file .env.vps -f compose.vps.yaml config --quiet
+          bash -n deploy/backup-vps.sh
+          docker build -t gold-gaming:ci .
