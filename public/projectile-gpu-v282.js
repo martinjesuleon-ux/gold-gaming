@@ -25,6 +25,16 @@
    poly(core,h.x,h.y,s.angle,rgb(s.alien?(s.kind==='boss'?'#d7eeff':'#ffd2b0'):'#fff7df'));
   }return new Float32Array(out);
  }
+ // Physical-pixel bounds of the complete triangle batch, including glow and sparks.
+ // Two pixels of padding accommodate edge antialiasing.
+ function meshBounds(data,w,h,width,height){
+  if(!data.length||![w,h,width,height].every(v=>Number.isFinite(v)&&v>0))return null;
+  let minX=Infinity,minY=Infinity,maxX=-Infinity,maxY=-Infinity;
+  for(let i=0;i<data.length;i+=6){const x=data[i],y=data[i+1];if(!Number.isFinite(x)||!Number.isFinite(y))return null;minX=Math.min(minX,x);minY=Math.min(minY,y);maxX=Math.max(maxX,x);maxY=Math.max(maxY,y);}
+  if(maxX<0||maxY<0||minX>w||minY>h)return null;
+  const sx=width/w,sy=height/h,x=Math.max(0,Math.floor(minX*sx)-2),y=Math.max(0,Math.floor(minY*sy)-2),r=Math.min(width,Math.ceil(maxX*sx)+2),b=Math.min(height,Math.ceil(maxY*sy)+2);
+  return r>x&&b>y?{x,y,width:r-x,height:b-y}:null;
+ }
  function create(doc){let canvas,gl,program,buffer,loc,position,color,failed=false;let attempts=0,successes=0,fallbacks=0,elapsedMs=0;
   function initialize(){
    if(failed)return false;if(gl)return !gl.isContextLost();
@@ -36,10 +46,10 @@
    }catch{failed=true;return false;}
   }
   function render(ctx,samples,screen,w,h,dpr,glow,extraVertices=null){if(!samples.length&&!extraVertices?.length)return true;if(![w,h,dpr].every(Number.isFinite)||w<=0||h<=0||dpr<=0||!initialize())return false;
-   try{const width=Math.round(w*dpr),height=Math.round(h*dpr),max=gl.getParameter(gl.MAX_RENDERBUFFER_SIZE);if(width>max||height>max||width*height>16777216)return false;if(canvas.width!==width)canvas.width=width;if(canvas.height!==height)canvas.height=height;
-    let data=mesh(samples,screen,glow);if(extraVertices?.length){if(!(extraVertices instanceof Float32Array)||extraVertices.length>160*36||extraVertices.length%36!==0)return false;const combined=new Float32Array(data.length+extraVertices.length);combined.set(data);combined.set(extraVertices,data.length);data=combined;}if(!data.length)return true;
-    gl.viewport(0,0,width,height);gl.clearColor(0,0,0,0);gl.clear(gl.COLOR_BUFFER_BIT);gl.disable(gl.DEPTH_TEST);gl.enable(gl.BLEND);gl.blendFunc(gl.ONE,gl.ONE_MINUS_SRC_ALPHA);gl.useProgram(program);gl.uniform2f(loc,w,h);gl.bindBuffer(gl.ARRAY_BUFFER,buffer);gl.bufferData(gl.ARRAY_BUFFER,data,gl.DYNAMIC_DRAW);gl.enableVertexAttribArray(position);gl.vertexAttribPointer(position,2,gl.FLOAT,false,24,0);gl.enableVertexAttribArray(color);gl.vertexAttribPointer(color,4,gl.FLOAT,false,24,8);gl.drawArrays(gl.TRIANGLES,0,data.length/6);
-    if(gl.isContextLost()||gl.getError()!==gl.NO_ERROR){failed=true;return false;}ctx.drawImage(canvas,0,0,w,h);return true;
+   try{const width=Math.round(w*dpr),height=Math.round(h*dpr),max=gl.getParameter(gl.MAX_RENDERBUFFER_SIZE);if(width<1||height<1||width>max||height>max||width*height>16777216)return false;if(canvas.width!==width)canvas.width=width;if(canvas.height!==height)canvas.height=height;
+    let data=mesh(samples,screen,glow);if(extraVertices?.length){if(!(extraVertices instanceof Float32Array)||extraVertices.length>160*36||extraVertices.length%36!==0)return false;const combined=new Float32Array(data.length+extraVertices.length);combined.set(data);combined.set(extraVertices,data.length);data=combined;}if(!data.length)return true;if(!data.every(Number.isFinite))return false;const bounds=meshBounds(data,w,h,width,height);if(!bounds)return true;
+    gl.viewport(0,0,width,height);gl.enable(gl.SCISSOR_TEST);gl.scissor(bounds.x,height-bounds.y-bounds.height,bounds.width,bounds.height);gl.clearColor(0,0,0,0);gl.clear(gl.COLOR_BUFFER_BIT);gl.disable(gl.DEPTH_TEST);gl.enable(gl.BLEND);gl.blendFunc(gl.ONE,gl.ONE_MINUS_SRC_ALPHA);gl.useProgram(program);gl.uniform2f(loc,w,h);gl.bindBuffer(gl.ARRAY_BUFFER,buffer);gl.bufferData(gl.ARRAY_BUFFER,data,gl.DYNAMIC_DRAW);gl.enableVertexAttribArray(position);gl.vertexAttribPointer(position,2,gl.FLOAT,false,24,0);gl.enableVertexAttribArray(color);gl.vertexAttribPointer(color,4,gl.FLOAT,false,24,8);gl.drawArrays(gl.TRIANGLES,0,data.length/6);
+    if(gl.isContextLost()||gl.getError()!==gl.NO_ERROR){failed=true;return false;}const {x,y,width:sw,height:sh}=bounds;ctx.drawImage(canvas,x,y,sw,sh,x*w/width,y*h/height,sw*w/width,sh*h/height);return true;
    }catch{failed=true;return false;}
   }
   function draw(ctx,samples,screen,w,h,dpr,glow,extraVertices=null){if(!samples.length&&!extraVertices?.length)return true;const start=globalThis.performance?.now()??0;const ok=render(ctx,samples,screen,w,h,dpr,glow,extraVertices);attempts++;if(ok)successes++;else fallbacks++;elapsedMs+=Math.max(0,(globalThis.performance?.now()??start)-start);return ok;}
@@ -47,5 +57,5 @@
   function metrics(){return {attempts,successes,fallbacks,elapsedMs,failed};}
   return {draw,eligible,metrics,resetMetrics};
  }
- const api={create,eligible,mesh};if(typeof module!=='undefined'&&module.exports)module.exports=api;else root.ggProjectileGPU282=api;
+ const api={create,eligible,mesh,meshBounds};if(typeof module!=='undefined'&&module.exports)module.exports=api;else root.ggProjectileGPU282=api;
 })(typeof globalThis!=='undefined'?globalThis:this);

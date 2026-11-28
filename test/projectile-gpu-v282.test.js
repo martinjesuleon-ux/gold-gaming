@@ -1,5 +1,5 @@
 'use strict';
-const test=require('node:test'),assert=require('node:assert/strict'),{eligible,mesh,create}=require('../public/projectile-gpu-v282');
+const test=require('node:test'),assert=require('node:assert/strict'),{eligible,mesh,create,meshBounds}=require('../public/projectile-gpu-v282');
 const s={head:{x:100,y:100},tail:{x:60,y:100},angle:0,kind:'player',ammo:'LCB-10',impact:null,color:'#ef4643',rocket:false,alien:false,enhanced:false};
 const screen=(x,y)=>({x,y});
 test('malformed rockets, SAB, invalid impacts and invalid colors stay on Canvas',()=>{assert.equal(eligible(s),true);for(const override of [{rocket:true},{ammo:'SAB-50'},{impact:-1},{impact:2},{impact:NaN},{color:'red'}])assert.equal(eligible({...s,...override}),false);});
@@ -16,3 +16,5 @@ test('impact rings expand by ammunition type and fade out without changing damag
 test('Kamikaze GPU mesh keeps circular radius, fade and bounded subdivision; huge blasts use Canvas',()=>{const blast={kind:'kamikaze-visual',head:{x:200,y:100},radius:70,fade:.75};assert.ok(eligible(blast));const v=mesh([blast],screen);assert.ok(v.length>0&&v.length<20000&&v.every(Number.isFinite));const xs=Array.from(v).filter((_,i)=>i%6===0);assert.ok(Math.abs(Math.max(...xs)-273.5)<.01);assert.ok(Math.abs(Math.min(...xs)-126.5)<.01);assert.equal(mesh([{...blast,fade:0}],screen).length,0);assert.equal(eligible({...blast,radius:5000}),false);assert.equal(eligible({...blast,fade:2}),false);});
 
 test('GPU telemetry counts attempted draws and fallback but excludes empty draws and resets',()=>{const gpu=create({createElement:()=>({getContext:()=>null})});assert.equal(gpu.draw({},[],screen,800,600,1,1),true);assert.equal(gpu.metrics().attempts,0);assert.equal(gpu.draw({},[s],screen,800,600,1,1),false);assert.equal(gpu.metrics().attempts,1);assert.equal(gpu.metrics().successes,0);assert.equal(gpu.metrics().fallbacks,1);assert.equal(gpu.metrics().failed,true);gpu.resetMetrics();assert.equal(gpu.metrics().attempts,0);assert.equal(gpu.metrics().failed,true);});
+
+test('physical GPU bounds cover vertices with antialias padding and clamp to viewport',()=>{const d=mesh([s],screen,1),b=meshBounds(d,256,128,512,256);assert.ok(b.x>0&&b.y>0&&b.width<512&&b.height<256);for(let i=0;i<d.length;i+=6){assert.ok(d[i]*2>=b.x&&d[i]*2<=b.x+b.width);assert.ok(d[i+1]*2>=b.y&&d[i+1]*2<=b.y+b.height);}assert.equal(meshBounds(d,10,10,20,20),null);const edge=mesh([{...s,head:{x:10,y:1},tail:{x:-30,y:1}}],screen,1),e=meshBounds(edge,256,128,512,256);assert.equal(e.x,0);assert.equal(e.y,0);assert.ok(e.width>0&&e.height>0);});
