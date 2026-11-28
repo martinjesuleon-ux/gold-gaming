@@ -19,10 +19,10 @@ async function main(){
  let accounts,game,base;
  const tag=crypto.randomBytes(4).toString('hex');
  async function connect(i){
-  const modern=i!==0,codec=decoder(),stats={modern,wire:0,full:0,frames:0,deltas:0,skipped:0};
+  const modern=i!==0,codec=decoder(),stats={modern,wire:0,full:0,frames:0,deltas:0,skipped:0,received:0,keyframes:0,decoded:0};
   const s=io(base,{transports:['websocket'],forceNew:true,reconnection:false,autoConnect:false,auth:modern?{stateProtocol:80}:{},extraHeaders:{Cookie:'gg_session='+tokens[i]}});network.set(s,stats);
   sockets.push(s);
-  s.on('state',packet=>{const state=modern?codec.decode(packet):packet;if(!state){if(measuring)stats.skipped++;return;}states.set(s.id,state);if(measuring){stats.frames++;stats.wire+=Buffer.byteLength(JSON.stringify(packet));stats.full+=Buffer.byteLength(JSON.stringify(state));if(packet.v===80&&packet.d)stats.deltas++;}});
+  s.on('state',packet=>{stats.received++;if(packet?.v===80&&packet.f)stats.keyframes++;const state=modern?codec.decode(packet):packet;if(!state){if(measuring)stats.skipped++;return;}stats.decoded++;states.set(s.id,state);if(measuring){stats.frames++;stats.wire+=Buffer.byteLength(JSON.stringify(packet));stats.full+=Buffer.byteLength(JSON.stringify(state));if(packet.v===80&&packet.d)stats.deltas++;}});
   const connection=once(s,'connect');s.connect();
   await Promise.race([connection,wait(10000).then(()=>{if(!s.connected)throw Error('connect timeout');})]);
   const ack=await s.timeout(60000).emitWithAck('join',{});
@@ -43,7 +43,7 @@ async function main(){
   assert.equal(pilots.filter(x=>x.ack.ok).length,40,JSON.stringify(pilots.filter(x=>!x.ack.ok).map(x=>x.ack)));
   assert.equal((await health()).players,40);
   const overflow=await connect(40);assert.equal(overflow.ack.ok,false);assert.equal(overflow.ack.code,'SERVER_FULL');
-  await until(()=>pilots.every(({s})=>states.get(s.id)?.players?.some(p=>p.id===s.id)),15000,'all pilots receive own state');
+  try{await until(()=>pilots.every(({s})=>states.get(s.id)?.players?.some(p=>p.id===s.id)),15000,'all pilots receive own state');}catch(e){console.error('STATE DIAGNOSTICS: '+JSON.stringify(pilots.map(({s,ack},i)=>({i,connected:s.connected,stats:network.get(s),own:states.get(s.id)?.players?.some(p=>p.id===ack.id)??false,players:states.get(s.id)?.players?.length??0}))));throw e;}
   // Five seconds of concurrent movement, measuring actual negotiated payloads.
   measuring=true;
   for(let tick=0;tick<20;tick++){
