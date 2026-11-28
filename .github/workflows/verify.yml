@@ -44,3 +44,18 @@ jobs:
           docker compose --env-file .env.vps -f compose.vps.yaml config --quiet
           bash -n deploy/backup-vps.sh
           docker build -t gold-gaming:ci .
+
+  browser-graphics:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - name: Install browser smoke-test dependencies
+        run: |
+          npm install --no-save --no-package-lock --no-audit --no-fund playwright@1.51.1
+          npx playwright install --with-deps chromium
+      - name: Verify WebGL pixels and Canvas fallback in Chromium
+        run: node test/webgl-browser-ci.js
