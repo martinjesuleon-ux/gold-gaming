@@ -4,6 +4,7 @@ on:
     branches: [main]
     paths:
       - 'test/rc21-load-ci.js'
+      - 'test/isolated-game-ci.js'
       - 'server.js'
       - 'zone-snapshot-v163.js'
       - 'tick-metrics-v283.js'
@@ -44,3 +45,5 @@ jobs:
         run: node test/rc21-load-ci.js --soak
       - name: Measure combat cadence without client payload reserialization
         run: node test/rc21-load-ci.js --cadence-lite
+      - name: Measure combat with server isolated from client process
+        run: node test/rc21-load-ci.js --isolated
