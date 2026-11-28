@@ -1,0 +1,13 @@
+.git
+.github
+.env
+.env.*
+**/.env
+**/.env.*
+node_modules
+test
+backups
+**/*.dump
+**/*.ggmod
+**/*.pem
+**/*.key

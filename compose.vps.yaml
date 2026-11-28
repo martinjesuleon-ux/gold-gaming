@@ -1,0 +1,47 @@
+services:
+  game:
+    build:
+      context: .
+    env_file:
+      - .env.vps
+    environment:
+      NODE_ENV: production
+      PORT: "3000"
+    restart: unless-stopped
+    stop_grace_period: 45s
+    expose:
+      - "3000"
+    logging:
+      driver: json-file
+      options:
+        max-size: "10m"
+        max-file: "3"
+  proxy:
+    image: caddy:2
+    restart: unless-stopped
+    environment:
+      GG_DOMAIN: ${GG_DOMAIN:?Configure GG_DOMAIN}
+    ports:
+      - "80:80"
+      - "443:443"
+    volumes:
+      - ./deploy/Caddyfile:/etc/caddy/Caddyfile:ro
+      - caddy_data:/data
+      - caddy_config:/config
+    depends_on:
+      game:
+        condition: service_healthy
+    logging:
+      driver: json-file
+      options:
+        max-size: "10m"
+        max-file: "3"
+  dbtools:
+    image: postgres:16-bookworm
+    profiles: ["maintenance"]
+    env_file:
+      - .env.vps
+    entrypoint: []
+volumes:
+  caddy_data:
+  caddy_config:
