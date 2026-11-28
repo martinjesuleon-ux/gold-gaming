@@ -4,6 +4,10 @@ on:
     branches: [main]
     paths:
       - 'test/rc21-load-ci.js'
+      - 'server.js'
+      - 'zone-snapshot-v163.js'
+      - 'tick-metrics-v283.js'
+      - 'public/network-state-v280.js'
       - '.github/workflows/combat-soak.yml'
   workflow_dispatch:
 permissions:

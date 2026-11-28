@@ -16,16 +16,16 @@ assert.equal(process.env.GG_TEST_DB,'1');
 assert.ok(['localhost','127.0.0.1'].includes(db.hostname)&&db.pathname==='/gg_test'&&db.username==='gg_test','Disposable CI database required');
 async function main(){
  const pool=new Pool({connectionString:db.href,max:2});
- const ids=[],tokens=[],sockets=[],states=new Map(),network=new Map();let measuring=false;const damageByPilot=new Map();let npcLasers=0;
+ const ids=[],tokens=[],sockets=[],states=new Map(),network=new Map();let measuring=false,measurementStart=0;const damageByPilot=new Map();let npcLasers=0;
  let accounts,game,base;
  const tag=crypto.randomBytes(4).toString('hex');
  async function connect(i){
-  const modern=i!==0,codec=decoder(),stats={modern,wire:0,full:0,frames:0,deltas:0,skipped:0,received:0,keyframes:0,decoded:0};
+  const modern=i!==0,codec=decoder(),stats={modern,wire:0,full:0,frames:0,deltas:0,skipped:0,received:0,keyframes:0,decoded:0,lastStateAt:0,maxGapMs:0,lastSequence:null,sequenceGaps:0};
   const s=io(base,{transports:['websocket'],forceNew:true,reconnection:false,autoConnect:false,auth:modern?{stateProtocol:80}:{},extraHeaders:{Cookie:'gg_session='+tokens[i]}});network.set(s,stats);
   sockets.push(s);
   s.on('gg:laserDamage',e=>{if(combat&&measuring&&Number.isFinite(e?.amount)&&e.amount>0)damageByPilot.set(s.id,(damageByPilot.get(s.id)||0)+1);});
   s.on('laser',e=>{if(combat&&measuring&&i===0&&e?.kind==='drone')npcLasers++;});
-  s.on('state',packet=>{stats.received++;if(packet?.v===80&&packet.f)stats.keyframes++;const state=modern?codec.decode(packet):packet;if(!state){if(measuring)stats.skipped++;return;}stats.decoded++;states.set(s.id,state);if(measuring){stats.frames++;stats.wire+=Buffer.byteLength(JSON.stringify(packet));stats.full+=Buffer.byteLength(JSON.stringify(state));if(packet.v===80&&packet.d)stats.deltas++;}});
+  s.on('state',packet=>{stats.received++;if(packet?.v===80&&packet.f)stats.keyframes++;const state=modern?codec.decode(packet):packet;if(!state){if(measuring)stats.skipped++;return;}stats.decoded++;states.set(s.id,state);if(measuring){const now=performance.now();stats.maxGapMs=Math.max(stats.maxGapMs,now-(stats.lastStateAt||measurementStart));stats.lastStateAt=now;if(modern&&Number.isSafeInteger(packet.s)){if(stats.lastSequence!==null)stats.sequenceGaps+=Math.max(0,packet.s-stats.lastSequence-1);stats.lastSequence=packet.s;}stats.frames++;stats.wire+=Buffer.byteLength(JSON.stringify(packet));stats.full+=Buffer.byteLength(JSON.stringify(state));if(packet.v===80&&packet.d)stats.deltas++;}});
   const connection=once(s,'connect');s.connect();
   await Promise.race([connection,wait(10000).then(()=>{if(!s.connected)throw Error('connect timeout');})]);
   const ack=await s.timeout(60000).emitWithAck('join',{});
@@ -49,7 +49,7 @@ async function main(){
   const overflow=await connect(40);assert.equal(overflow.ack.ok,false);assert.equal(overflow.ack.code,'SERVER_FULL');
   try{await until(()=>pilots.every(({s})=>states.get(s.id)?.players?.some(p=>p.id===s.id)),15000,'all pilots receive own state');}catch(e){console.error('STATE DIAGNOSTICS: '+JSON.stringify(pilots.map(({s,ack},i)=>({i,connected:s.connected,stats:network.get(s),own:states.get(s.id)?.players?.some(p=>p.id===ack.id)??false,players:states.get(s.id)?.players?.length??0}))));throw e;}
   // Five seconds of concurrent movement, measuring actual negotiated payloads.
-  measuring=true;
+  measurementStart=performance.now();measuring=true;
   if(combat){
    await until(()=>pilots.every(({s})=>states.get(s.id)?.npcs?.length>0),15000,'all pilots receive populated map');
    const selected=new Map(),peak={npcs:0,attacking:0};
@@ -82,13 +82,18 @@ async function main(){
    for(const [i,{s}] of pilots.entries())s.emit('move',{x:6000+((i+tick)%20)*12,y:4000+((i+tick)%10)*12});
    await wait(250);
   }
-  measuring=false;
+  const measurementEnd=performance.now();measuring=false;
   assert.equal((await health()).players,40);
   assert.ok(pilots.every(({s})=>s.connected&&states.get(s.id)?.players?.some(p=>p.id===s.id)));
   const legacy=network.get(pilots[0].s);assert.ok(legacy.frames>0);assert.equal(legacy.wire,legacy.full);assert.equal(legacy.deltas,0);
   const modern=pilots.slice(1).map(({s})=>network.get(s));assert.ok(modern.every(m=>m.frames>0&&m.deltas>0),'all modern clients must decode deltas');
   const total=modern.reduce((a,m)=>({wire:a.wire+m.wire,full:a.full+m.full,frames:a.frames+m.frames,skipped:a.skipped+m.skipped}),{wire:0,full:0,frames:0,skipped:0});
   assert.ok(total.wire<total.full,'negotiated protocol must reduce payload bytes');if(soak)assert.ok(total.skipped===0,'all received protocol packets must decode');
+  const elapsedMs=measurementEnd-measurementStart;
+  const delivery=pilots.map(({s},i)=>{const m=network.get(s);return {pilot:i,modern:m.modern,decodedHz:m.frames*1000/elapsedMs,maxGapMs:Math.max(m.maxGapMs,measurementEnd-(m.lastStateAt||measurementStart)),encodedSequenceGaps:m.sequenceGaps};});
+  const hz=delivery.map(m=>m.decodedHz).sort((a,b)=>a-b),gaps=delivery.map(m=>m.maxGapMs).sort((a,b)=>a-b);
+  console.log('DELIVERY RC99: '+JSON.stringify({elapsedMs:Math.round(elapsedMs),nominalHz:10,minimumHz:hz[0],medianHz:(hz[19]+hz[20])/2,maximumHz:hz[39],worstGapMs:gaps[39],pilotsBelow5Hz:hz.filter(v=>v<5).length,encodedSequenceGaps:delivery.reduce((sum,m)=>sum+m.encodedSequenceGaps,0),perPilot:delivery}));
+  assert.ok(delivery.every(m=>Number.isFinite(m.decodedHz)&&m.decodedHz>0&&Number.isFinite(m.maxGapMs)),'all pilots received measurable state updates');
   const timing=game.performanceStats();assert.ok(timing.samples>0&&Number.isFinite(timing.workMs.p95)&&Number.isFinite(timing.intervalMs.p95));console.log('SERVER TICK RC83: '+JSON.stringify(timing));
   console.log('NETWORK RC80: '+JSON.stringify({...total,clients:modern.length,legacyClients:1,reductionPercent:Number((100*(1-total.wire/total.full)).toFixed(2))}));
   const first=pilots[0].s;first.disconnect();
