@@ -1,11 +1,22 @@
 'use strict';
 (function(root){
- // Gold-only experimental batch: faceted laser/pulse geometry; special shots remain on Canvas.
- function eligible(s){return !!s&&s.impact===null&&!s.rocket&&s.ammo!=='SAB-50'&&/^#[0-9a-f]{6}$/i.test(s.color||'');}
+ // Gold-only experimental batch: beams, pulses and rocket salvos; impacts and SAB remain on Canvas.
+ function eligible(s){return !!s&&s.impact===null&&s.ammo!=='SAB-50'&&(!s.rocket||[1,3,5].includes(s.count)&&[s.progress,s.tailProgress,s.sideX,s.sideY].every(Number.isFinite))&&/^#[0-9a-f]{6}$/i.test(s.color||'');}
  function rgb(hex){return [parseInt(hex.slice(1,3),16)/255,parseInt(hex.slice(3,5),16)/255,parseInt(hex.slice(5,7),16)/255];}
  function mesh(samples,screen,glow=0){const out=[];
   function poly(points,x,y,a,color,alpha=1){const cos=Math.cos(a),sin=Math.sin(a);const v=([dx,dy])=>out.push(x+dx*cos-dy*sin,y+dx*sin+dy*cos,color[0],color[1],color[2],alpha);for(let i=1;i<points.length-1;i++){v(points[0]);v(points[i]);v(points[i+1]);}}
-  for(const s of samples){if(!eligible(s))continue;const h=screen(s.head.x,s.head.y),t=screen(s.tail.x,s.tail.y),l=Math.hypot(h.x-t.x,h.y-t.y);if(![h.x,h.y,t.x,t.y,s.angle,l].every(Number.isFinite)||l<=.1)continue;const w=s.alien?(s.kind==='boss'?5:3.5):(s.ammo==='RSB-75'?3.5:2)*(s.enhanced?3:1),c=rgb(s.color);
+  for(const s of samples){if(!eligible(s))continue;const h=screen(s.head.x,s.head.y),t=screen(s.tail.x,s.tail.y),l=Math.hypot(h.x-t.x,h.y-t.y);if(![h.x,h.y,t.x,t.y,s.angle,l].every(Number.isFinite)||l<=.1)continue;if(s.rocket){
+    const n=s.count,spread=(i,p)=>(i-(n-1)/2)*12*Math.sin(Math.PI*Math.max(0,Math.min(1,p))),c=rgb(s.color);
+    for(let i=0;i<n;i++){
+     const a=spread(i,s.progress),b=spread(i,s.tailProgress),x=h.x+s.sideX*a,y=h.y+s.sideY*a,tx=t.x+s.sideX*b,ty=t.y+s.sideY*b,angle=Math.atan2(y-ty,x-tx),len=Math.hypot(x-tx,y-ty);
+     if(glow>0)poly([[-len,-3*glow-1],[0,-3*glow-1],[0,3*glow+1],[-len,3*glow+1]],x,y,angle,c,.17*glow);
+     poly([[-len,-1],[0,-1],[0,1],[-len,1]],x,y,angle,c);
+     // Split the concave missile silhouette into convex body and fins.
+     poly([[6,0],[1,-2.8],[-9,-2.8],[-9,2.8],[1,2.8]],x,y,angle,rgb('#b9c8d4'));
+     poly([[-7,-2.8],[-10,-4],[-9,0],[-10,4],[-7,2.8]],x,y,angle,rgb('#b9c8d4'));
+     poly([[-7,-1.5],[-2,-1.5],[-2,1.5],[-7,1.5]],x,y,angle,c);
+    }continue;
+   }const w=s.alien?(s.kind==='boss'?5:3.5):(s.ammo==='RSB-75'?3.5:2)*(s.enhanced?3:1),c=rgb(s.color);
    const hull=(r)=>s.alien?[[0,0],[-l*.30,-r],[-l*.72,-r*.72],[-l,0],[-l*.72,r*.72],[-l*.30,r]]:[[0,0],[-l*.16,-r],[-l*.72,-r*.65],[-l,0],[-l*.72,r*.65],[-l*.16,r]];
    if(!s.alien&&glow>0)poly(hull(w+6*glow),h.x,h.y,s.angle,c,.18*glow);
    poly(hull(w),h.x,h.y,s.angle,c);
