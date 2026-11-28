@@ -430,7 +430,15 @@
   if(!npc)for(const {x,y} of offsets){const r=Math.hypot(x,y)*scale;above=Math.max(above,r+15*scale);below=Math.max(below,r+19*scale);}
   return {top:Math.ceil(above+14),name:Math.ceil(below+15),width:o.type==='boss'?90:58,ring:Math.ceil(base*scale+4)};
  }
+ // Per-entity cache: target formation offsets are immutable and shared by formationOffsets.
+ // Exclude heading, health and animated companion positions; none affect the stable envelope.
+ function cachedLabelLayout(cache,o,visual,npc,scale=1,offsets=[]){
+  const points=npc?null:offsets,type=o.type,kind=visual.kind;
+  if(cache.value&&cache.points===points&&cache.type===type&&cache.kind===kind&&cache.npc===npc&&cache.scale===scale)return cache.value;
+  const value=Object.freeze(labelLayout(o,visual,npc,scale,0,offsets));
+  Object.assign(cache,{points,type,kind,npc,scale,value});return value;
+ }
  function nameWidth(ctx,cache,name){const font=ctx.font;if(cache.name!==name||cache.font!==font||!Number.isFinite(cache.width)){cache.name=name;cache.font=font;cache.width=ctx.measureText(name).width;}return cache.width;}
  function safeRatio(value,max){return Number.isFinite(value)&&Number.isFinite(max)&&max>0?Math.max(0,Math.min(1,value/max)):0;}
- root.ggGraphics161={draw,portal,droneColor,droneKind,npcStyle,playerStyle,formationOffsets,labelLayout,nameWidth,safeRatio,sky};
+ root.ggGraphics161={draw,portal,droneColor,droneKind,npcStyle,playerStyle,formationOffsets,labelLayout,cachedLabelLayout,nameWidth,safeRatio,sky};
 })(window);
