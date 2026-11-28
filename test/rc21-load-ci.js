@@ -8,7 +8,7 @@ const {io}=require('socket.io-client');
 const {createAccounts}=require('../accounts');
 const {createGame}=require('../server');
 const {decoder}=require('../public/network-state-v280');
-const combat=process.argv.includes('--combat');
+const soak=process.argv.includes('--soak'),combat=soak||process.argv.includes('--combat');
 const wait=ms=>new Promise(r=>setTimeout(r,ms));
 const until=async(fn,ms,label)=>{const deadline=Date.now()+ms;while(Date.now()<deadline){if(await fn())return;await wait(100);}throw Error('Timeout: '+label);};
 const db=new URL(process.env.DATABASE_URL||'postgresql://invalid');
@@ -53,8 +53,8 @@ async function main(){
   if(combat){
    await until(()=>pilots.every(({s})=>states.get(s.id)?.npcs?.length>0),15000,'all pilots receive populated map');
    const selected=new Map(),peak={npcs:0,attacking:0};
-   const started=Date.now();
-   for(let tick=0;tick<60;tick++){
+   const started=Date.now(),windows=[];let previousHits=0,previousWindow=started;
+   for(let tick=0;tick<(soak?240:60);tick++){
     await Promise.all(pilots.map(async({s},i)=>{
      const state=states.get(s.id),me=state?.players?.find(p=>p.id===s.id);if(!me||me.deadUntil)return;
      const targets=(state.npcs||[]).filter(n=>n.hp>0).sort((a,b)=>Math.hypot(a.x-me.x,a.y-me.y)-Math.hypot(b.x-me.x,b.y-me.y));
@@ -62,13 +62,20 @@ async function main(){
      const n=targets.find(n=>n.id===selected.get(s.id))||targets[i%Math.min(4,targets.length)];if(!n)return;
      const d=Math.hypot(n.x-me.x,n.y-me.y);
      if(d>450)s.emit('move',{x:n.x,y:n.y});
-     if(d<550&&selected.get(s.id)!==n.id){const a=await s.timeout(5000).emitWithAck('select',n.id);if(a.target===n.id){const b=await s.timeout(5000).emitWithAck('attack',true);if(b.attack)selected.set(s.id,n.id);}}
+     if(d<550&&(selected.get(s.id)!==n.id||!me.attack)){const a=await s.timeout(5000).emitWithAck('select',n.id);if(a.target===n.id){const b=await s.timeout(5000).emitWithAck('attack',true);if(b.attack)selected.set(s.id,n.id);}}
     }));
     peak.attacking=Math.max(peak.attacking,pilots.filter(({s})=>states.get(s.id)?.players?.some(p=>p.id===s.id&&p.attack)).length);
     await wait(500);
+    if(soak&&(tick+1)%60===0){
+     const hits=[...damageByPilot.values()].reduce((a,b)=>a+b,0),now=Date.now();
+     const status=await health();assert.equal(status.players,40);assert.ok(pilots.every(({s})=>s.connected),'all authenticated pilots remain connected');
+     const memory=process.memoryUsage(),timing=game.performanceStats(),window={elapsedMs:now-previousWindow,damageEvents:hits-previousHits,connected:status.players,heapUsedBytes:memory.heapUsed,rssBytes:memory.rss,timing};
+     windows.push(window);console.log('SOAK RC96 WINDOW: '+JSON.stringify(window));previousHits=hits;previousWindow=now;
+    }
    }
+   if(soak){assert.equal(windows.length,4);assert.ok(windows.every(w=>w.damageEvents>=10),'combat damage must continue throughout all four windows');}
    const hits=[...damageByPilot.values()].reduce((a,b)=>a+b,0);
-   console.log('COMBAT RC93: '+JSON.stringify({durationMs:Date.now()-started,clients:40,peakVisibleNpcs:peak.npcs,peakAttacking:peak.attacking,pilotsWithDamage:damageByPilot.size,confirmedDamageEvents:hits,npcLasers}));
+   console.log('COMBAT RC93: '+JSON.stringify({durationMs:Date.now()-started,scenario:soak?'soak-120s':'combat-30s',clients:40,peakVisibleNpcs:peak.npcs,peakAttacking:peak.attacking,pilotsWithDamage:damageByPilot.size,confirmedDamageEvents:hits,npcLasers}));
    assert.ok(peak.npcs>=10,'populated map required');assert.ok(damageByPilot.size>=10&&hits>=40,'actual concurrent combat damage required');
    await Promise.all(pilots.map(({s})=>s.timeout(5000).emitWithAck('attack',false)));
   }else for(let tick=0;tick<20;tick++){
@@ -81,7 +88,7 @@ async function main(){
   const legacy=network.get(pilots[0].s);assert.ok(legacy.frames>0);assert.equal(legacy.wire,legacy.full);assert.equal(legacy.deltas,0);
   const modern=pilots.slice(1).map(({s})=>network.get(s));assert.ok(modern.every(m=>m.frames>0&&m.deltas>0),'all modern clients must decode deltas');
   const total=modern.reduce((a,m)=>({wire:a.wire+m.wire,full:a.full+m.full,frames:a.frames+m.frames,skipped:a.skipped+m.skipped}),{wire:0,full:0,frames:0,skipped:0});
-  assert.ok(total.wire<total.full,'negotiated protocol must reduce payload bytes');
+  assert.ok(total.wire<total.full,'negotiated protocol must reduce payload bytes');if(soak)assert.ok(total.skipped===0,'all received protocol packets must decode');
   const timing=game.performanceStats();assert.ok(timing.samples>0&&Number.isFinite(timing.workMs.p95)&&Number.isFinite(timing.intervalMs.p95));console.log('SERVER TICK RC83: '+JSON.stringify(timing));
   console.log('NETWORK RC80: '+JSON.stringify({...total,clients:modern.length,legacyClients:1,reductionPercent:Number((100*(1-total.wire/total.full)).toFixed(2))}));
   const first=pilots[0].s;first.disconnect();
