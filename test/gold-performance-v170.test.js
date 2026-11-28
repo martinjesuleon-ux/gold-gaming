@@ -30,7 +30,7 @@ test('GOLD star field creates at most three reusable tiles even across camera mo
  assert.equal(allocations,3);assert.equal(arcs,initial);assert.ok(draws>120);
 });
 test('Auto quality is optional, persisted and works in both visual themes',()=>{
- assert.match(read('gold-hud.js'),/\['auto','low','medium','high'\]/);
+ assert.match(read('gold-hud.js'),/\['auto','low','medium','high','ultra'\]/);
  assert.match(game,/qualityPreference!=='auto'/);assert.match(game,/adaptiveQuality\.theme!==theme/);assert.doesNotMatch(game,/current\(\)\|\|'gold'\)!=='gold'/);
  assert.match(game,/v\.petVisual=smoothPetPosition\(v\.petVisual,q\?\{x:q\.x,y:q\.y,angle:q\.a\}:p\.pet,alpha\)/);
  assert.match(game,/ggMotion236\?\.position\(v\.petMotion,t,false\)/);
