@@ -6,6 +6,7 @@ on:
       - 'test/rc21-load-ci.js'
       - 'test/isolated-game-ci.js'
       - 'server.js'
+      - 'snapshot-cadence-v305.js'
       - 'zone-snapshot-v163.js'
       - 'tick-metrics-v283.js'
       - 'public/network-state-v280.js'
@@ -47,3 +48,5 @@ jobs:
         run: node test/rc21-load-ci.js --cadence-lite
       - name: Measure combat with server isolated from client process
         run: node test/rc21-load-ci.js --isolated
+      - name: Compare staggered snapshot scheduling in isolated server
+        run: node test/rc21-load-ci.js --staggered

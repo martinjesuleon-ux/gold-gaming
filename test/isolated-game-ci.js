@@ -7,7 +7,7 @@ async function worker(){guard();const {createAccounts}=require('../accounts'),{c
  process.on('disconnect',()=>{stop().catch(()=>process.exitCode=1);});
  process.on('message',async m=>{try{if(m.kind==='stats')process.send({id:m.id,value:game.performanceStats()});else if(m.kind==='delivery')process.send({id:m.id,value:game.stateDeliveryStats()});else if(m.kind==='close'){await stop();}}catch{process.exitCode=1;await stop();}});
 }
-async function start(){guard();const child=fork(__filename,[],{stdio:['ignore','inherit','inherit','ipc']});let seq=0,closed=false;const pending=new Map();let readyResolve,readyReject;
+async function start({staggered=false}={}){guard();const child=fork(__filename,[],{env:{...process.env,GG_STAGGER_SNAPSHOTS:staggered?'1':'0'},stdio:['ignore','inherit','inherit','ipc']});let seq=0,closed=false;const pending=new Map();let readyResolve,readyReject;
  const ready=new Promise((resolve,reject)=>{readyResolve=resolve;readyReject=reject;});
  const fail=()=>{readyReject(Error('Isolated server exited'));for(const p of pending.values())p.reject(Error('Isolated server exited'));pending.clear();};
  child.on('exit',fail);child.on('error',fail);child.on('message',m=>{if(m.ready)readyResolve(m.port);else if(pending.has(m.id)){const p=pending.get(m.id);pending.delete(m.id);p.resolve(m.value);}});
