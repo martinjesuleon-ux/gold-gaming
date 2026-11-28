@@ -453,16 +453,19 @@ function smoothPetPosition(previous,pet,alpha){
  const angle=Number.isFinite(pet.angle)?pet.angle:0;
  if(!previous||Math.hypot(pet.x-previous.x,pet.y-previous.y)>1100)return {x:pet.x,y:pet.y,angle};
  const dx=pet.x-previous.x,dy=pet.y-previous.y,prior=Number.isFinite(previous.angle)?previous.angle:angle;
- const da=Math.atan2(Math.sin(angle-prior),Math.cos(angle-prior));
- return {x:Math.abs(dx)<.01?pet.x:previous.x+dx*alpha,y:Math.abs(dy)<.01?pet.y:previous.y+dy*alpha,angle:prior+da*alpha};
+ if(dx===0&&dy===0&&previous.angle===angle)return previous;
+ const da=angle===prior?0:Math.atan2(Math.sin(angle-prior),Math.cos(angle-prior));
+ const x=Math.abs(dx)<.01?pet.x:previous.x+dx*alpha,y=Math.abs(dy)<.01?pet.y:previous.y+dy*alpha,a=prior+da*alpha;
+ if(x===previous.x&&y===previous.y&&a===previous.angle)return previous;
+ return {x,y,angle:a};
 }
 function drawPet(p,v,alpha,t=performance.now()){
+ if(!p.pet||!Number.isFinite(p.pet.x)||!Number.isFinite(p.pet.y)){if(v)v.petVisual=null;return;}
  if(v){const q=window.ggMotion236?.position(v.petMotion,t,false);v.petVisual=smoothPetPosition(v.petVisual,q?{x:q.x,y:q.y,angle:q.a}:p.pet,alpha);}
- if(!p.pet||!Number.isFinite(p.pet.x)||!Number.isFinite(p.pet.y))return;
  const position=v?.petVisual||p.pet;
  const q=screen(position.x,position.y);if(q.x<-50||q.y<-50||q.x>W+50||q.y>H+50)return;
- ctx.save();ctx.translate(q.x,q.y);ctx.save();ctx.rotate(Number.isFinite(position.angle)?position.angle:0);
- window.ggGraphics161.draw(ctx,'pet','#5ae5ff',Number.isFinite(position.angle)?position.angle:0);ctx.restore();
+ const angle=Number.isFinite(position.angle)?position.angle:0;ctx.save();ctx.translate(q.x,q.y);ctx.save();ctx.rotate(angle);
+ window.ggGraphics161.draw(ctx,'pet','#5ae5ff',angle);ctx.restore();
  const pv=p.pet.vitals;if(pv?.enabled){const bar=(y,value,max,color)=>{ctx.fillStyle='#17212d';ctx.fillRect(-21,y,42,4);ctx.fillStyle=color;ctx.fillRect(-21,y,42*Math.max(0,Math.min(1,value/Math.max(1,max))),4);};bar(-28,pv.hp,pv.maxHp,'#4ee07a');bar(-22,pv.shield,pv.maxShield,'#52a9ff');}
  ctx.font='10px system-ui';ctx.textAlign='center';ctx.fillStyle='#c2e7f5';ctx.strokeStyle='#060a12';ctx.lineWidth=3;if(!globalThis.ggText281?.draw(ctx,'P.E.T.',0,28,DPR)){ctx.strokeText('P.E.T.',0,28);ctx.fillText('P.E.T.',0,28);}ctx.restore();
 }
