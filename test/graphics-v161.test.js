@@ -201,8 +201,10 @@ test('pilot name metrics reuse width and invalidate when name, clan or font chan
 
 test('name, rank and gate marks retain one screen-space anchor during a full turn',()=>{
  const game=read('game.js');
- assert.ok(game.includes('layout=graphics.labelLayout(o,visual,npc,size,0,targetOffsets)'));
+ assert.ok(game.includes('layout=graphics.cachedLabelLayout(v.labelLayoutCache||(v.labelLayoutCache={}),o,visual,npc,size,targetOffsets)'));
  assert.ok(game.includes('nameY=p.y+layout.name+(marks?.offset||0)'));
 });
 
  test('all thirteen hulls have distinct stock palettes independent of the viewer',()=>{const window={};vm.runInNewContext(read('graphics-v161.js'),{window});const g=window.ggGraphics161,ships=require('../data/catalog-v13.json').ships;assert.equal(new Set(ships.map(s=>g.playerStyle(s.id,null,true).color)).size,ships.length);for(const ship of ships)assert.equal(g.playerStyle(ship.id,null,true).color,g.playerStyle(ship.id,null,false).color);});
+
+test('stable ship label layout is reused across movement, rotation and vitals but invalidates on geometry changes',()=>{const window={};vm.runInNewContext(read('graphics-v161.js'),{window});const g=window.ggGraphics161,c={},o={ship:'goliath',type:'pilot',hp:100},v=g.playerStyle('goliath',null,true),normal=g.formationOffsets(10,'normal');const a=g.cachedLabelLayout(c,o,v,false,1,normal);assert.deepEqual(a,g.labelLayout(o,v,false,1,0,normal));for(let i=0;i<1000;i++)assert.equal(g.cachedLabelLayout(c,{...o,hp:i,angle:i},v,false,1,normal),a);const drill=g.formationOffsets(10,'drill'),b=g.cachedLabelLayout(c,o,v,false,1,drill);assert.notEqual(a,b);assert.deepEqual(b,g.labelLayout(o,v,false,1,0,drill));assert.notEqual(g.cachedLabelLayout(c,o,v,false,1.2,drill),b);const npc=g.npcStyle('Boss Kristallin','boss'),n=g.cachedLabelLayout(c,{type:'boss'},npc,true,1.7,[]);assert.equal(g.cachedLabelLayout(c,{type:'boss',hp:10},npc,true,1.7,[]),n);assert.equal(n.width,90);});
