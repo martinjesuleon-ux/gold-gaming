@@ -38,6 +38,9 @@ jobs:
       - name: Verify 40 authenticated pilots on disposable PostgreSQL
         run: node test/rc21-load-ci.js
 
+      - name: Verify populated-map combat with 40 authenticated pilots
+        run: node test/rc21-load-ci.js --combat
+
       - name: Validate VPS deployment configuration and container build
         run: |
           cp .env.vps.example .env.vps
