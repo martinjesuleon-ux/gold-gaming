@@ -7,6 +7,7 @@ const {Pool}=require('pg');
 const {io}=require('socket.io-client');
 const {createAccounts}=require('../accounts');
 const {createGame}=require('../server');
+const {decoder}=require('../public/network-state-v280');
 const wait=ms=>new Promise(r=>setTimeout(r,ms));
 const until=async(fn,ms,label)=>{const deadline=Date.now()+ms;while(Date.now()<deadline){if(await fn())return;await wait(100);}throw Error('Timeout: '+label);};
 const db=new URL(process.env.DATABASE_URL||'postgresql://invalid');
@@ -14,13 +15,14 @@ assert.equal(process.env.GG_TEST_DB,'1');
 assert.ok(['localhost','127.0.0.1'].includes(db.hostname)&&db.pathname==='/gg_test'&&db.username==='gg_test','Disposable CI database required');
 async function main(){
  const pool=new Pool({connectionString:db.href,max:2});
- const ids=[],tokens=[],sockets=[],states=new Map();
+ const ids=[],tokens=[],sockets=[],states=new Map(),network=new Map();let measuring=false;
  let accounts,game,base;
  const tag=crypto.randomBytes(4).toString('hex');
  async function connect(i){
-  const s=io(base,{transports:['websocket'],forceNew:true,reconnection:false,autoConnect:false,extraHeaders:{Cookie:'gg_session='+tokens[i]}});
+  const modern=i!==0,codec=decoder(),stats={modern,wire:0,full:0,frames:0,deltas:0,skipped:0,received:0,keyframes:0,decoded:0};
+  const s=io(base,{transports:['websocket'],forceNew:true,reconnection:false,autoConnect:false,auth:modern?{stateProtocol:80}:{},extraHeaders:{Cookie:'gg_session='+tokens[i]}});network.set(s,stats);
   sockets.push(s);
-  s.on('state',state=>states.set(s.id,state));
+  s.on('state',packet=>{stats.received++;if(packet?.v===80&&packet.f)stats.keyframes++;const state=modern?codec.decode(packet):packet;if(!state){if(measuring)stats.skipped++;return;}stats.decoded++;states.set(s.id,state);if(measuring){stats.frames++;stats.wire+=Buffer.byteLength(JSON.stringify(packet));stats.full+=Buffer.byteLength(JSON.stringify(state));if(packet.v===80&&packet.d)stats.deltas++;}});
   const connection=once(s,'connect');s.connect();
   await Promise.race([connection,wait(10000).then(()=>{if(!s.connected)throw Error('connect timeout');})]);
   const ack=await s.timeout(60000).emitWithAck('join',{});
@@ -41,18 +43,26 @@ async function main(){
   assert.equal(pilots.filter(x=>x.ack.ok).length,40,JSON.stringify(pilots.filter(x=>!x.ack.ok).map(x=>x.ack)));
   assert.equal((await health()).players,40);
   const overflow=await connect(40);assert.equal(overflow.ack.ok,false);assert.equal(overflow.ack.code,'SERVER_FULL');
-  await until(()=>pilots.every(({s})=>states.get(s.id)?.players?.some(p=>p.id===s.id)),15000,'all pilots receive own state');
-  // Five seconds of concurrent movement, with health and snapshots checked.
+  try{await until(()=>pilots.every(({s})=>states.get(s.id)?.players?.some(p=>p.id===s.id)),15000,'all pilots receive own state');}catch(e){console.error('STATE DIAGNOSTICS: '+JSON.stringify(pilots.map(({s,ack},i)=>({i,connected:s.connected,stats:network.get(s),own:states.get(s.id)?.players?.some(p=>p.id===ack.id)??false,players:states.get(s.id)?.players?.length??0}))));throw e;}
+  // Five seconds of concurrent movement, measuring actual negotiated payloads.
+  measuring=true;
   for(let tick=0;tick<20;tick++){
    for(const [i,{s}] of pilots.entries())s.emit('move',{x:6000+((i+tick)%20)*12,y:4000+((i+tick)%10)*12});
    await wait(250);
   }
+  measuring=false;
   assert.equal((await health()).players,40);
   assert.ok(pilots.every(({s})=>s.connected&&states.get(s.id)?.players?.some(p=>p.id===s.id)));
+  const legacy=network.get(pilots[0].s);assert.ok(legacy.frames>0);assert.equal(legacy.wire,legacy.full);assert.equal(legacy.deltas,0);
+  const modern=pilots.slice(1).map(({s})=>network.get(s));assert.ok(modern.every(m=>m.frames>0&&m.deltas>0),'all modern clients must decode deltas');
+  const total=modern.reduce((a,m)=>({wire:a.wire+m.wire,full:a.full+m.full,frames:a.frames+m.frames,skipped:a.skipped+m.skipped}),{wire:0,full:0,frames:0,skipped:0});
+  assert.ok(total.wire<total.full,'negotiated protocol must reduce payload bytes');
+  console.log('NETWORK RC80: '+JSON.stringify({...total,clients:modern.length,legacyClients:1,reductionPercent:Number((100*(1-total.wire/total.full)).toFixed(2))}));
   const first=pilots[0].s;first.disconnect();
   await until(async()=>(await health()).players===39,10000,'slot release');
   const replacement=await overflow.s.timeout(60000).emitWithAck('join',{});
   assert.equal(replacement.ok,true,JSON.stringify(replacement));assert.equal((await health()).players,40);
+  await until(()=>states.get(overflow.s.id)?.players?.some(p=>p.id===overflow.s.id),15000,'replacement receives own decoded state');
   console.log('PASS: 40 simultaneous authenticated sockets, 41st rejected, movement snapshots, health, slot reuse.');
  }finally{
   for(const s of sockets)s.disconnect();
