@@ -35,9 +35,9 @@
     buffer=gl.createBuffer();loc=gl.getUniformLocation(program,'viewport');position=gl.getAttribLocation(program,'pos');color=gl.getAttribLocation(program,'rgba');if(!buffer||loc===null||position<0||color<0)throw Error('buffer');return true;
    }catch{failed=true;return false;}
   }
-  function draw(ctx,samples,screen,w,h,dpr,glow){if(!samples.length)return true;if(![w,h,dpr].every(Number.isFinite)||w<=0||h<=0||dpr<=0||!initialize())return false;
+  function draw(ctx,samples,screen,w,h,dpr,glow,extraVertices=null){if(!samples.length&&!extraVertices?.length)return true;if(![w,h,dpr].every(Number.isFinite)||w<=0||h<=0||dpr<=0||!initialize())return false;
    try{const width=Math.round(w*dpr),height=Math.round(h*dpr),max=gl.getParameter(gl.MAX_RENDERBUFFER_SIZE);if(width>max||height>max||width*height>16777216)return false;if(canvas.width!==width)canvas.width=width;if(canvas.height!==height)canvas.height=height;
-    const data=mesh(samples,screen,glow);if(!data.length)return true;
+    let data=mesh(samples,screen,glow);if(extraVertices?.length){if(!(extraVertices instanceof Float32Array)||extraVertices.length>160*36||extraVertices.length%36!==0)return false;const combined=new Float32Array(data.length+extraVertices.length);combined.set(data);combined.set(extraVertices,data.length);data=combined;}if(!data.length)return true;
     gl.viewport(0,0,width,height);gl.clearColor(0,0,0,0);gl.clear(gl.COLOR_BUFFER_BIT);gl.disable(gl.DEPTH_TEST);gl.enable(gl.BLEND);gl.blendFunc(gl.ONE,gl.ONE_MINUS_SRC_ALPHA);gl.useProgram(program);gl.uniform2f(loc,w,h);gl.bindBuffer(gl.ARRAY_BUFFER,buffer);gl.bufferData(gl.ARRAY_BUFFER,data,gl.DYNAMIC_DRAW);gl.enableVertexAttribArray(position);gl.vertexAttribPointer(position,2,gl.FLOAT,false,24,0);gl.enableVertexAttribArray(color);gl.vertexAttribPointer(color,4,gl.FLOAT,false,24,8);gl.drawArrays(gl.TRIANGLES,0,data.length/6);
     if(gl.isContextLost()||gl.getError()!==gl.NO_ERROR){failed=true;return false;}ctx.drawImage(canvas,0,0,w,h);return true;
    }catch{failed=true;return false;}
