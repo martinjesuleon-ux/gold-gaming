@@ -8,6 +8,7 @@ const {io}=require('socket.io-client');
 const {createAccounts}=require('../accounts');
 const {createGame}=require('../server');
 const {decoder}=require('../public/network-state-v280');
+const combat=process.argv.includes('--combat');
 const wait=ms=>new Promise(r=>setTimeout(r,ms));
 const until=async(fn,ms,label)=>{const deadline=Date.now()+ms;while(Date.now()<deadline){if(await fn())return;await wait(100);}throw Error('Timeout: '+label);};
 const db=new URL(process.env.DATABASE_URL||'postgresql://invalid');
@@ -15,13 +16,15 @@ assert.equal(process.env.GG_TEST_DB,'1');
 assert.ok(['localhost','127.0.0.1'].includes(db.hostname)&&db.pathname==='/gg_test'&&db.username==='gg_test','Disposable CI database required');
 async function main(){
  const pool=new Pool({connectionString:db.href,max:2});
- const ids=[],tokens=[],sockets=[],states=new Map(),network=new Map();let measuring=false;
+ const ids=[],tokens=[],sockets=[],states=new Map(),network=new Map();let measuring=false;const damageByPilot=new Map();let npcLasers=0;
  let accounts,game,base;
  const tag=crypto.randomBytes(4).toString('hex');
  async function connect(i){
   const modern=i!==0,codec=decoder(),stats={modern,wire:0,full:0,frames:0,deltas:0,skipped:0,received:0,keyframes:0,decoded:0};
   const s=io(base,{transports:['websocket'],forceNew:true,reconnection:false,autoConnect:false,auth:modern?{stateProtocol:80}:{},extraHeaders:{Cookie:'gg_session='+tokens[i]}});network.set(s,stats);
   sockets.push(s);
+  s.on('gg:laserDamage',e=>{if(combat&&measuring&&Number.isFinite(e?.amount)&&e.amount>0)damageByPilot.set(s.id,(damageByPilot.get(s.id)||0)+1);});
+  s.on('laser',e=>{if(combat&&measuring&&i===0&&e?.kind==='drone')npcLasers++;});
   s.on('state',packet=>{stats.received++;if(packet?.v===80&&packet.f)stats.keyframes++;const state=modern?codec.decode(packet):packet;if(!state){if(measuring)stats.skipped++;return;}stats.decoded++;states.set(s.id,state);if(measuring){stats.frames++;stats.wire+=Buffer.byteLength(JSON.stringify(packet));stats.full+=Buffer.byteLength(JSON.stringify(state));if(packet.v===80&&packet.d)stats.deltas++;}});
   const connection=once(s,'connect');s.connect();
   await Promise.race([connection,wait(10000).then(()=>{if(!s.connected)throw Error('connect timeout');})]);
@@ -35,9 +38,10 @@ async function main(){
    const id=crypto.randomUUID(),token=crypto.randomBytes(32).toString('hex');ids.push(id);tokens.push(token);
    await pool.query('INSERT INTO accounts(id,username,email,password_hash) VALUES($1,$2,$3,$4)',[id,'Load'+tag+i,'load'+tag+i+'@example.invalid','ci-only']);
    await pool.query("INSERT INTO player_progress(account_id,ship) VALUES($1,'scout')",[id]);
+   if(combat){const laser=crypto.randomUUID();await pool.query("INSERT INTO gg_v13_inventory(account_id,instance_id,code,category,level) VALUES($1,$2,'LF-1','lasers',1)",[id,laser]);await pool.query("INSERT INTO gg_v13_hangar(account_id,ship,configs,active) VALUES($1,'goliath',$2,0)",[id,JSON.stringify([[laser],[laser]])]);await pool.query("INSERT INTO gg_v13_ammo(account_id,code,quantity) VALUES($1,'LCB-10',1000)",[id]);}
    await pool.query("INSERT INTO player_sessions(token_hash,account_id,expires_at) VALUES($1,$2,now()+interval '1 hour')",[crypto.createHash('sha256').update(token).digest('hex'),id]);
   }
-  game=createGame({accounts,npcCount:0,boxCount:0});
+  game=createGame({accounts,npcCount:combat?42:0,boxCount:0});
   game.server.listen(0,'127.0.0.1');await once(game.server,'listening');base='http://127.0.0.1:'+game.server.address().port;
   const pilots=await Promise.all(Array.from({length:40},(_,i)=>connect(i)));
   assert.equal(pilots.filter(x=>x.ack.ok).length,40,JSON.stringify(pilots.filter(x=>!x.ack.ok).map(x=>x.ack)));
@@ -46,7 +50,28 @@ async function main(){
   try{await until(()=>pilots.every(({s})=>states.get(s.id)?.players?.some(p=>p.id===s.id)),15000,'all pilots receive own state');}catch(e){console.error('STATE DIAGNOSTICS: '+JSON.stringify(pilots.map(({s,ack},i)=>({i,connected:s.connected,stats:network.get(s),own:states.get(s.id)?.players?.some(p=>p.id===ack.id)??false,players:states.get(s.id)?.players?.length??0}))));throw e;}
   // Five seconds of concurrent movement, measuring actual negotiated payloads.
   measuring=true;
-  for(let tick=0;tick<20;tick++){
+  if(combat){
+   await until(()=>pilots.every(({s})=>states.get(s.id)?.npcs?.length>0),15000,'all pilots receive populated map');
+   const selected=new Map(),peak={npcs:0,attacking:0};
+   const started=Date.now();
+   for(let tick=0;tick<60;tick++){
+    await Promise.all(pilots.map(async({s},i)=>{
+     const state=states.get(s.id),me=state?.players?.find(p=>p.id===s.id);if(!me||me.deadUntil)return;
+     const targets=(state.npcs||[]).filter(n=>n.hp>0).sort((a,b)=>Math.hypot(a.x-me.x,a.y-me.y)-Math.hypot(b.x-me.x,b.y-me.y));
+     peak.npcs=Math.max(peak.npcs,targets.length);
+     const n=targets.find(n=>n.id===selected.get(s.id))||targets[i%Math.min(4,targets.length)];if(!n)return;
+     const d=Math.hypot(n.x-me.x,n.y-me.y);
+     if(d>450)s.emit('move',{x:n.x,y:n.y});
+     if(d<550&&selected.get(s.id)!==n.id){const a=await s.timeout(5000).emitWithAck('select',n.id);if(a.target===n.id){const b=await s.timeout(5000).emitWithAck('attack',true);if(b.attack)selected.set(s.id,n.id);}}
+    }));
+    peak.attacking=Math.max(peak.attacking,pilots.filter(({s})=>states.get(s.id)?.players?.some(p=>p.id===s.id&&p.attack)).length);
+    await wait(500);
+   }
+   const hits=[...damageByPilot.values()].reduce((a,b)=>a+b,0);
+   console.log('COMBAT RC93: '+JSON.stringify({durationMs:Date.now()-started,clients:40,peakVisibleNpcs:peak.npcs,peakAttacking:peak.attacking,pilotsWithDamage:damageByPilot.size,confirmedDamageEvents:hits,npcLasers}));
+   assert.ok(peak.npcs>=10,'populated map required');assert.ok(damageByPilot.size>=10&&hits>=40,'actual concurrent combat damage required');
+   await Promise.all(pilots.map(({s})=>s.timeout(5000).emitWithAck('attack',false)));
+  }else for(let tick=0;tick<20;tick++){
    for(const [i,{s}] of pilots.entries())s.emit('move',{x:6000+((i+tick)%20)*12,y:4000+((i+tick)%10)*12});
    await wait(250);
   }
@@ -64,7 +89,7 @@ async function main(){
   const replacement=await overflow.s.timeout(60000).emitWithAck('join',{});
   assert.equal(replacement.ok,true,JSON.stringify(replacement));assert.equal((await health()).players,40);
   await until(()=>states.get(overflow.s.id)?.players?.some(p=>p.id===overflow.s.id),15000,'replacement receives own decoded state');
-  console.log('PASS: 40 simultaneous authenticated sockets, 41st rejected, movement snapshots, health, slot reuse.');
+  console.log('PASS: 40 simultaneous authenticated sockets, 41st rejected, '+(combat?'populated-map combat':'movement snapshots')+', health, slot reuse.');
  }finally{
   for(const s of sockets)s.disconnect();
   try{if(game)await game.close();else if(accounts)await accounts.close();}
