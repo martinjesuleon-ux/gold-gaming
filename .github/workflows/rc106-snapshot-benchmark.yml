@@ -1,0 +1,22 @@
+name: RC106 snapshot CPU benchmark
+on:
+  pull_request:
+    branches: [main]
+    paths:
+      - 'test/rc106-snapshot-stage-benchmark.js'
+      - 'zone-snapshot-v163.js'
+      - 'public/network-state-v280.js'
+      - '.github/workflows/rc106-snapshot-benchmark.yml'
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  benchmark:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - run: node test/rc106-snapshot-stage-benchmark.js
