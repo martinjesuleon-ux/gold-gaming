@@ -42,3 +42,5 @@ jobs:
       - run: PGPASSWORD=gg_ci_only psql -h localhost -U gg_test -d gg_test -v ON_ERROR_STOP=1 -f test/ci-schema.sql
       - name: Verify 120-second authenticated combat soak
         run: node test/rc21-load-ci.js --soak
+      - name: Measure combat cadence without client payload reserialization
+        run: node test/rc21-load-ci.js --cadence-lite
