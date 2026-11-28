@@ -57,6 +57,7 @@ async function main(){
   const modern=pilots.slice(1).map(({s})=>network.get(s));assert.ok(modern.every(m=>m.frames>0&&m.deltas>0),'all modern clients must decode deltas');
   const total=modern.reduce((a,m)=>({wire:a.wire+m.wire,full:a.full+m.full,frames:a.frames+m.frames,skipped:a.skipped+m.skipped}),{wire:0,full:0,frames:0,skipped:0});
   assert.ok(total.wire<total.full,'negotiated protocol must reduce payload bytes');
+  const timing=game.performanceStats();assert.ok(timing.samples>0&&Number.isFinite(timing.workMs.p95)&&Number.isFinite(timing.intervalMs.p95));console.log('SERVER TICK RC83: '+JSON.stringify(timing));
   console.log('NETWORK RC80: '+JSON.stringify({...total,clients:modern.length,legacyClients:1,reductionPercent:Number((100*(1-total.wire/total.full)).toFixed(2))}));
   const first=pilots[0].s;first.disconnect();
   await until(async()=>(await health()).players===39,10000,'slot release');
