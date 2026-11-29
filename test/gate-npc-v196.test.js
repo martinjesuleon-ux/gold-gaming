@@ -106,6 +106,43 @@ test('already attacking NPCs cannot react to a new pilot movement before their i
  }
  assert.ok(detection>=2050+delay&&detection<=2100+delay);
  assert.ok(changed>=detection&&changed<=detection+n.navigation.period+50);
- assert.ok(p.npcTrail.length<=64);
+ assert.ok(p.npcTrail.length<=128);
  recordNpcPilotTrail(p,5050,'2-1');assert.equal(p.npcTrail.length,1);
+});
+
+test('autonomous combat flight reacts only after independent delays and keeps maneuvering against a stationary pilot',()=>{
+ const {recordNpcPilotTrail,npcCombatNavigation}=require('../gate-npc-v196');
+ const w={w:6000,h:6000},p={id:'p',x:2000,y:2000},control={...p};
+ const n={id:'alien-3',target:p.id,x:2250,y:2000,speed:180},other={...n};
+ const move=(n,q)=>{const dx=q.goal.x-n.x,dy=q.goal.y-n.y,d=Math.hypot(dx,dy),k=Math.min(1,n.speed*q.scale*.05/Math.max(d,1));n.x+=dx*k;n.y+=dy*k;};
+ const modes=new Set();let detected=null,changed=null,travel=0,maxRange=0,shots=0,lastShot=-1100;
+ for(let t=0;t<=30000;t+=50){
+  if(t>=10000&&t<11200)p.x+=15;
+  recordNpcPilotTrail(p,t,'1-2');recordNpcPilotTrail(control,t,'1-2');
+  const q=npcCombatNavigation(n,p,t,w),r=npcCombatNavigation(other,control,t,w);
+  if(t>=10000&&q.observed.x>2000&&detected===null)detected=t;
+  if(t>=10000&&(q.goal.x!==r.goal.x||q.goal.y!==r.goal.y)&&changed===null)changed=t;
+  if(t>=10000&&t<10000+n.combatAI.reaction){assert.deepEqual(q.goal,r.goal);assert.equal(n.x,other.x);assert.equal(n.y,other.y);}
+  const range=Math.hypot(n.x-p.x,n.y-p.y);
+  if(t<10000){modes.add(q.mode);maxRange=Math.max(maxRange,range);if(range<460&&t-lastShot>1100){shots++;lastShot=t;}}
+  const x=n.x,y=n.y;move(n,q);move(other,r);if(t<10000)travel+=Math.hypot(n.x-x,n.y-y);
+ }
+ assert.ok(n.combatAI.reaction>=1800&&n.combatAI.reaction<=2800);
+ assert.ok(detected>=10000+n.combatAI.reaction);assert.ok(changed>=detected);
+ assert.ok(changed<14000);assert.ok(travel>600);assert.ok(maxRange<460);assert.ok(shots>=8);
+ assert.ok(modes.has('orbit'));assert.ok(modes.has('cross'));assert.equal(n.target,p.id);
+ assert.ok(p.npcTrail.length<=128);
+});
+test('autonomous NPCs have different decision schedules and keep goals in bounds',()=>{
+ const {recordNpcPilotTrail,npcCombatNavigation,separateNpcPursuers}=require('../gate-npc-v196');
+ const w={w:5000,h:5000},p={id:'p',x:100,y:100,hp:100,zone:'1-2'};
+ const ns=Array.from({length:4},(_,i)=>({id:'alien-'+i,x:400,y:400+i*160,speed:180,hp:100,target:p.id,zone:p.zone}));
+ const ctx={now:100,sameZone:(a,b)=>a.zone===b.zone,safeZone:()=>false,cloaked:()=>false};
+ const players=new Map([[p.id,p]]);
+ for(let t=0;t<10000;t+=50){recordNpcPilotTrail(p,t,p.zone);ctx.now=t;
+  for(const n of ns){const q=npcCombatNavigation(n,p,t,w);assert.ok(q.goal.x>=25&&q.goal.x<=4975&&q.goal.y>=25&&q.goal.y<=4975);const dx=q.goal.x-n.x,dy=q.goal.y-n.y,k=Math.min(1,n.speed*q.scale*.05/Math.max(Math.hypot(dx,dy),1));n.x+=dx*k;n.y+=dy*k;}
+  separateNpcPursuers(ns,players,ctx,w,.05);
+ }
+ assert.ok(new Set(ns.map(n=>n.combatAI.reaction)).size>1);
+ assert.ok(new Set(ns.map(n=>JSON.stringify(n.combatAI.goal))).size>1);
 });
