@@ -26,6 +26,10 @@
   let t=now-history.offset-(local?0:history.remoteDelay??REMOTE_DELAY);
   t=clamp(t,first.t,last.t+(local?LOCAL_LEAD:50));
   t=Math.max(history.cursor??first.t,t);history.cursor=t;
+  return sampleAt(s,t);
+ }
+ function sampleAt(s,t){
+  const last=s.at(-1),prev=s.at(-2);
   for(let i=1;i<s.length;i++){const a=s[i-1],b=s[i];if(t<=b.t){const f=clamp((t-a.t)/(b.t-a.t),0,1);return {x:a.x+(b.x-a.x)*f,y:a.y+(b.y-a.y)*f,a:angle(a.a,b.a,f)};}}
   if(!prev||t<=last.t||last.t-prev.t>250)return {x:last.x,y:last.y,a:last.a};
   const factor=(t-last.t)/(last.t-prev.t),dx=(last.x-prev.x)*factor,dy=(last.y-prev.y)*factor,scale=Math.min(1,MAX_DRIFT/(Math.hypot(dx,dy)||1));
@@ -50,5 +54,20 @@
   return {...position,a};
  }
  function combatHeading(ship,target,active,alpha){if(!active||!ship||!target||![ship.x,ship.y,ship.a,target.x,target.y,alpha].every(Number.isFinite))return ship?.a;const dx=target.x-ship.x,dy=target.y-ship.y;if(Math.hypot(dx,dy)<.01)return ship.a;return angle(ship.a,Math.atan2(dy,dx),clamp(alpha,0,1));}
- const api={record,position,angle,anticipate,preview,steer,combatHeading};if(typeof module!=='undefined'&&module.exports)module.exports=api;else root.ggMotion236=api;
+
+ // A separate continuous render clock for the pilot. Arrival jitter only
+ // adjusts playback rate gradually; combat snapshots never restart translation.
+ function pilotPosition(history,now){
+  if(!history?.samples.length||!Number.isFinite(now))return null;
+  const s=history.samples,first=s[0],last=s.at(-1);
+  const delay=clamp((history.remoteDelay??REMOTE_DELAY)-20,100,220);
+  const desired=clamp(now-history.offset-delay,first.t,last.t+50);
+  const c=history.pilotClock;
+  if(!c||now<c.now||now-c.now>500){history.pilotClock={now,t:desired};return sampleAt(s,desired);}
+  const dt=now-c.now,error=desired-(c.t+dt);
+  const rate=clamp(1+error/250,.82,1.18);
+  c.t=clamp(c.t+dt*rate,first.t,last.t+50);c.now=now;
+  return sampleAt(s,c.t);
+ }
+ const api={record,position,pilotPosition,angle,anticipate,preview,steer,combatHeading};if(typeof module!=='undefined'&&module.exports)module.exports=api;else root.ggMotion236=api;
 })(typeof globalThis!=='undefined'?globalThis:this);
