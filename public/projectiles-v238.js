@@ -38,28 +38,41 @@
   const ship=shot.ship||source?.data?.ship,forward=Math.min(d*.28,({spearhead:34,goliath:27,citadel:25,vengeance:28,phoenix:20})[ship]||24);
   const spread=ship==='citadel'?21:ship==='spearhead'?13:18;
   const edge=Math.min(d*.18,target?.data?.type==='boss'?30:13);
-  const endSpread=spread; // never converge the two streams into one
-  const beams=[-1,1].map(side=>({x:a.x+ux*forward-uy*spread*side,y:a.y+uy*forward+ux*spread*side,tx:b.x-ux*edge-uy*endSpread*side,ty:b.y-uy*edge+ux*endSpread*side}));
-  return {beams,targetX:b.x,targetY:b.y,travel:clamp(d/3.4,115,245),impact:200,color:playerColor(shot),width:shot.enhanced?9:3.5};
+  const tip={x:a.x+ux*forward,y:a.y+uy*forward};
+  const end={x:b.x-ux*edge,y:b.y-uy*edge},mergeAt=.72;
+  const merge={x:tip.x+(end.x-tip.x)*mergeAt,y:tip.y+(end.y-tip.y)*mergeAt};
+  const beams=[-1,1].map(side=>({x:tip.x-uy*spread*side,y:tip.y+ux*spread*side,tx:merge.x,ty:merge.y}));
+  return {beams,merge,end,mergeAt,targetX:b.x,targetY:b.y,length:Math.hypot(end.x-tip.x,end.y-tip.y),travel:clamp(d/3.4,115,245),impact:200,color:playerColor(shot),width:shot.enhanced?9:3.5};
  }
  function drawPairedPilot(ctx,shot,now,screen,target,camera,w,h){
-  const g=shot.pair,age=now-shot.born;if(!g||age<0||age>=g.travel+g.impact)return 0;let drawn=0;
+  const g=shot.pair,age=now-shot.born;if(!g||age<0||age>=g.travel+g.impact)return 0;
   const impact=age>=g.travel,progress=clamp(age/g.travel,0,1),f=impact?(age-g.travel)/g.impact:0;
   const delta=target&&Number.isFinite(target.x)&&Number.isFinite(target.y)&&Math.hypot(target.x-g.targetX,target.y-g.targetY)<180?{x:target.x-g.targetX,y:target.y-g.targetY}:{x:0,y:0};
+  const lerp=(a,b,t)=>({x:a.x+(b.x-a.x)*t,y:a.y+(b.y-a.y)*t});
+  const tailProgress=Math.max(0,progress-Math.min(.55,64/Math.max(1,g.length)));
+  let drawn=0;
   ctx.save();ctx.lineCap='round';ctx.shadowBlur=0;
-  for(const b of g.beams){
-   const len=Math.hypot(b.tx-b.x,b.ty-b.y),tailProgress=Math.max(0,progress-Math.min(64,len)/Math.max(1,len));
-   const head={x:b.x+(b.tx-b.x)*progress,y:b.y+(b.ty-b.y)*progress},tail={x:b.x+(b.tx-b.x)*tailProgress,y:b.y+(b.ty-b.y)*tailProgress};
-   if(impact){head.x+=delta.x;head.y+=delta.y;}
-   if(!visible({head,tail,impact:impact?f:null},camera,w,h,60))continue;
-   const p=screen(head.x,head.y),q=screen(tail.x,tail.y);drawn++;
-   if(impact){
-    ctx.globalAlpha=1-f;ctx.strokeStyle=g.color;ctx.lineWidth=2.5;ctx.beginPath();ctx.arc(p.x,p.y,5+f*11,0,Math.PI*2);ctx.stroke();
-    ctx.fillStyle='#fff5dd';ctx.beginPath();ctx.arc(p.x,p.y,3+3*(1-f),0,Math.PI*2);ctx.fill();
-   }else{
-    ctx.globalAlpha=.35;ctx.strokeStyle=g.color;ctx.lineWidth=g.width+5;ctx.beginPath();ctx.moveTo(q.x,q.y);ctx.lineTo(p.x,p.y);ctx.stroke();
-    ctx.globalAlpha=1;ctx.lineWidth=g.width;ctx.beginPath();ctx.moveTo(q.x,q.y);ctx.lineTo(p.x,p.y);ctx.stroke();
-    ctx.strokeStyle='#fff6de';ctx.lineWidth=Math.max(1.2,g.width*.35);ctx.stroke();
+  const stroke=(a,b,width)=>{
+   if(!visible({head:b,tail:a,impact:null},camera,w,h,60))return false;
+   const p=screen(b.x,b.y),q=screen(a.x,a.y);
+   ctx.globalAlpha=.35;ctx.strokeStyle=g.color;ctx.lineWidth=width+5;ctx.beginPath();ctx.moveTo(q.x,q.y);ctx.lineTo(p.x,p.y);ctx.stroke();
+   ctx.globalAlpha=1;ctx.lineWidth=width;ctx.beginPath();ctx.moveTo(q.x,q.y);ctx.lineTo(p.x,p.y);ctx.stroke();
+   ctx.strokeStyle='#fff6de';ctx.lineWidth=Math.max(1.2,width*.35);ctx.stroke();return true;
+  };
+  if(impact){
+   const head={x:g.end.x+delta.x,y:g.end.y+delta.y};
+   if(visible({head,tail:head,impact:f},camera,w,h,60)){
+    const p=screen(head.x,head.y);ctx.globalAlpha=1-f;ctx.strokeStyle=g.color;ctx.lineWidth=2.5;ctx.beginPath();ctx.arc(p.x,p.y,6+f*12,0,Math.PI*2);ctx.stroke();
+    ctx.fillStyle='#fff5dd';ctx.beginPath();ctx.arc(p.x,p.y,4+3*(1-f),0,Math.PI*2);ctx.fill();drawn=1;
+   }
+  }else{
+   if(tailProgress<g.mergeAt){
+    const a=tailProgress/g.mergeAt,b=Math.min(progress,g.mergeAt)/g.mergeAt;
+    for(const beam of g.beams)if(stroke(lerp(beam,g.merge,a),lerp(beam,g.merge,b),g.width))drawn++;
+   }
+   if(progress>g.mergeAt){
+    const a=(Math.max(tailProgress,g.mergeAt)-g.mergeAt)/(1-g.mergeAt),b=(progress-g.mergeAt)/(1-g.mergeAt);
+    if(stroke(lerp(g.merge,g.end,a),lerp(g.merge,g.end,b),g.width*1.25)&&drawn===0)drawn=1;
    }
   }
   ctx.restore();return drawn;
