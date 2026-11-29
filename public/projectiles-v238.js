@@ -4,22 +4,45 @@
  const colors={'LCB-10':'#ef4643','MCB-25':'#ef4643','MCB-50':'#83e83f','UCB-100':'#fff0c1','RSB-75':'#ffc04f','SAB-50':'#73e8ee'};
  const geometry=new WeakMap();
  const rocketColors={'R-310':'#e5b46a','PLT-2026':'#f49c57','PLT-2021':'#ef6b47','PLT-3030':'#e7d0a4','PLD-8':'#cda8ff','DCR-250':'#71deba','R-IC3':'#a2d7ff','ECO-10':'#ffcf68','SAR-01':'#67d5ef','SAR-02':'#a3b7ff','HSTRM-01':'#ef925f','UBR-100':'#ffb34e','CBR':'#e99bff'};
+
+ // Visual-only paired cannon pulses. The server still resolves one salvo.
+ function splitPilotShot(shot,source,target){
+  if(!shot?.pilotShot||shot.kind!=='player')return [shot];
+  const usable=(p,x,y)=>p&&Number.isFinite(p.x)&&Number.isFinite(p.y)&&Math.hypot(p.x-x,p.y-y)<250;
+  const o=usable(source,shot.x,shot.y)?source:{x:shot.x,y:shot.y,a:shot.heading};
+  const d=usable(target,shot.tx,shot.ty)?target:{x:shot.tx,y:shot.ty};
+  const dx=d.x-o.x,dy=d.y-o.y,len=Math.hypot(dx,dy);
+  if(len<12)return [shot];
+  const aim=Math.atan2(dy,dx),heading=Number.isFinite(o.a)?o.a:aim;
+  const c=Math.cos(heading),v=Math.sin(heading),ux=dx/len,uy=dy/len;
+  const forward=Math.min(len*.3,({spearhead:34,goliath:26,citadel:23,vengeance:28,phoenix:20})[shot.ship]||23);
+  const spread=shot.ship==='citadel'?13:shot.ship==='spearhead'?6:10;
+  const edge=Math.min(len*.2,target?.data?.type==='boss'?30:16);
+  return [-1,1].map(side=>({...shot,dual:true,side,x:o.x+c*forward-v*spread*side,y:o.y+v*forward+c*spread*side,
+   tx:d.x-ux*edge-uy*side*6,ty:d.y-uy*edge+ux*side*6,impactX:d.x,impactY:d.y}));
+ }
+ function drawPilotImpact(ctx,s,screen,target,shot){
+  const dx=target&&Number.isFinite(target.x)&&Math.hypot(target.x-shot.impactX,target.y-shot.impactY)<180?target.x-shot.impactX:0;
+  const dy=target&&Number.isFinite(target.y)&&Math.hypot(target.x-shot.impactX,target.y-shot.impactY)<180?target.y-shot.impactY:0;
+  const p=screen(s.head.x+dx,s.head.y+dy),f=s.impact;
+  ctx.save();ctx.globalAlpha=Math.max(0,1-f);ctx.strokeStyle=s.color;ctx.fillStyle='#fff4d8';ctx.lineWidth=2;ctx.beginPath();ctx.arc(p.x,p.y,4+f*15,0,Math.PI*2);ctx.stroke();ctx.globalAlpha=(1-f)*.8;ctx.beginPath();ctx.arc(p.x,p.y,3+3*(1-f),0,Math.PI*2);ctx.fill();ctx.restore();
+ }
  function countFor(shot){return shot.kind==='rocket'&&[3,5].includes(shot.count)?shot.count:1;}
  function salvoOffsets(count,progress){const n=[3,5].includes(count)?count:1;return Array.from({length:n},(_,i)=>(i-(n-1)/2)*12*Math.sin(Math.PI*clamp(progress,0,1)));}
  function playerColor(shot){return shot.allLF3===true&&['LCB-10','MCB-25'].includes(shot.ammo)?'#579dff':Object.hasOwn(colors,shot.ammo)?colors[shot.ammo]:'#83ffb5';}
  function prepare(shot){
   if(!shot||![shot.x,shot.y,shot.tx,shot.ty,shot.born].every(Number.isFinite))return null;
   const prev=geometry.get(shot);
-  if(prev&&prev.x===shot.x&&prev.y===shot.y&&prev.tx===shot.tx&&prev.ty===shot.ty&&prev.kind===shot.kind&&prev.ammo===shot.ammo&&prev.count===countFor(shot)&&prev.enhanced===(shot.enhanced===true)&&prev.allLF3===(shot.allLF3===true))return prev;
+  if(prev&&prev.x===shot.x&&prev.y===shot.y&&prev.tx===shot.tx&&prev.ty===shot.ty&&prev.kind===shot.kind&&prev.ammo===shot.ammo&&prev.count===countFor(shot)&&prev.enhanced===(shot.enhanced===true)&&prev.allLF3===(shot.allLF3===true)&&prev.dual===(shot.dual===true))return prev;
   const dx=shot.tx-shot.x,dy=shot.ty-shot.y,len=Math.hypot(dx,dy),rocket=shot.kind==='rocket',alien=!rocket&&shot.kind!=='player',angle=Math.atan2(dy,dx);
-  const g=Object.freeze({x:shot.x,y:shot.y,tx:shot.tx,ty:shot.ty,kind:shot.kind,ammo:shot.ammo,count:countFor(shot),enhanced:shot.enhanced===true,allLF3:shot.allLF3===true,len,rocket,alien,angle,ux:len?dx/len:0,uy:len?dy/len:0,sideX:-Math.sin(angle),sideY:Math.cos(angle),travel:clamp(len/(rocket?3.8:7),rocket?100:45,rocket?330:200),impact:rocket?150:100,trail:rocket?30:alien?Math.min(shot.kind==='boss'?30:22,len*.65):Math.min(85,len*.65),color:rocket?(rocketColors[shot.ammo]||'#ffcf68'):shot.kind==='boss'?'#79aaff':shot.kind==='player'?playerColor(shot):'#ff7766'});
+  const g=Object.freeze({x:shot.x,y:shot.y,tx:shot.tx,ty:shot.ty,kind:shot.kind,ammo:shot.ammo,dual:shot.dual===true,count:countFor(shot),enhanced:shot.enhanced===true,allLF3:shot.allLF3===true,len,rocket,alien,angle,ux:len?dx/len:0,uy:len?dy/len:0,sideX:-Math.sin(angle),sideY:Math.cos(angle),travel:clamp(len/(rocket?3.8:7),rocket?100:45,rocket?330:200),impact:rocket?150:shot.dual?220:100,trail:rocket?30:alien?Math.min(shot.kind==='boss'?30:22,len*.65):Math.min(shot.dual?58:85,len*.65),color:rocket?(rocketColors[shot.ammo]||'#ffcf68'):shot.kind==='boss'?'#79aaff':shot.kind==='player'?playerColor(shot):'#ff7766'});
   geometry.set(shot,g);return g;
  }
  function sample(shot,now){
   if(!Number.isFinite(now))return null;const g=prepare(shot);if(!g)return null;
   const age=now-shot.born;if(age<0||age>=g.travel+g.impact)return null;
   const progress=clamp(age/g.travel,0,1),head=g.len*progress,tail=Math.max(0,head-g.trail);
-  return {rocket:g.rocket,alien:g.alien,kind:g.kind,ammo:g.ammo,count:g.count,enhanced:g.enhanced,progress,tailProgress:g.len?tail/g.len:0,angle:g.angle,sideX:g.sideX,sideY:g.sideY,head:{x:g.x+g.ux*head,y:g.y+g.uy*head},tail:{x:g.x+g.ux*tail,y:g.y+g.uy*tail},impact:age>=g.travel?clamp((age-g.travel)/g.impact,0,1):null,color:g.color};
+  return {rocket:g.rocket,alien:g.alien,kind:g.kind,ammo:g.ammo,dual:g.dual,count:g.count,enhanced:g.enhanced,progress,tailProgress:g.len?tail/g.len:0,angle:g.angle,sideX:g.sideX,sideY:g.sideY,head:{x:g.x+g.ux*head,y:g.y+g.uy*head},tail:{x:g.x+g.ux*tail,y:g.y+g.uy*tail},impact:age>=g.travel?clamp((age-g.travel)/g.impact,0,1):null,color:g.color};
  }
  // Cull the currently rendered trail, not the entire original shot path.
  function visible(s,camera,w,h,padding=45){
@@ -49,7 +72,7 @@
   }
   const family=s.alien?'alien':'laser',wide=s.enhanced&&!s.alien;
   const keys=[...(wide?['projectile:laser:'+id+':wide']:[]),'projectile:'+family+':'+id,'projectile:'+family+':default'];
-  return at(keys,(h.x+tail.x)/2,(h.y+tail.y)/2,s.angle,{width:length,height:s.alien?10:wide?18:6});
+  return at(keys,(h.x+tail.x)/2,(h.y+tail.y)/2,s.angle,{width:length,height:s.alien?10:s.dual?(wide?15:7):wide?18:6});
  }
  function draw(ctx,s,screen,glow=1,classic=false){
   if(!s)return;const h=screen(s.head.x,s.head.y),tail=screen(s.tail.x,s.tail.y);
@@ -78,11 +101,11 @@
    if(s.ammo==='SAB-50'){
     ctx.lineWidth=1.8*wide;const rings=s.enhanced?2:1;for(let i=0;i<rings;i++){ctx.beginPath();ctx.ellipse(-6-i*13,0,4,11*wide,0,0,Math.PI*2);ctx.stroke();}
    }else if(length>.1){
-    const w=(s.ammo==='RSB-75'?3.5:2)*wide;
+    const w=(s.ammo==='RSB-75'?3.5:s.dual?2.6:2)*wide;
     ctx.beginPath();ctx.moveTo(0,0);ctx.lineTo(-length*.16,-w);ctx.lineTo(-length*.72,-w*.65);ctx.lineTo(-length,0);ctx.lineTo(-length*.72,w*.65);ctx.lineTo(-length*.16,w);ctx.closePath();ctx.fill();
     ctx.shadowBlur=0;ctx.fillStyle='#fff7df';ctx.beginPath();ctx.moveTo(-length*.06,0);ctx.lineTo(-length*.22,-w*.38);ctx.lineTo(-length*.85,0);ctx.lineTo(-length*.22,w*.38);ctx.closePath();ctx.fill();
    }
   }ctx.restore();
  }
- const api={LIFE,prepare,sample,visible,draw,drawPack,salvoOffsets,playerColor};if(typeof module!=='undefined'&&module.exports)module.exports=api;else root.ggProjectiles238=api;
+ const api={LIFE,prepare,sample,visible,draw,drawPack,salvoOffsets,playerColor,splitPilotShot,drawPilotImpact};if(typeof module!=='undefined'&&module.exports)module.exports=api;else root.ggProjectiles238=api;
 })(typeof globalThis!=='undefined'?globalThis:this);
