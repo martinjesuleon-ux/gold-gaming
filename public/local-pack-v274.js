@@ -42,7 +42,13 @@
  function draw(c,key,o={}){const item=get(key,o.callback);if(!item)return false;const {e,img,drawable}=item,a=Number.isFinite(o.angle)?o.angle:0,t=Number.isFinite(o.time)?o.time:0,wrap=n=>((n%e.frames)+e.frames)%e.frames,frame=e.mode==='directional'?wrap(Math.round((a+e.heading*Math.PI/180)*e.frames/(2*Math.PI))):e.mode==='animated'?wrap(Math.floor(t*e.fps/1000)):0,sw=img.naturalWidth/e.columns,sh=img.naturalHeight/Math.ceil(e.frames/e.columns),w=o.width??e.width,h=o.height??e.height;c.save();if(o.rotated&&e.mode==='directional')c.rotate(-a);c.drawImage(drawable,frame%e.columns*sw,Math.floor(frame/e.columns)*sh,sw,sh,-w/2,-h/2,w,h);c.restore();return true;}
  pack.draw=function(c,key,o={}){return draw(c,key,o)||original.draw.call(pack,c,key,o);};
  function paintArt(c,key,w,h){const paint=()=>{const i=get(key,paint);if(!i)return false;const cw=c.canvas?.width||w,ch=c.canvas?.height||h,scale=Math.min(cw/i.img.naturalWidth,ch/i.img.naturalHeight);c.save();c.setTransform(1,0,0,1,0,0);c.clearRect(0,0,cw,ch);c.translate(cw/2,ch/2);draw(c,key,{width:i.img.naturalWidth*scale,height:i.img.naturalHeight*scale});c.restore();return true;};return paint();}
- pack.shop=function(c,category,id,w,h){return paintArt(c,'shop:'+category+':'+id,w,h)||original.shop.call(pack,c,category,id,w,h);};
+ // Champion cards can reuse the exact local flight sprite when no dedicated icon exists.
+ pack.shop=function(c,category,id,w,h){
+  const key='shop:'+category+':'+id;
+  const alternate=category==='designs'&&/^Champion(?:-[a-z-]+)?$/.test(id)?'sprite:classic-ship-goliath:'+id:null;
+  const selected=entries.has(key)?key:alternate&&entries.has(alternate)?alternate:key;
+  return paintArt(c,selected,w,h)||original.shop.call(pack,c,category,id,w,h);
+ };
  pack.cover=function(c,key,w,h){const i=get(key);if(!i||i.e.mode!=='static')return original.cover.call(pack,c,key,w,h);const scale=Math.max(w/i.img.naturalWidth,h/i.img.naturalHeight),dw=i.img.naturalWidth*scale,dh=i.img.naturalHeight*scale;c.drawImage(i.img,(w-dw)/2,(h-dh)/2,dw,dh);return true;};
  const lootPreviewItems=[['loot:pirate-blue','Cofre azul'],['loot:pirate-red','Cofre rojo'],['loot:pirate-gold','Cofre dorado'],['loot:pirate-obsidian','Cofre obsidiana'],['loot:pirate-apocalypse','Cofre apocalipsis'],['loot:pirate-apis','Cofre Apis'],['loot:pirate-zeus','Cofre Zeus'],['loot:event-halloween','Halloween'],['loot:event-christmas','Navidad'],['shop:consumables:blue-key','Llave azul'],['shop:consumables:red-key','Llave roja'],['shop:consumables:gold-key','Llave dorada'],['shop:consumables:obsidian-key','Llave obsidiana'],['shop:consumables:apocalypse-key','Llave apocalipsis']];
  function lootPreview(doc){
