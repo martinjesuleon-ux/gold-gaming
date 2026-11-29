@@ -73,3 +73,13 @@ test('live drag uses direction-only preview and never draws a destination marker
 test('combat heading follows enemy independently of movement and uses shortest turn',()=>{const {combatHeading}=require('../public/motion-v236');const ship={x:50,y:50,a:0};assert.equal(combatHeading(ship,{x:50,y:100},true,1),Math.PI/2);assert.equal(combatHeading(ship,{x:50,y:100},false,1),0);assert.equal(combatHeading(ship,null,true,1),0);assert.equal(combatHeading(ship,{x:50,y:50},true,1),0);assert.equal(combatHeading(ship,{x:0,y:50},true,.5),Math.PI/2);assert.deepEqual(ship,{x:50,y:50,a:0});const src=fs.readFileSync(require.resolve('../server.js'),'utf8');assert.match(src,/if\(p.attack&&p.target\)\{const aim=/);});
 
  test('local interpolation bridges a 90 ms packet gap without increasing maximum drift',()=>{let h=record(null,p(0),1000,0);h=record(h,p(40),1100,100);assert.equal(position(h,190,true).x,76);assert.equal(position(h,500,true).x,78);});
+
+test('pilot render clock maintains continuous steps across regular snapshots',()=>{
+ const {pilotPosition}=require('../public/motion-v236');let h=null,last=-1,steps=[];
+ for(let t=0;t<2000;t+=10){
+  if(t%100===0)h=record(h,p(t*.3),1000+t,t);
+  const q=pilotPosition(h,t);
+  if(t>200){assert.ok(q.x>=last);steps.push(q.x-last);}last=q.x;
+ }
+ assert.ok(Math.max(...steps)<4);assert.ok(Math.min(...steps)>2);
+});
