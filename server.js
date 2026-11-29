@@ -140,7 +140,7 @@ function createGame({password=process.env.ADMIN_PASSWORD||'',npcCount=42,boxCoun
  function adminTestDamage(p,n,pvp){if(pvp||!p.godAllowed||!p.oneShot||n.gateShielded||immune(n)||n.hp<=0)return 0;const amount=Math.max(0,n.hp)+Math.max(0,n.shield);n.hp=0;n.shield=0;return amount;}
  function laserDamage(p,n,amount,offset=64){if(!Number.isFinite(amount)||amount<=0)return;io.to(p.id).emit('gg:laserDamage',{targetId:n.id,x:n.x,y:n.y,amount:Math.max(1,Math.round(amount)),offset,map:MAPS[zoneOf(p)]?zoneOf(p):null});}
  function actualLaserDamage(before,n){return Math.max(0,before.hp-n.hp)+Math.max(0,before.shield-n.shield);}
- function laser(a,b,ammo){io.to(zoneOf(a)).emit('laser',{x:a.x,y:a.y,tx:b.x,ty:b.y,kind:a.type||'player',...(a.accountId&&!a.type?{pilotShot:true,sourceId:a.id,targetId:b.id,ship:a.ship,heading:a.angle}:{}),...(ammo?{ammo}: {}),...(!a.type?{allLF3:a.allLF3===true,enhanced:enhancedLaser(a.pilotBonus,!!b?.accountId)}: {})});}
+ function laser(a,b,ammo){io.to(zoneOf(a)).emit('laser',{x:a.x,y:a.y,tx:b.x,ty:b.y,kind:a.type||'player',...(a.accountId&&!a.type?{pilotShot:true,sourceId:a.id,targetId:b.id,ship:a.ship,heading:a.angle}:a.type==='player'?{pilotShot:false}:{}),...(ammo?{ammo}: {}),...(!a.type?{allLF3:a.allLF3===true,enhanced:enhancedLaser(a.pilotBonus,!!b?.accountId)}: {})});}
  const initializedMaps=new Set();
  function spawnMapNPC(name,zone){
   const a=alienStats[name];if(!a)return;
