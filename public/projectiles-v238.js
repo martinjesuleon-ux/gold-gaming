@@ -100,7 +100,7 @@
   const ahead=pos(Math.min(1,p+.025)),behind=pos(Math.max(0,p-.025));
   return {head,tail,progress:p,angle:Math.atan2(ahead.y-behind.y,ahead.x-behind.x),impact:elapsed>=g.travel?(elapsed-g.travel)/g.impact:null,elapsed};
  }
- function drawRocketSalvo(ctx,shot,now,screen,target,camera,w,h,pack){
+ function drawRocketSalvo(ctx,shot,now,screen,target,camera,w,height,pack){
   const g=shot.rocketVisual;if(!g)return 0;
   const age=now-shot.born;if(age<0||age>=ROCKET_LIFE)return 0;
   let drawn=0;
@@ -109,7 +109,7 @@
   for(let i=0;i<g.count;i++){
    const s=rocketFrame(g,age,i);if(!s)continue;
    if(s.impact!==null){s.head.x+=follow.x;s.head.y+=follow.y;}
-   if(!visible(s,camera,w,h,140))continue;
+   if(!visible(s,camera,w,height,140))continue;
    const h=screen(s.head.x,s.head.y),t=screen(s.tail.x,s.tail.y);drawn++;
    if(s.impact!==null){
     const f=s.impact,alpha=1-f,r=g.launcher?26:34;
