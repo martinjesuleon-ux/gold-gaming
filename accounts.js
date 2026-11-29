@@ -22,8 +22,8 @@ function createAccounts(url){if(!url)throw new Error('Falta DATABASE_URL');const
  function limit(handler){return async(req,res)=>{const now=Date.now();if(now-globalWindow>60000){globalWindow=now;globalCount=0;for(const [k,v] of attempts)if(v.until<now)attempts.delete(k);}const name=typeof req.body?.username==='string'?req.body.username.trim().toLowerCase().slice(0,40):'',a=attempts.get(name)||{n:0,until:now+60000};if(a.until<now){a.n=0;a.until=now+60000;}if(globalCount>=60||a.n>=8||activeAuth>=4)return res.status(429).json({error:'Demasiados intentos; reintenta en un minuto.'});globalCount++;a.n++;attempts.set(name,a);activeAuth++;try{await handler(req,res);}finally{activeAuth--;}};}
  const cookie=(res,token)=>res.cookie('gg_session',token,{httpOnly:true,secure:process.env.NODE_ENV==='production'||!!process.env.RENDER,sameSite:'strict',path:'/',maxAge:7*86400000});
  async function session(client,id){const token=crypto.randomBytes(32).toString('hex');await client.query('INSERT INTO player_sessions(token_hash,account_id,expires_at) VALUES($1,$2,now()+interval \'7 days\')',[digest(token),id]);return token;}
- function endpoints(app){
  const referralEnabled=()=>referralLib.referralConfig();
+ function endpoints(app){
  const referralIP=req=>referralLib.ipFingerprint(process.env.GG_REFERRAL_TRUST_PROXY==='1'?req.ip:req.socket.remoteAddress,process.env.GG_REFERRAL_SECRET);
  const referralCookie={httpOnly:true,secure:process.env.NODE_ENV==='production'||!!process.env.RENDER,sameSite:'lax',path:'/'};
  const inviteAllowed=referralLib.createInviteLimiter();
