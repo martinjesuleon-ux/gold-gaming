@@ -66,4 +66,40 @@ function createNpcFlightSlots(npcs,players,ctx,distance,world){
  }};
 }
 
-module.exports={gatePilotEligible,npcPilotEligible,NORMAL_PURSUIT_LIMIT,createNpcPursuitSlots,createNpcFlightSlots};
+
+ // Resolve actual overlap after pursuit movement, not just the desired destinations.
+ // Only active pursuers of the same pilot participate; frozen units stay stationary.
+function separateNpcPursuers(npcs,players,ctx,world,dt){
+ const groups=new Map(),step=Math.min(.1,Math.max(0,dt||0))*220;
+ if(!step)return;
+ for(const n of npcs){
+  const p=players.get(n.target);
+  if(n.hp<=0||n.empUntil>ctx.now||!npcPilotEligible(n,p,ctx))continue;
+  if(!groups.has(p.id))groups.set(p.id,[]);
+  groups.get(p.id).push(n);
+ }
+ const bound=(v,max)=>Math.max(25,Math.min(max-25,v));
+ const radius=n=>n.type==='boss'?110:80;
+ const mobility=n=>n.freezeUntil>ctx.now?0:n.mineSlowUntil>ctx.now?.5:n.slowUntil>ctx.now?.7:1;
+ for(const [id,list] of groups){
+  if(list.length<2)continue;
+  const p=players.get(id);
+  for(let pass=0;pass<3;pass++)for(let i=0;i<list.length;i++)for(let j=i+1;j<list.length;j++){
+   const a=list[i],b=list[j],min=radius(a)+radius(b);
+   let dx=b.x-a.x,dy=b.y-a.y,d=Math.hypot(dx,dy);
+   if(d>=min)continue;
+   if(d<.001){
+    const bearing=Math.atan2(a.y-p.y,a.x-p.x)+Math.PI/2+(i+j)*.618;
+    dx=Math.cos(bearing);dy=Math.sin(bearing);d=0;
+   }else{dx/=d;dy/=d;}
+   const wa=mobility(a),wb=mobility(b),total=wa+wb;if(!total)continue;
+   const correction=Math.min(min-d,step);
+   const ax=bound(a.x-dx*correction*wa/total,world.w),ay=bound(a.y-dy*correction*wa/total,world.h);
+   const bx=bound(b.x+dx*correction*wb/total,world.w),by=bound(b.y+dy*correction*wb/total,world.h);
+   a.x=ax;a.y=ay;b.x=bx;b.y=by;
+  }
+  for(const n of list)n.angle=Math.atan2(p.y-n.y,p.x-n.x);
+ }
+}
+
+module.exports={gatePilotEligible,npcPilotEligible,NORMAL_PURSUIT_LIMIT,createNpcPursuitSlots,createNpcFlightSlots,separateNpcPursuers};
