@@ -55,4 +55,13 @@ function portalArrival(route,w=12000,h=8000){
  const nearest=exits.reduce((best,p)=>!best||Math.hypot(p.x-x,p.y-y)<Math.hypot(best.x-x,best.y-y)?p:best,null);
  return nearest?{x:nearest.x,y:nearest.y,portalId:nearest.id}:{x,y,portalId:null};
 }
-module.exports={MAPS,routes,portals,portalArrival,requiredLevel,population,boxFactor,GALAXY_ORDER,homeBase,galaxyPortals};
+
+// Teleports use a destination portal too, without creating new travel routes.
+function mapJumpArrival(from,to,position,w=12000,h=8000){
+ if(!Object.hasOwn(MAPS,to))return null;
+ const linked=portalArrival({from,to},w,h);if(linked)return linked;
+ const exits=portals(to,w,h),x=Number.isFinite(position?.x)?position.x:w/2,y=Number.isFinite(position?.y)?position.y:h/2;
+ const nearest=exits.reduce((best,p)=>!best||Math.hypot(p.x-x,p.y-y)<Math.hypot(best.x-x,best.y-y)?p:best,null);
+ return nearest?{x:nearest.x,y:nearest.y,portalId:nearest.id}:{x:w-650,y:h/2,portalId:null};
+}
+module.exports={MAPS,routes,portals,portalArrival,mapJumpArrival,requiredLevel,population,boxFactor,GALAXY_ORDER,homeBase,galaxyPortals};
