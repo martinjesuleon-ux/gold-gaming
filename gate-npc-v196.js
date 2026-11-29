@@ -102,4 +102,31 @@ function separateNpcPursuers(npcs,players,ctx,world,dt){
  }
 }
 
-module.exports={gatePilotEligible,npcPilotEligible,NORMAL_PURSUIT_LIMIT,createNpcPursuitSlots,createNpcFlightSlots,separateNpcPursuers};
+
+ // Each pursuer owns a delayed observation and a maneuver cadence.
+ // Holding world-space goals prevents the formation from moving rigidly with its target.
+function npcNavigation(n,p,slot,now,world){
+ let v=n.navigation;
+ if(!v||v.target!==p.id||now<v.last||now-v.last>2000){
+  let seed=0;for(const c of String(n.id))seed=(Math.imul(seed,31)+c.charCodeAt(0))>>>0;
+  const period=350+seed%401,dir=seed%2?1:-1;
+  v=n.navigation={target:p.id,seed,period,dir,step:0,anchor:{x:p.x,y:p.y},next:now+period,last:now,goal:{x:n.x,y:n.y}};
+ }
+ v.last=now;
+ if(now>=v.next){
+  const a=v.anchor;v.anchor={x:p.x,y:p.y};v.step++;
+  const dx=slot.x-p.x,dy=slot.y-p.y,bearing=Math.atan2(dy,dx),base=Math.hypot(dx,dy);
+  const phase=v.seed%628/100+v.step*.24*v.dir;
+  const sweep=Math.sin(phase)*.95+Math.sin(phase*.43)*.35;
+  const cross=(v.step+v.seed%13)%17===0;
+  const r=cross?Math.max(85,base*.33):Math.max(125,base+Math.sin(phase*1.3)*65);
+  const heading=bearing+sweep+(cross?Math.PI:0);
+  const bound=(x,max)=>Math.max(25,Math.min(max-25,x));
+  v.goal={x:bound(a.x+Math.cos(heading)*r,world.w),y:bound(a.y+Math.sin(heading)*r,world.h)};
+  v.next=now+v.period;
+ }
+ const scale=n.gateNPC?1:Math.min(.86,Number.isFinite(p.speed)&&p.speed>0&&n.speed>0?Math.max(.35,p.speed*.78/n.speed):.86);
+ return {goal:v.goal,scale};
+}
+
+module.exports={gatePilotEligible,npcPilotEligible,NORMAL_PURSUIT_LIMIT,createNpcPursuitSlots,createNpcFlightSlots,separateNpcPursuers,npcNavigation};
