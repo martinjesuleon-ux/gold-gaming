@@ -43,4 +43,16 @@ function galaxyPortals(map,company,built,w=12000,h=8000){
  const base=homeBase(map,w,h);if(!base||base.company!==company)return [];
  return GALAXY_ORDER.flatMap((gate,i)=>built.includes(gate)?[{id:'gg:'+gate,kind:'galaxy',gate,to:gate.toUpperCase(),x:base.x+(i%5-2)*220,y:base.y+(i<5?-270:270)}]:[]);
 }
-module.exports={MAPS,routes,portals,requiredLevel,population,boxFactor,GALAXY_ORDER,homeBase,galaxyPortals};
+
+// Every directed route has a physical arrival, even when reverse travel is forbidden.
+function portalArrival(route,w=12000,h=8000){
+ if(!route||!Object.hasOwn(MAPS,route.from)||!Object.hasOwn(MAPS,route.to))return null;
+ const exits=portals(route.to,w,h),reverse=exits.find(p=>p.to===route.from);
+ if(reverse)return {x:reverse.x,y:reverse.y,portalId:reverse.id};
+ const entry=portals(route.from,w,h).find(p=>p.to===route.to);
+ if(!entry)return null;
+ const x=w-entry.x,y=h-entry.y;
+ const nearest=exits.reduce((best,p)=>!best||Math.hypot(p.x-x,p.y-y)<Math.hypot(best.x-x,best.y-y)?p:best,null);
+ return nearest?{x:nearest.x,y:nearest.y,portalId:nearest.id}:{x,y,portalId:null};
+}
+module.exports={MAPS,routes,portals,portalArrival,requiredLevel,population,boxFactor,GALAXY_ORDER,homeBase,galaxyPortals};
