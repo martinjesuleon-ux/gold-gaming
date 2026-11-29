@@ -77,6 +77,66 @@
   }
   ctx.restore();return drawn;
  }
+
+ // Dedicated rocket effect. Every authorized launcher round has its own
+ // departure, flight trail and impact; damage remains server authoritative.
+ const ROCKET_LIFE=850;
+ const launcherAmmo=new Set(['ECO-10','SAR-01','SAR-02','HSTRM-01','UBR-100','CBR']);
+ function rocketGeometry(shot,source,target){
+  const usable=(v,x,y)=>v&&Number.isFinite(v.x)&&Number.isFinite(v.y)&&Math.hypot(v.x-x,v.y-y)<250;
+  const a=usable(source,shot.x,shot.y)?source:{x:shot.x,y:shot.y};
+  const b=usable(target,shot.tx,shot.ty)?target:{x:shot.tx,y:shot.ty};
+  const dx=b.x-a.x,dy=b.y-a.y,len=Math.hypot(dx,dy),ux=len?dx/len:1,uy=len?dy/len:0;
+  const launcher=shot.launcher===true||launcherAmmo.has(shot.ammo),count=launcher&&[3,5].includes(shot.count)?shot.count:1;
+  const forward=Math.min(len*.22,launcher?16:25),edge=Math.min(len*.12,target?.data?.type==='boss'?27:12);
+  return {x:a.x+ux*forward,y:a.y+uy*forward,tx:b.x-ux*edge,ty:b.y-uy*edge,targetX:b.x,targetY:b.y,ux,uy,angle:Math.atan2(uy,ux),length:Math.max(0,len-forward-edge),count,launcher,stagger:32,travel:clamp(len/1.7,200,410),impact:250,color:rocketColors[shot.ammo]||'#ffcf68',ammo:shot.ammo};
+ }
+ function rocketFrame(g,age,index){
+  const elapsed=age-index*g.stagger;if(elapsed<0||elapsed>=g.travel+g.impact)return null;
+  const p=clamp(elapsed/g.travel,0,1),lane=index-(g.count-1)/2;
+  // Separate launch tubes and broad fan; gradually converge on the target.
+  const pos=t=>{const offset=g.launcher?lane*(9*(1-t)+20*Math.sin(Math.PI*t)):0;return {x:g.x+(g.tx-g.x)*t-g.uy*offset,y:g.y+(g.ty-g.y)*t+g.ux*offset};};
+  const head=pos(p),tail=pos(Math.max(0,p-Math.min(.65,105/Math.max(1,g.length))));
+  const ahead=pos(Math.min(1,p+.025)),behind=pos(Math.max(0,p-.025));
+  return {head,tail,progress:p,angle:Math.atan2(ahead.y-behind.y,ahead.x-behind.x),impact:elapsed>=g.travel?(elapsed-g.travel)/g.impact:null,elapsed};
+ }
+ function drawRocketSalvo(ctx,shot,now,screen,target,camera,w,h,pack){
+  const g=shot.rocketVisual;if(!g)return 0;
+  const age=now-shot.born;if(age<0||age>=ROCKET_LIFE)return 0;
+  let drawn=0;
+  const follow=target&&Number.isFinite(target.x)&&Number.isFinite(target.y)&&Math.hypot(target.x-g.targetX,target.y-g.targetY)<200?{x:target.x-g.targetX,y:target.y-g.targetY}:{x:0,y:0};
+  ctx.save();ctx.shadowBlur=0;ctx.lineCap='round';
+  for(let i=0;i<g.count;i++){
+   const s=rocketFrame(g,age,i);if(!s)continue;
+   if(s.impact!==null){s.head.x+=follow.x;s.head.y+=follow.y;}
+   if(!visible(s,camera,w,h,140))continue;
+   const h=screen(s.head.x,s.head.y),t=screen(s.tail.x,s.tail.y);drawn++;
+   if(s.impact!==null){
+    const f=s.impact,alpha=1-f,r=g.launcher?26:34;
+    ctx.globalAlpha=alpha*.8;ctx.strokeStyle=g.color;ctx.lineWidth=2.4;ctx.beginPath();ctx.arc(h.x,h.y,6+f*r,0,Math.PI*2);ctx.stroke();
+    ctx.globalAlpha=alpha*.38;ctx.fillStyle='#ff8a3c';ctx.beginPath();ctx.arc(h.x,h.y,5+f*r*.68,0,Math.PI*2);ctx.fill();
+    ctx.globalAlpha=alpha;ctx.fillStyle='#fff2c8';ctx.beginPath();ctx.arc(h.x,h.y,2+7*alpha,0,Math.PI*2);ctx.fill();
+    for(let j=0;j<5;j++){const a=j*Math.PI*2/5+i*.6,rr=7+f*r;ctx.strokeStyle=g.color;ctx.lineWidth=1.6;ctx.beginPath();ctx.moveTo(h.x+Math.cos(a)*rr*.65,h.y+Math.sin(a)*rr*.65);ctx.lineTo(h.x+Math.cos(a)*rr,h.y+Math.sin(a)*rr);ctx.stroke();}
+    continue;
+   }
+   // Layered exhaust, independent from the pack sprite and GPU renderer.
+   ctx.globalAlpha=.19;ctx.strokeStyle='#a7b4c5';ctx.lineWidth=g.launcher?9:12;ctx.beginPath();ctx.moveTo(t.x,t.y);ctx.lineTo(h.x,h.y);ctx.stroke();
+   ctx.globalAlpha=.5;ctx.strokeStyle='#ff8b39';ctx.lineWidth=g.launcher?4:6;ctx.stroke();
+   ctx.globalAlpha=.95;ctx.strokeStyle=g.color;ctx.lineWidth=2.3;ctx.stroke();
+   ctx.globalAlpha=1;ctx.save();ctx.translate(h.x,h.y);ctx.rotate(Number.isFinite(s.angle)?s.angle:g.angle);
+   const size=g.launcher?24:30,keys=['projectile:rocket:'+g.ammo,'projectile:rocket:default'];
+   let art=false;if(pack?.draw){for(const key of keys)if(pack.draw(ctx,key,{width:size,height:size*.48,angle:s.angle,rotated:true,time:s.elapsed})){art=true;break;}}
+   if(!art){
+    const k=size/30;ctx.scale(k,k);ctx.fillStyle='#d8e4ed';ctx.strokeStyle='#6d8193';ctx.lineWidth=1;
+    ctx.beginPath();ctx.moveTo(15,0);ctx.lineTo(5,-5);ctx.lineTo(-12,-5);ctx.lineTo(-12,5);ctx.lineTo(5,5);ctx.closePath();ctx.fill();ctx.stroke();
+    ctx.fillStyle='#758a9b';ctx.beginPath();ctx.moveTo(-7,-5);ctx.lineTo(-15,-9);ctx.lineTo(-12,0);ctx.lineTo(-15,9);ctx.lineTo(-7,5);ctx.closePath();ctx.fill();
+    ctx.fillStyle=g.color;ctx.fillRect(0,-4,5,8);ctx.fillStyle='#fff3da';ctx.fillRect(5,-2,5,4);
+   }
+   ctx.fillStyle='#ffd27a';ctx.beginPath();ctx.moveTo(-size*.42,-2.4);ctx.lineTo(-size*.8-Math.sin(age*.055+i)*3,0);ctx.lineTo(-size*.42,2.4);ctx.closePath();ctx.fill();
+   ctx.restore();
+  }
+  ctx.restore();return drawn;
+ }
  function countFor(shot){return shot.kind==='rocket'&&[3,5].includes(shot.count)?shot.count:1;}
  function salvoOffsets(count,progress){const n=[3,5].includes(count)?count:1;return Array.from({length:n},(_,i)=>(i-(n-1)/2)*12*Math.sin(Math.PI*clamp(progress,0,1)));}
  function playerColor(shot){return shot.allLF3===true&&['LCB-10','MCB-25'].includes(shot.ammo)?'#579dff':Object.hasOwn(colors,shot.ammo)?colors[shot.ammo]:'#83ffb5';}
@@ -157,5 +217,5 @@
    }
   }ctx.restore();
  }
- const api={LIFE,prepare,sample,visible,draw,drawPack,salvoOffsets,playerColor,splitPilotShot,drawPilotImpact,pairedPilotGeometry,drawPairedPilot};if(typeof module!=='undefined'&&module.exports)module.exports=api;else root.ggProjectiles238=api;
+ const api={LIFE,prepare,sample,visible,draw,drawPack,salvoOffsets,playerColor,splitPilotShot,drawPilotImpact,pairedPilotGeometry,drawPairedPilot,ROCKET_LIFE,rocketGeometry,rocketFrame,drawRocketSalvo};if(typeof module!=='undefined'&&module.exports)module.exports=api;else root.ggProjectiles238=api;
 })(typeof globalThis!=='undefined'?globalThis:this);
