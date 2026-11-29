@@ -32,6 +32,7 @@
  root.ggQuickArsenalRules={groups,defaults,validate,assign,load,save,equippedExtras,visibleItems,cooldown};
  if(!root.document)return;
  const d=root.document;
+ const lastRocket={normal:null,launcher:null};
  function init(){
   const panel=d.querySelector('#hud .arsenal'),source=panel?.querySelector('.gg-slots');if(!source||panel.dataset.quickArsenal)return;
   const premium=d.getElementById('gg-premium-slots');if(!premium)return;premium.replaceChildren();premium.setAttribute('aria-label','Diez ranuras Premium independientes');panel.dataset.quickArsenal='true';source.className='gg-arsenal-source';source.hidden=true;
@@ -73,7 +74,7 @@
    icon(b,id);const item=items.get(id),src=sourceById.get(id),pilot=root.gg15Pilot?.(),stock=root.gg235AmmoStock?.(id)??inventory[id],qty=src?.querySelector('.gg-ammo-count')?.textContent??(stock===undefined?'':String(stock));
    const count=b.querySelector('.gg-quick-count');if(count&&count.textContent!==qty)count.textContent=qty;
    const toggle=item?.[3]==='toggle',passive=item?.[3]==='passive',equipped=equippedExtras(pilot).has(id),cpuItem=groups.find(g=>g[0]==='cpu')[3].some(x=>x[0]===id)||['ISH-01','SMB-01'].includes(id),active=!!(toggle&&pilot?.cpuStates?.[id])||(passive&&equipped)||(id?.startsWith('CLO4K-')&&equipped&&pilot?.cloaked)||(id==='ISH-01'&&equipped&&pilot?.ishUntil>Date.now())||!!src?.classList.contains('active')||(id?.startsWith('formation:')&&pilot?.formation===id.slice(10))||(id==='repair'&&!!pilot?.repairOn);
-   b.classList.toggle('active',!!active);b.classList.toggle('gg-quick-unavailable',!!cpuItem&&!equipped);const status=b.querySelector('.gg-quick-state'),stateText=cpuItem?(!equipped?'NO EQUIP.':passive?'PASIVO':toggle?(active?'ON':'OFF'):id==='repair'?(active?'ON':'OFF'):''):'';if(status&&status.textContent!==stateText)status.textContent=stateText;const cd=cooldown(id,pilot,Date.now()),cdNode=b.querySelector('.gg-quick-cool');if(cdNode){const seconds=cd>0?String(Math.ceil(cd/1000)):'';if(cdNode.textContent!==seconds)cdNode.textContent=seconds;b.classList.toggle('gg-quick-recharging',cd>0);}b.classList.toggle('gg-quick-chosen',chosen===id&&!!id);
+   b.classList.toggle('active',!!active);b.classList.toggle('gg-quick-unavailable',!!cpuItem&&!equipped);const status=b.querySelector('.gg-quick-state'),stateText=cpuItem?(!equipped?'NO EQUIP.':passive?'PASIVO':toggle?(active?'ON':'OFF'):id==='repair'?(active?'ON':'OFF'):''):'';if(status&&status.textContent!==stateText)status.textContent=stateText;const cd=cooldown(id,pilot,Date.now()),cdNode=b.querySelector('.gg-quick-cool');if(cdNode){const seconds=cd>0?String(Math.ceil(cd/1000)):'';if(cdNode.textContent!==seconds)cdNode.textContent=seconds;b.classList.toggle('gg-quick-recharging',cd>0);}b.classList.toggle('gg-quick-chosen',chosen===id&&!!id);const firing=id&&(lastRocket.normal===id||lastRocket.launcher===id);b.style.outline=firing?'2px solid #f2ba58':'';b.style.outlineOffset=firing?'-2px':'';
    const label=item?(id==='repair'&&pilot?.robot?pilot.robot+' · '+item[1]:src?.title||item[1])+(stateText?' · '+stateText:'')+(cd>0?' · Recarga '+Math.ceil(cd/1000)+' s':''):'Ranura vacía';if(b.title!==label)b.title=label;b.setAttribute('aria-label',label);
   }
   function refresh(){const stamp=[...equippedExtras(root.gg15Pilot?.())].sort().join('|');if(open&&groups[group][0]==='cpu'&&stamp!==extraStamp){extraStamp=stamp;buildTray();return;}for(let i=0;i<20;i++)paint(buttons[i],slots[i]);for(const [id,b] of trayButtons)paint(b,id);}
@@ -87,7 +88,8 @@
   const reset=btn('gg-quick-reset','Restaurar ranuras originales');reset.textContent='Restaurar';reset.onclick=()=>{slots=[...defaults];chosen=null;persist();refresh();say('Ranuras restauradas');};hint.replaceChildren(reset);reset.title='Restaurar ranuras originales · Arrastrar para asignar · Clic derecho para vaciar';
   toggle.onclick=()=>{open=!open;expanded.hidden=!open;toggle.textContent=open?'▾':'▴';toggle.setAttribute('aria-expanded',String(open));if(!open){chosen=null;end();refresh();}else buildTray();};
   root.ggQuickArsenal={refresh,nameAt:i=>items.get(slots[i])?.[1]||'Ranura vacía',useSlot};
-  root.addEventListener('gg13:inventory',e=>{const id=e.detail?.accountId;if(id!==account){account=id||null;slots=load(root.localStorage,account);chosen=null;end();}inventory=Object.fromEntries((e.detail?.ammo||[]).map(a=>[a.code,a.quantity]));refresh();});
+  root.addEventListener('gg13:inventory',e=>{const id=e.detail?.accountId;if(id!==account){account=id||null;lastRocket.normal=lastRocket.launcher=null;slots=load(root.localStorage,account);chosen=null;end();}inventory=Object.fromEntries((e.detail?.ammo||[]).map(a=>[a.code,a.quantity]));refresh();});
+  root.addEventListener('gg126:rocketFired',e=>{const {ammo,launcher}=e.detail||{};if(!items.has(ammo))return;lastRocket[launcher?'launcher':'normal']=ammo;refresh();});
   root.addEventListener('gg:visualTheme',refresh);root.addEventListener('gg:localPack',refresh);root.addEventListener('gg18:abilityState',refresh);
   refresh();root.ggArsenalKeys?.decorate();
  }
