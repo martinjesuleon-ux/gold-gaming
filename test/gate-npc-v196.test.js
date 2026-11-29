@@ -36,3 +36,18 @@ test('normal map limits pursuit per pilot, releases slots and does not cap gate 
  slots.claim(aliens[6],a);
  assert.equal(slots.available(aliens[5],a),false);
 });
+
+test('pursuit goals stay separate, follow the moving pilot and respect map edges',()=>{
+ const {createNpcFlightSlots}=require('../gate-npc-v196');
+ const p={id:'p',x:1000,y:1000,hp:100,zone:'1-2'},players=new Map([[p.id,p]]);
+ const ctx={now:100,sameZone:(a,b)=>a.zone===b.zone,safeZone:()=>false,cloaked:()=>false};
+ const distance=(a,b)=>Math.hypot(a.x-b.x,a.y-b.y),world={w:3000,h:3000};
+ const aliens=Array.from({length:4},(_,i)=>({id:'n'+i,target:'p',x:1400,y:1000,hp:100,zone:p.zone}));
+ let slots=createNpcFlightSlots(aliens,players,ctx,distance,world);
+ const goals=aliens.map(n=>slots.goal(n,p));
+ for(let i=0;i<goals.length;i++)for(let j=i+1;j<goals.length;j++)assert.ok(distance(goals[i],goals[j])>60);
+ p.x+=100;slots=createNpcFlightSlots(aliens,players,ctx,distance,world);
+ for(let i=0;i<aliens.length;i++){const q=slots.goal(aliens[i],p);assert.ok(Math.abs(q.x-goals[i].x-100)<1e-6);assert.equal(q.y,goals[i].y);}
+ p.x=p.y=25;slots=createNpcFlightSlots(aliens,players,ctx,distance,world);
+ for(const n of aliens){const q=slots.goal(n,p);assert.ok(q.x>=25&&q.y>=25&&q.x<=2975&&q.y<=2975);}
+});
