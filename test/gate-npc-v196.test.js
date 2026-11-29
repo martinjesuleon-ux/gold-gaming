@@ -85,3 +85,27 @@ test('pursuers retain world goals until individual reaction times elapse and var
  const goals=new Set();for(let i=2;i<30;i++){q=npcNavigation(n,p,slot(),period*i,w);goals.add(JSON.stringify(q.goal));}
  assert.ok(goals.size>20);
 });
+
+test('already attacking NPCs cannot react to a new pilot movement before their individual delay',()=>{
+ const {recordNpcPilotTrail,npcNavigation}=require('../gate-npc-v196');
+ const w={w:5000,h:5000},p={id:'p',x:1000,y:1000,speed:400},control={...p};
+ const n={id:'n1',x:730,y:1000,speed:200},other={...n};
+ const slot=p=>({x:p.x-270,y:p.y});
+ for(let t=0;t<=2000;t+=50){
+  recordNpcPilotTrail(p,t,'1-2');recordNpcPilotTrail(control,t,'1-2');
+  npcNavigation(n,p,slot(p),t,w);npcNavigation(other,control,slot(control),t,w);
+ }
+ const delay=n.navigation.reaction;assert.ok(delay>=900&&delay<=1400);
+ let detection=null,changed=null;
+ for(let t=2050;t<=5000;t+=50){
+  p.x+=20;recordNpcPilotTrail(p,t,'1-2');recordNpcPilotTrail(control,t,'1-2');
+  const a=npcNavigation(n,p,slot(p),t,w),b=npcNavigation(other,control,slot(control),t,w);
+  if(t<2050+delay){assert.equal(a.observed.x,1000);assert.deepEqual(a.goal,b.goal);}
+  if(a.observed.x>1000&&detection===null)detection=t;
+  if(a.goal.x!==b.goal.x&&changed===null)changed=t;
+ }
+ assert.ok(detection>=2050+delay&&detection<=2100+delay);
+ assert.ok(changed>=detection&&changed<=detection+n.navigation.period+50);
+ assert.ok(p.npcTrail.length<=64);
+ recordNpcPilotTrail(p,5050,'2-1');assert.equal(p.npcTrail.length,1);
+});
