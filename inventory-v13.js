@@ -3,6 +3,7 @@ const {rewardFactorRead,premiumPrice,premiumRead}=require('./boosters-v112');
 const crypto=require('node:crypto');const {extend:extendBooster}=require('./boosters-v112');const {settle:settleEquipment}=require('./equipment-upgrade-v19');const {createFormations}=require('./formations-v19');const drones=require('./drones-v19');const {createPilot,bonus:pilotBonus}=require('./pilot-v19');
 const {bonusLoot,pirateLoot,pirateEventsForDay,pirateEventLoot}=require('./loot-v14');
 const {MAPS,boxFactor}=require('./maps-v14');
+const {normalizePosition}=require('./position-rc118');const POSITION_WORLD={w:12000,h:8000};
 const {rewardFor}=require('./pvp-v15');
 const {DEFS,GATES,SHARED,KRONOS,REWARDS,PLAYABLE,PROVISIONAL,WAVES,spinGate,itemDraw}=require('./gates-v14');
 const {quote,configurations}=require('./equipment-v13');
@@ -44,6 +45,7 @@ function createInventory(pool,{uridiumFactor=async()=>1,gateSpecialFactor=async(
    PRIMARY KEY(account_id,request_id));
    CREATE TABLE IF NOT EXISTS gg_v14_location (account_id uuid PRIMARY KEY REFERENCES accounts(id) ON DELETE CASCADE, company integer NOT NULL DEFAULT 1 CHECK(company BETWEEN 1 AND 3), map text NOT NULL DEFAULT '1-1');
    ALTER TABLE gg_v14_location ADD COLUMN IF NOT EXISTS company_chosen boolean NOT NULL DEFAULT false;
+   ALTER TABLE gg_v14_location ADD COLUMN IF NOT EXISTS position jsonb;
    CREATE TABLE IF NOT EXISTS gg_v15_honor_penalty(account_id uuid PRIMARY KEY REFERENCES accounts(id) ON DELETE CASCADE, ally_step integer NOT NULL DEFAULT 0, ally_last bigint NOT NULL DEFAULT 0);
    CREATE TABLE IF NOT EXISTS gg_v14_gates (
    account_id uuid NOT NULL REFERENCES accounts(id) ON DELETE CASCADE,
@@ -259,7 +261,7 @@ function createInventory(pool,{uridiumFactor=async()=>1,gateSpecialFactor=async(
    return {fuel:Number(r.quantity),lootRange,guardLevel};
   });
  }
- async function location(id){return transaction(id,async c=>{const r=(await c.query('SELECT company,map,company_chosen FROM gg_v14_location WHERE account_id=$1',[id])).rows[0];return r&&MAPS[r.map]?r:{company:1,map:'1-1',company_chosen:false};});}
+ async function location(id){return transaction(id,async c=>{const r=(await c.query('SELECT company,map,company_chosen,position FROM gg_v14_location WHERE account_id=$1',[id])).rows[0];return r&&MAPS[r.map]?r:{company:1,map:'1-1',company_chosen:false};});}
  async function chooseCompany(id,company){
   if(![1,2,3].includes(company))throw fail('Compañía inválida');
   return transaction(id,async(c,p)=>{
@@ -268,7 +270,7 @@ function createInventory(pool,{uridiumFactor=async()=>1,gateSpecialFactor=async(
    const cost=old?.company_chosen?5000:0;
    if(Number(p.uridium)<cost)throw fail('Uridium insuficiente');
    const balance=(await c.query('UPDATE player_progress SET uridium=uridium-$2,honor=CASE WHEN $2>0 AND honor>0 THEN honor/2 ELSE honor END,updated_at=now() WHERE account_id=$1 RETURNING credits,uridium,honor',[id,cost])).rows[0];
-   const map=company+'-1';await c.query('INSERT INTO gg_v14_location(account_id,company,map,company_chosen) VALUES($1,$2,$3,true) ON CONFLICT(account_id) DO UPDATE SET company=EXCLUDED.company,map=EXCLUDED.map,company_chosen=true',[id,company,map]);
+   const map=company+'-1';await c.query('INSERT INTO gg_v14_location(account_id,company,map,company_chosen) VALUES($1,$2,$3,true) ON CONFLICT(account_id) DO UPDATE SET company=EXCLUDED.company,map=EXCLUDED.map,company_chosen=true,position=NULL',[id,company,map]);
    return {company,map,company_chosen:true,cost,balance};
   });
  }
@@ -288,7 +290,8 @@ function createInventory(pool,{uridiumFactor=async()=>1,gateSpecialFactor=async(
    const rankChanged=reward.honor>=0&&await drones.award(c,attacker,dronePoints);return {reward,balance,rankChanged};
   });
  }
- async function saveLocation(id,company,map){if(![1,2,3].includes(company)||!Object.hasOwn(MAPS,map))throw fail('Mapa inválido');return transaction(id,async c=>{await c.query('INSERT INTO gg_v14_location(account_id,company,map) VALUES($1,$2,$3) ON CONFLICT(account_id) DO UPDATE SET map=EXCLUDED.map',[id,company,map]);return {company,map};});}
+ async function saveLocation(id,company,map,position=null){if(![1,2,3].includes(company)||!Object.hasOwn(MAPS,map))throw fail('Mapa inválido');const pos=normalizePosition(position,POSITION_WORLD);return transaction(id,async c=>{await c.query('INSERT INTO gg_v14_location(account_id,company,map,position) VALUES($1,$2,$3,$4) ON CONFLICT(account_id) DO UPDATE SET map=EXCLUDED.map,position=EXCLUDED.position',[id,company,map,pos?JSON.stringify(pos):null]);return {company,map};});}
+ async function savePosition(id,company,map,position){const pos=normalizePosition(position,POSITION_WORLD);if(![1,2,3].includes(company)||!Object.hasOwn(MAPS,map)||!pos)throw fail('Posición inválida');const r=await pool.query('INSERT INTO gg_v14_location(account_id,company,map,position) VALUES($1,$2,$3,$4) ON CONFLICT(account_id) DO UPDATE SET position=EXCLUDED.position WHERE gg_v14_location.map=EXCLUDED.map AND gg_v14_location.company=EXCLUDED.company',[id,company,map,JSON.stringify(pos)]);return r.rowCount>0;}
  async function awardBox(id,map='1-1',level=1,kind='bonus',resourceFactor=1){
    if(kind==='pirate'){
     if(!Object.hasOwn(MAPS,map))throw fail('Mapa inválido para cofre pirata');
@@ -529,6 +532,6 @@ function createInventory(pool,{uridiumFactor=async()=>1,gateSpecialFactor=async(
   const username=typeof body?.username==='string'?body.username.trim():'';const design=catalog.designs.find(d=>d.id===body?.code&&d.acquisition==='admin'&&d.ship==='goliath'&&/^Champion(?:-[a-z-]+)?$/.test(d.id));if(username.length<2||username.length>18||!design)throw fail('Piloto o diseño inválido');
   const c=await pool.connect();try{await c.query('BEGIN');const account=(await c.query('SELECT a.id,a.username FROM accounts a JOIN player_progress p ON p.account_id=a.id WHERE lower(a.username)=lower($1) FOR UPDATE OF p',[username])).rows[0];if(!account)throw fail('Piloto no encontrado',404);const existing=(await c.query("SELECT instance_id FROM gg_v13_inventory WHERE account_id=$1 AND code=$2 AND category='ship-designs'",[account.id,design.id])).rows[0];if(!existing)await c.query("INSERT INTO gg_v13_inventory(account_id,instance_id,code,category) VALUES($1,$2,$3,'ship-designs')",[account.id,crypto.randomUUID(),design.id]);await c.query('COMMIT');return {username:account.username,code:design.id,alreadyOwned:!!existing};}catch(e){await c.query('ROLLBACK').catch(()=>{});throw e;}finally{c.release();}
  }
- return {ready,grantChampion,purchase,snapshot,equip,activateConfig,combatLoadout,useCpu,consumeAmmo,petInterval,petKamikaze,petCooldowns,location,chooseCompany,pvpReward,saveLocation,awardBox,gateStatus,gateSpin,gateBuild,gateLife,hadesEligibility,hadesStart,hadesKill,hadesAdvance,gateCheckpoint,gateKill,gateAdvance,gateRewardLog};
+ return {ready,grantChampion,purchase,snapshot,equip,activateConfig,combatLoadout,useCpu,consumeAmmo,petInterval,petKamikaze,petCooldowns,location,chooseCompany,pvpReward,saveLocation,savePosition,awardBox,gateStatus,gateSpin,gateBuild,gateLife,hadesEligibility,hadesStart,hadesKill,hadesAdvance,gateCheckpoint,gateKill,gateAdvance,gateRewardLog};
 }
 module.exports={createInventory};
