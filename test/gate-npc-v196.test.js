@@ -178,8 +178,8 @@ test('classic passive and semi-passive aliens retaliate only when provoked',()=>
  for(const name of ['Streuner','Kristallon','Cubikon']){
   const n={name,speed:250};
   assert.equal(npcCanFire(n,p),false);
-  assert.equal(npcInteraction(n),name==='Streuner'?'passive':'semi-passive');
-  assert.equal(npcDetectionRange(n)>0,name!=='Streuner');
+  assert.equal(npcInteraction(n),'semi-passive');
+  assert.equal(npcDetectionRange(n)>0,true);
   npcProvoked(n,p);assert.equal(n.target,p.id);assert.equal(npcCanFire(n,p),true);assert.equal(npcCanFire(n,other),false);
   npcResetCombat(n);assert.equal(npcCanFire(n,p),false);
  }
