@@ -98,10 +98,30 @@ function separateNpcPursuers(npcs,players,ctx,world,dt){
    const bx=bound(b.x+dx*correction*wb/total,world.w),by=bound(b.y+dy*correction*wb/total,world.h);
    a.x=ax;a.y=ay;b.x=bx;b.y=by;
   }
-  for(const n of list)n.angle=Math.atan2(p.y-n.y,p.x-n.x);
+  for(const n of list){const aim=n.navigation?.observed||p;n.angle=Math.atan2(aim.y-n.y,aim.x-n.x);}
  }
 }
 
+
+
+ // Record actual positions, not click intent. A pursuer cannot observe a move
+ // until its individual reaction delay has elapsed.
+function recordNpcPilotTrail(p,now,zone){
+ if(!Number.isFinite(now)||!Number.isFinite(p.x)||!Number.isFinite(p.y))return;
+ const last=p.npcTrail?.at(-1);
+ if(!last||last.zone!==zone||now<last.t||now-last.t>500||Math.hypot(p.x-last.x,p.y-last.y)>1100||p.deadUntil){
+  p.npcTrail=[{x:p.x,y:p.y,t:now,zone}];return;
+ }
+ if(now===last.t)return;
+ p.npcTrail.push({x:p.x,y:p.y,t:now,zone});
+ while(p.npcTrail.length>1&&(p.npcTrail.length>64||p.npcTrail[1].t<now-2600))p.npcTrail.shift();
+}
+function delayedNpcPilot(p,now,delay){
+ const trail=p.npcTrail;if(!trail?.length)return {x:p.x,y:p.y};
+ const cutoff=now-delay;
+ for(let i=trail.length-1;i>=0;i--)if(trail[i].t<=cutoff)return trail[i];
+ return trail[0];
+}
 
  // Each pursuer owns a delayed observation and a maneuver cadence.
  // Holding world-space goals prevents the formation from moving rigidly with its target.
@@ -109,13 +129,15 @@ function npcNavigation(n,p,slot,now,world){
  let v=n.navigation;
  if(!v||v.target!==p.id||now<v.last||now-v.last>2000){
   let seed=0;for(const c of String(n.id))seed=(Math.imul(seed,31)+c.charCodeAt(0))>>>0;
-  const period=350+seed%401,dir=seed%2?1:-1;
-  v=n.navigation={target:p.id,seed,period,dir,step:0,anchor:{x:p.x,y:p.y},next:now+period,last:now,goal:{x:n.x,y:n.y}};
+  const period=350+seed%401,dir=seed%2?1:-1,reaction=900+seed%501;
+  v=n.navigation={target:p.id,seed,period,dir,reaction,step:0,anchor:delayedNpcPilot(p,now,reaction),next:now+period,last:now,goal:{x:n.x,y:n.y}};
  }
  v.last=now;
+ const observed=delayedNpcPilot(p,now,v.reaction);v.observed=observed;
  if(now>=v.next){
-  const a=v.anchor;v.anchor={x:p.x,y:p.y};v.step++;
-  const dx=slot.x-p.x,dy=slot.y-p.y,bearing=Math.atan2(dy,dx),base=Math.hypot(dx,dy);
+  const a=p.npcTrail?.length?observed:v.anchor;v.anchor=observed;v.step++;
+  const fixed=n.flightSlot?.target===p.id?FLIGHT_SLOTS[n.flightSlot.index]:null;
+  const dx=slot.x-p.x,dy=slot.y-p.y,bearing=fixed?.a??Math.atan2(dy,dx),base=fixed?.r??Math.hypot(dx,dy);
   const phase=v.seed%628/100+v.step*.24*v.dir;
   const sweep=Math.sin(phase)*.95+Math.sin(phase*.43)*.35;
   const cross=(v.step+v.seed%13)%17===0;
@@ -126,7 +148,7 @@ function npcNavigation(n,p,slot,now,world){
   v.next=now+v.period;
  }
  const scale=n.gateNPC?1:Math.min(.86,Number.isFinite(p.speed)&&p.speed>0&&n.speed>0?Math.max(.35,p.speed*.78/n.speed):.86);
- return {goal:v.goal,scale};
+ return {goal:v.goal,scale,observed};
 }
 
-module.exports={gatePilotEligible,npcPilotEligible,NORMAL_PURSUIT_LIMIT,createNpcPursuitSlots,createNpcFlightSlots,separateNpcPursuers,npcNavigation};
+module.exports={gatePilotEligible,npcPilotEligible,NORMAL_PURSUIT_LIMIT,createNpcPursuitSlots,createNpcFlightSlots,separateNpcPursuers,npcNavigation,recordNpcPilotTrail,delayedNpcPilot};
