@@ -72,3 +72,16 @@ test('overlapping pursuers separate during actual moving pursuit, without moving
  for(let t=0;t<30;t++)separateNpcPursuers([frozen,other],players,ctx,world,.05);
  assert.equal(frozen.x,100);assert.equal(frozen.y,100);assert.ok(dist(frozen,other)>159);
 });
+
+test('pursuers retain world goals until individual reaction times elapse and vary their maneuvers',()=>{
+ const {npcNavigation}=require('../gate-npc-v196');
+ const n={id:'npc1',x:500,y:500,speed:400},p={id:'pilot',x:800,y:500,speed:300},w={w:5000,h:5000};
+ const slot=()=>({x:p.x-270,y:p.y});
+ let q=npcNavigation(n,p,slot(),0,w),period=n.navigation.period;
+ assert.ok(period>=350&&period<=750);assert.deepEqual(q.goal,{x:500,y:500});assert.ok(q.scale*n.speed<=p.speed*.78+1e-8);
+ p.x+=200;q=npcNavigation(n,p,slot(),period-1,w);assert.equal(q.goal.x,500);
+ q=npcNavigation(n,p,slot(),period,w);const old={...q.goal};p.x+=200;
+ q=npcNavigation(n,p,slot(),period+100,w);assert.deepEqual(q.goal,old);
+ const goals=new Set();for(let i=2;i<30;i++){q=npcNavigation(n,p,slot(),period*i,w);goals.add(JSON.stringify(q.goal));}
+ assert.ok(goals.size>20);
+});
