@@ -14,7 +14,7 @@ function createNpcPursuitSlots(npcs,players,ctx,distance,isNormalMap){
  const occupied=new Map();
  const limited=n=>!n.gateNPC&&isNormalMap(n);
  const key=p=>p.id;
- const eligible=(n,p)=>npcPilotEligible(n,p,ctx)&&(!n.gateNPC?distance(n,p)<=1000:true);
+ const eligible=(n,p)=>npcPilotEligible(n,p,ctx)&&!npcPursuitExpired(n,p,ctx.now,distance);
  // Preserve existing eligible pursuers first; if a mass taunt overfills the
  // cap, retain the nearest four (with stable ordering for ties).
  const groups=new Map();
@@ -155,7 +155,24 @@ function npcNavigation(n,p,slot,now,world){
 
  // Autonomous combat flight: movement and weapon tracking are independent.
  // Decisions use only delayed world coordinates, never the current mouse or pilot position.
- function npcCombatNavigation(n,p,now,world){
+ // Combat movement uses the species' own base speed. Fast species turn sooner;
+// heavy species choose shorter, less frequent maneuvers. Weapon range stays unchanged.
+function npcCombatProfile(n){
+ const speed=Math.max(0,Number(n.speed)||0);
+ if(speed<=50)return {kind:'heavy',radius:220,approach:175,orbitScale:.8,arc:.65,decision:650};
+ if(speed<=200)return {kind:'heavy',radius:265,approach:235,orbitScale:.85,arc:.8,decision:500};
+ if(speed>=350)return {kind:'fast',radius:215,approach:150,orbitScale:.68,arc:1.4,decision:230};
+ return {kind:'medium',radius:245,approach:185,orbitScale:.76,arc:1.05,decision:330};
+}
+function npcPursuitExpired(n,p,now,distance){
+ if(n.gateNPC)return false;
+ if(distance(n,p)<=1000)return false;
+ // Do not instantly abandon the pursuit merely because a pilot has moved.
+ // A distant target must also be outside the last perceived position.
+ const seen=delayedNpcPilot(p,now,n.combatAI?.reaction||2300);
+ return distance(n,seen)>1000||distance(n,p)>2400;
+}
+function npcCombatNavigation(n,p,now,world){
   let ai=n.combatAI;
   if(!ai||ai.target!==p.id||now<ai.last||now-ai.last>2000){
    let seed=2166136261;for(const c of String(n.id))seed=Math.imul(seed^c.charCodeAt(0),16777619)>>>0;
@@ -163,6 +180,7 @@ function npcNavigation(n,p,slot,now,world){
    ai=n.combatAI={target:p.id,seed,reaction,dir:seed%2?1:-1,step:0,last:now,anchor:{x:seen.x,y:seen.y},goal:{x:n.x,y:n.y},next:now+350+seed%350,mode:'observe'};
   }
   ai.last=now;
+  const profile=npcCombatProfile(n);ai.profile=profile.kind;
   const seen=delayedNpcPilot(p,now,ai.reaction);
   const random=()=>{ai.seed=(Math.imul(ai.seed,1664525)+1013904223)>>>0;return ai.seed/4294967296;};
   const bound=(v,max)=>Math.max(25,Math.min(max-25,v));
@@ -176,20 +194,20 @@ function npcNavigation(n,p,slot,now,world){
    if(delta>45||remaining<18||now>=ai.expires||ai.mode==='observe'){
     ai.step++;
     const angle=Math.atan2(n.y-a.y,n.x-a.x);
-    const far=d>335,close=d<100;
+    const far=d>profile.radius+90,close=d<100;
     const cross=!far&&!close&&ai.step%4===0;
     if(!far&&!close&&ai.step%5===0)ai.dir*=-1;
-    const heading=angle+(far?0:close?.65*ai.dir:cross?Math.PI+ai.dir*.18:ai.dir*(.75+random()*.8));
-    const radius=far?155+random()*60:cross?170+random()*65:210+random()*90;
+    const heading=angle+(far?0:close?.65*ai.dir:cross?Math.PI+ai.dir*.18:ai.dir*(profile.arc+random()*.55));
+    const radius=far?profile.approach+random()*40:cross?170+random()*65:profile.radius-25+random()*50;
     ai.goal={x:bound(a.x+Math.cos(heading)*radius,world.w),y:bound(a.y+Math.sin(heading)*radius,world.h)};
     ai.mode=far?'pursue':cross?'cross':'orbit';
-    ai.scale=far?1:.58+random()*.26;
+    ai.scale=far?1:profile.orbitScale*(.9+random()*.18);
     ai.expires=now+Math.max(2200,dist(n,ai.goal)/Math.max(40,(n.speed||150)*ai.scale)*1000+600);
    }
-   ai.next=now+250+Math.floor(random()*250);
+   ai.next=now+profile.decision+Math.floor(random()*180);
   }
   // Point weapons at the actual target in range while the flight AI follows its own path.
   return {goal:ai.goal,scale:ai.scale??.7,observed:seen,mode:ai.mode};
  }
 
-module.exports={gatePilotEligible,npcPilotEligible,NORMAL_PURSUIT_LIMIT,createNpcPursuitSlots,createNpcFlightSlots,separateNpcPursuers,npcNavigation,recordNpcPilotTrail,delayedNpcPilot,npcCombatNavigation};
+module.exports={gatePilotEligible,npcPilotEligible,NORMAL_PURSUIT_LIMIT,createNpcPursuitSlots,createNpcFlightSlots,separateNpcPursuers,npcNavigation,recordNpcPilotTrail,delayedNpcPilot,npcCombatNavigation,npcCombatProfile,npcPursuitExpired};
