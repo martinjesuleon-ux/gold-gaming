@@ -43,7 +43,7 @@
   return {beams,targetX:b.x,targetY:b.y,travel:clamp(d/3.4,115,245),impact:200,color:playerColor(shot),width:shot.enhanced?9:3.5};
  }
  function drawPairedPilot(ctx,shot,now,screen,target,camera,w,h){
-  const g=shot.pair,age=now-shot.born;if(!g||age<0||age>=g.travel+g.impact)return false;
+  const g=shot.pair,age=now-shot.born;if(!g||age<0||age>=g.travel+g.impact)return 0;let drawn=0;
   const impact=age>=g.travel,progress=clamp(age/g.travel,0,1),f=impact?(age-g.travel)/g.impact:0;
   const delta=target&&Number.isFinite(target.x)&&Number.isFinite(target.y)&&Math.hypot(target.x-g.targetX,target.y-g.targetY)<180?{x:target.x-g.targetX,y:target.y-g.targetY}:{x:0,y:0};
   ctx.save();ctx.lineCap='round';ctx.shadowBlur=0;
@@ -52,7 +52,7 @@
    const head={x:b.x+(b.tx-b.x)*progress,y:b.y+(b.ty-b.y)*progress},tail={x:b.x+(b.tx-b.x)*tailProgress,y:b.y+(b.ty-b.y)*tailProgress};
    if(impact){head.x+=delta.x;head.y+=delta.y;}
    if(!visible({head,tail,impact:impact?f:null},camera,w,h,60))continue;
-   const p=screen(head.x,head.y),q=screen(tail.x,tail.y);
+   const p=screen(head.x,head.y),q=screen(tail.x,tail.y);drawn++;
    if(impact){
     ctx.globalAlpha=1-f;ctx.strokeStyle=g.color;ctx.lineWidth=2.5;ctx.beginPath();ctx.arc(p.x,p.y,5+f*11,0,Math.PI*2);ctx.stroke();
     ctx.fillStyle='#fff5dd';ctx.beginPath();ctx.arc(p.x,p.y,3+3*(1-f),0,Math.PI*2);ctx.fill();
@@ -62,7 +62,7 @@
     ctx.strokeStyle='#fff6de';ctx.lineWidth=Math.max(1.2,g.width*.35);ctx.stroke();
    }
   }
-  ctx.restore();return true;
+  ctx.restore();return drawn;
  }
  function countFor(shot){return shot.kind==='rocket'&&[3,5].includes(shot.count)?shot.count:1;}
  function salvoOffsets(count,progress){const n=[3,5].includes(count)?count:1;return Array.from({length:n},(_,i)=>(i-(n-1)/2)*12*Math.sin(Math.PI*clamp(progress,0,1)));}
