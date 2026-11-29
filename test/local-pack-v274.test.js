@@ -77,3 +77,15 @@ test('classic visual MOD survives reload and clear through IndexedDB',async()=>{
  b.w.ggLocalPack.clear();await flush();assert.equal(data.has('classic'),false);
  const c=make('classic');await flush();assert.equal(c.w.ggLocalPack.count(),0);
 });
+
+test('base-only supplement merges without replacing ship art or accepting unrelated assets',async()=>{
+ const window={ggVisualTheme:{current:()=> 'classic'},ggClassicPack:{draw(){return false},shop(){return false},cover(){return false}}};
+ vm.runInNewContext(fs.readFileSync(require('node:path').join(__dirname,'../public/local-pack-v274.js'),'utf8'),{window});
+ const m=window.ggLocalPack,asset=key=>({key,source:'local.png',data:'data:image/png;base64,AAAA'}),file=d=>({size:100,text:async()=>JSON.stringify(d)});
+ await assert.rejects(m.load(file({version:1,merge:true,assets:[asset('base:MMO')]})),/Carga primero/);
+ await m.load(file({version:1,assets:[asset('sprite:classic-ship-goliath')]}));
+ await m.load(file({version:1,merge:true,assets:['MMO','EIC','VRU'].map(c=>asset('base:'+c))}));
+ assert.equal(m.count(),4);assert.equal(m.has('sprite:classic-ship-goliath'),true);assert.equal(m.has('base:VRU'),true);
+ await assert.rejects(m.load(file({version:1,merge:true,assets:[asset('npc:test')]})),/Complemento/);
+ assert.equal(m.count(),4);
+});
