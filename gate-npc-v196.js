@@ -157,8 +157,40 @@ function npcNavigation(n,p,slot,now,world){
  // Decisions use only delayed world coordinates, never the current mouse or pilot position.
  // Combat movement uses the species' own base speed. Fast species turn sooner;
 // heavy species choose shorter, less frequent maneuvers. Weapon range stays unchanged.
+
+// Explicit species interactions for classic maps; gates retain their combat rules.
+function npcInteraction(n){
+ if(n.gateNPC)return 'aggressive';
+ const name=String(n.name||'');
+ if(['Streuner','Boss Streuner'].includes(name))return 'passive';
+ if(['Kristallon','Boss Kristallon','Uber-Kristallon','Cubikon'].includes(name))return 'semi-passive';
+ return 'aggressive';
+}
+function npcDetectionRange(n){
+ if(n.gateNPC)return Infinity;
+ if(npcInteraction(n)==='passive')return 0;
+ return n.type==='boss'?850:npcInteraction(n)==='semi-passive'?650:310;
+}
+function npcProvoked(n,p){
+ n.provokedBy=p.id;n.target=p.id;
+}
+function npcCanFire(n,p){
+ return npcInteraction(n)==='aggressive'||n.provokedBy===p.id;
+}
+function npcAttackRange(n){
+ if(n.gateNPC||!n.name)return 460;
+ const speed=Number(n.speed)||0;
+ if(speed<=250&&/kristallon|cubikon|sibelon|lordakium|devolarium/i.test(n.name))return 520;
+ if(speed>=350||/kristallin/i.test(n.name))return 450;
+ return 480;
+}
+function npcResetCombat(n){
+ n.navigation=null;n.flightSlot=null;n.combatAI=null;n.provokedBy=null;n.aiSpeed=0;
+}
+
 function npcCombatProfile(n){
  const speed=Math.max(0,Number(n.speed)||0);
+ if(n.name&&!n.gateNPC){const range=npcAttackRange(n),kind=speed<=200?'heavy':speed>=350?'fast':'medium';return {kind,radius:range-95,approach:range-65,orbitScale:kind==='heavy'?.82:kind==='fast'?.73:.78,arc:kind==='heavy'?.58:kind==='fast'?1.05:.8,decision:kind==='heavy'?650:kind==='fast'?250:360};}
  if(speed<=50)return {kind:'heavy',radius:220,approach:175,orbitScale:.8,arc:.65,decision:650};
  if(speed<=200)return {kind:'heavy',radius:265,approach:235,orbitScale:.85,arc:.8,decision:500};
  if(speed>=350)return {kind:'fast',radius:215,approach:150,orbitScale:.68,arc:1.4,decision:230};
@@ -194,11 +226,11 @@ function npcCombatNavigation(n,p,now,world){
    if(delta>45||remaining<18||now>=ai.expires||ai.mode==='observe'){
     ai.step++;
     const angle=Math.atan2(n.y-a.y,n.x-a.x);
-    const far=d>profile.radius+90,close=d<100;
-    const cross=!far&&!close&&ai.step%4===0;
+    const far=d>profile.radius+65,close=d<100;
+    const cross=!far&&!close&&ai.step%4===0&&npcCanFire(n,p);
     if(!far&&!close&&ai.step%5===0)ai.dir*=-1;
     const heading=angle+(far?0:close?.65*ai.dir:cross?Math.PI+ai.dir*.18:ai.dir*(profile.arc+random()*.55));
-    const radius=far?profile.approach+random()*40:cross?170+random()*65:profile.radius-25+random()*50;
+    const radius=far?profile.approach+random()*25:cross?Math.min(235,profile.radius*.55):profile.radius-25+random()*50;
     ai.goal={x:bound(a.x+Math.cos(heading)*radius,world.w),y:bound(a.y+Math.sin(heading)*radius,world.h)};
     ai.mode=far?'pursue':cross?'cross':'orbit';
     ai.scale=far?1:profile.orbitScale*(.9+random()*.18);
@@ -210,4 +242,4 @@ function npcCombatNavigation(n,p,now,world){
   return {goal:ai.goal,scale:ai.scale??.7,observed:seen,mode:ai.mode};
  }
 
-module.exports={gatePilotEligible,npcPilotEligible,NORMAL_PURSUIT_LIMIT,createNpcPursuitSlots,createNpcFlightSlots,separateNpcPursuers,npcNavigation,recordNpcPilotTrail,delayedNpcPilot,npcCombatNavigation,npcCombatProfile,npcPursuitExpired};
+module.exports={gatePilotEligible,npcPilotEligible,NORMAL_PURSUIT_LIMIT,createNpcPursuitSlots,createNpcFlightSlots,separateNpcPursuers,npcNavigation,recordNpcPilotTrail,delayedNpcPilot,npcCombatNavigation,npcCombatProfile,npcPursuitExpired,npcInteraction,npcDetectionRange,npcProvoked,npcCanFire,npcAttackRange,npcResetCombat};
