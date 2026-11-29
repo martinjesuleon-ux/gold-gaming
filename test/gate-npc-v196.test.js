@@ -51,3 +51,24 @@ test('pursuit goals stay separate, follow the moving pilot and respect map edges
  p.x=p.y=25;slots=createNpcFlightSlots(aliens,players,ctx,distance,world);
  for(const n of aliens){const q=slots.goal(n,p);assert.ok(q.x>=25&&q.y>=25&&q.x<=2975&&q.y<=2975);}
 });
+
+test('overlapping pursuers separate during actual moving pursuit, without moving frozen NPCs',()=>{
+ const {createNpcFlightSlots,separateNpcPursuers}=require('../gate-npc-v196');
+ const p={id:'p',x:1600,y:1600,hp:100,zone:'1-2'},players=new Map([[p.id,p]]);
+ const ctx={now:100,sameZone:(a,b)=>a.zone===b.zone,safeZone:()=>false,cloaked:()=>false};
+ const world={w:5000,h:5000},dist=(a,b)=>Math.hypot(a.x-b.x,a.y-b.y);
+ const ns=Array.from({length:4},(_,i)=>({id:String(i),target:p.id,x:1300,y:1600,hp:100,zone:p.zone}));
+ const min=()=>Math.min(...ns.flatMap((a,i)=>ns.slice(i+1).map(b=>dist(a,b))));
+ for(let t=0;t<40;t++)separateNpcPursuers(ns,players,ctx,world,.05);
+ assert.ok(min()>159);
+ for(let t=0;t<180;t++){
+  p.x+=10;p.y+=Math.sin(t/20)*4;
+  const slots=createNpcFlightSlots(ns,players,ctx,dist,world);
+  for(const n of ns){const q=slots.goal(n,p),k=Math.min(1,12/Math.max(dist(n,q),1));n.x+=(q.x-n.x)*k;n.y+=(q.y-n.y)*k;}
+  separateNpcPursuers(ns,players,ctx,world,.05);
+  if(t>20)assert.ok(min()>150);
+ }
+ const frozen={...ns[0],x:100,y:100,freezeUntil:1000},other={...ns[1],x:100,y:100};
+ for(let t=0;t<30;t++)separateNpcPursuers([frozen,other],players,ctx,world,.05);
+ assert.equal(frozen.x,100);assert.equal(frozen.y,100);assert.ok(dist(frozen,other)>159);
+});
