@@ -199,7 +199,7 @@ function createInventory(pool,{uridiumFactor=async()=>1,gateSpecialFactor=async(
    if(code==='AJP-01'){const loc=(await c.query('SELECT map,company FROM gg_v14_location WHERE account_id=$1',[id])).rows[0];if(!loc||!Object.hasOwn(MAPS,destination)||destination===loc.map||/^5-|^B-L/.test(loc.map)||/^5-|^B-L/.test(destination))throw fail('Mapa no permitido para AJP');}
    const remaining={};
    for(const [item,n] of costs){const r=(await c.query('UPDATE gg_v13_ammo SET quantity=quantity-$3 WHERE account_id=$1 AND code=$2 AND quantity>=$3 RETURNING quantity',[id,item,n])).rows[0];if(!r)throw fail('Necesitas '+n+' '+item);remaining[item]=Number(r.quantity);}
-   if(code==='AJP-01')await c.query('UPDATE gg_v14_location SET map=$2 WHERE account_id=$1',[id,destination]);
+   if(code==='AJP-01')await c.query('UPDATE gg_v14_location SET map=$2,position=NULL WHERE account_id=$1',[id,destination]);
    return remaining;
   });
  }
