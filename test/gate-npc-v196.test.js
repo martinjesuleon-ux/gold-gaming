@@ -146,3 +146,28 @@ test('autonomous NPCs have different decision schedules and keep goals in bounds
  assert.ok(new Set(ns.map(n=>n.combatAI.reaction)).size>1);
  assert.ok(new Set(ns.map(n=>JSON.stringify(n.combatAI.goal))).size>1);
 });
+
+test('combat profiles retain distinct species speed and maneuver cadence',()=>{
+ const {npcCombatProfile,npcCombatNavigation,recordNpcPilotTrail}=require('../gate-npc-v196');
+ const w={w:12000,h:8000},p={id:'p',x:5000,y:4000},ns=[{id:'a',speed:100,x:5250,y:4000},{id:'b',speed:280,x:5250,y:4000},{id:'c',speed:600,x:5250,y:4000}];
+ const profiles=ns.map(n=>npcCombatProfile(n));
+ assert.deepEqual(profiles.map(p=>p.kind),['heavy','medium','fast']);
+ assert.ok(profiles[0].decision>profiles[1].decision&&profiles[1].decision>profiles[2].decision);
+ let travelled=[0,0,0];
+ for(let t=0;t<10000;t+=50){recordNpcPilotTrail(p,t,'1-2');
+  for(let i=0;i<ns.length;i++){const n=ns[i],q=npcCombatNavigation(n,p,t,w),dx=q.goal.x-n.x,dy=q.goal.y-n.y,k=Math.min(1,n.speed*q.scale*.05/Math.max(1,Math.hypot(dx,dy)));
+   const d=Math.hypot(dx*k,dy*k);assert.ok(d<=n.speed*.05+1e-8);travelled[i]+=d;n.x+=dx*k;n.y+=dy*k;
+  }
+ }
+ assert.ok(travelled.every(d=>d>250));assert.ok(travelled[2]>travelled[0]);
+});
+test('pursuit retention uses delayed observation before releasing a distant target',()=>{
+ const {recordNpcPilotTrail,npcPursuitExpired}=require('../gate-npc-v196');
+ const p={x:1000,y:1000},n={x:1100,y:1000,combatAI:{reaction:2300}},dist=(a,b)=>Math.hypot(a.x-b.x,a.y-b.y);
+ for(let t=0;t<=3000;t+=50)recordNpcPilotTrail(p,t,'1-2');
+ p.x=2200; // use several samples so this is travel, not a teleport
+ p.x=1600;recordNpcPilotTrail(p,3050,'1-2');p.x=2200;recordNpcPilotTrail(p,3100,'1-2');
+ assert.equal(npcPursuitExpired(n,p,3100,dist),false);
+ for(let t=3150;t<=5500;t+=50)recordNpcPilotTrail(p,t,'1-2');
+ assert.equal(npcPursuitExpired(n,p,5500,dist),true);
+});
