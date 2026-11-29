@@ -4,6 +4,38 @@
  const active=()=>root.ggVisualTheme?.current()==='classic',original={draw:pack.draw,shop:pack.shop,cover:pack.cover};let entries=new Map(),images=new Map(),generation=0,revision=0;
  function changed(){revision++;root.dispatchEvent?.(new root.Event('gg:localPack'));}
  const MAX=64*1024*1024;
+ // Persist only the visual pack in browser IndexedDB (not accounts or game state).
+ let storedAtlas,storageNotice='',restoring=false,restored=false,storageQueue=Promise.resolve();
+ function openStore(){
+  return new Promise((resolve,reject)=>{
+   const req=root.indexedDB.open('gg-classic-visuals',1);
+   req.onupgradeneeded=()=>{if(!req.result.objectStoreNames.contains('packs'))req.result.createObjectStore('packs');};
+   req.onsuccess=()=>resolve(req.result);req.onerror=()=>reject(req.error||Error('IndexedDB no disponible'));req.onblocked=()=>reject(Error('Almacenamiento bloqueado por otra pestaña'));
+  });
+ }
+ async function storage(action,value){
+  if(!root.indexedDB)return undefined;
+  const db=await openStore();
+  try{return await new Promise((resolve,reject)=>{
+   const tx=db.transaction('packs',action==='read'?'readonly':'readwrite'),store=tx.objectStore('packs');
+   const req=action==='read'?store.get('classic'):value===null?store.delete('classic'):store.put(value,'classic');
+   tx.oncomplete=()=>resolve(req.result);tx.onerror=tx.onabort=()=>reject(tx.error||req.error||Error('No se pudo guardar el MOD'));
+  });}finally{db.close();}
+ }
+ function saveVisual(value){
+  if(!root.indexedDB)return Promise.resolve();
+  const job=storageQueue.catch(()=>{}).then(()=>storage('write',value));storageQueue=job;
+  return job.then(()=>{storageNotice='';},()=>{storageNotice='No se pudo conservar el MOD en este navegador.';});
+ }
+ async function restoreVisual(){
+  if(!root.indexedDB||!active()||restoring||restored||generation)return false;
+  restoring=true;const token=generation;
+  try{const data=await storage('read');if(token!==generation||!active())return false;restored=true;if(!data)return false;
+   const raw=JSON.stringify(data);return await load({size:raw.length,text:async()=>raw},false);
+  }catch{storageNotice='No se pudo recuperar el MOD guardado.';changed();return false;}
+  finally{restoring=false;}
+ }
+
  // Local visual correction, independent of authoritative movement and aiming.
  const shipOffsets=new Map([['nostromo',180],['vengeance',180]]);
  function shipId(key){return /^sprite:classic-ship-([a-z0-9-]+)(?::.*)?$/.exec(key)?.[1]||null;}
@@ -31,8 +63,8 @@
    result.set(e.key,{data:e.data,frames,columns,mode,heading,width,height,fps});
   }return result;
  }
- async function load(file){if(!active())throw Error('Selecciona modo Clásico.');if(!file||file.size<1||file.size>MAX)throw Error('Selecciona un MOD de hasta 64 MB.');const token=++generation;const data=JSON.parse(await file.text()),next=validate(data);if(token!==generation)return false;if(data.atlas!==undefined){if(!root.ggLocalGoliath?.loadData)throw Error('No se puede cargar el atlas incluido.');if(!await root.ggLocalGoliath.loadData(data.atlas)||token!==generation)return false;}entries=next;images.clear();changed();return true;}
- function clear(){generation++;entries.clear();images.clear();root.ggLocalGoliath?.clear();changed();}
+ async function load(file,persist=true){if(!active())throw Error('Selecciona modo Clásico.');if(!file||file.size<1||file.size>MAX)throw Error('Selecciona un MOD de hasta 64 MB.');const token=++generation;const data=JSON.parse(await file.text()),next=validate(data);if(token!==generation)return false;if(data.atlas!==undefined){if(!root.ggLocalGoliath?.loadData)throw Error('No se puede cargar el atlas incluido.');if(!await root.ggLocalGoliath.loadData(data.atlas)||token!==generation)return false;storedAtlas=data.atlas;}entries=next;images.clear();restored=true;if(persist){const combined={...data,...(storedAtlas?{atlas:storedAtlas}:{})};try{validate(combined);await saveVisual(combined);}catch{storageNotice='MOD activo, pero no se pudo conservar el atlas junto al paquete.';}if(token!==generation)return false;}changed();return true;}
+ function clear(){generation++;restored=true;storedAtlas=undefined;entries.clear();images.clear();root.ggLocalGoliath?.clear();changed();if(root.indexedDB)void saveVisual(null).then(()=>{if(storageNotice)changed();});}
  // Correct blue/cyan loot pixels once per decoded sheet, preserving alpha, highlights and animation.
  function warmLootPixels(pixels,key){
   const tone=key==='loot:cargo'?.48:key==='loot:bonus'?.76:null;
@@ -76,6 +108,8 @@
   };
   details.append(summary,hint,grid);details.addEventListener('toggle',refresh);return {details,refresh};
  }
- function controls(doc){const wrap=doc.createElement('section'),title=doc.createElement('strong'),hint=doc.createElement('small'),input=doc.createElement('input'),status=doc.createElement('small'),reset=doc.createElement('button');title.textContent='MOD Clásico completo · archivo único';hint.textContent='Importa el archivo .ggmod completo (incluye VANT y rangos). También admite los archivos anteriores. Solo gráficos locales, no se envía al servidor. Vuelve a abrir el hangar y la tienda después de cargar.';input.type='file';input.accept='.ggmod,application/json,image/png,image/webp';input.setAttribute('aria-label','MOD ampliado local');status.setAttribute('role','status');reset.type='button';reset.textContent='Restaurar gráficos del servidor';const sync=()=>{wrap.hidden=!active();status.textContent=(entries.size||root.ggLocalGoliath?.loaded())?entries.size+' recursos locales activos'+(root.ggLocalGoliath?.loaded()?' + atlas VANT y rangos':''):'Sin MOD local.';};input.onchange=async()=>{try{status.textContent='Leyendo MOD…';const file=input.files?.[0];if(!file)return;if(['image/png','image/webp'].includes(file.type)){generation++;await root.ggLocalGoliath.load(file);changed();}else await load(file);sync();}catch(e){status.textContent=e.message;}finally{input.value='';}};reset.onclick=()=>{clear();sync();};const preview=lootPreview(doc);wrap.append(title,hint,input,status,reset,headingControls(doc),preview.details);const refresh=()=>{sync();preview.refresh();};root.addEventListener?.('gg:visualTheme',refresh);root.addEventListener?.('gg:localPack',refresh);sync();return wrap;}
- root.ggLocalPack={validate,load,clear,controls,count:()=>entries.size,revision:()=>revision,has:key=>active()&&entries.has(key),paintArt,warmLootPixels,setShipHeading};
+ function controls(doc){const wrap=doc.createElement('section'),title=doc.createElement('strong'),hint=doc.createElement('small'),input=doc.createElement('input'),status=doc.createElement('small'),reset=doc.createElement('button');title.textContent='MOD Clásico completo · archivo único';hint.textContent='Importa el archivo .ggmod completo (incluye VANT y rangos). También admite los archivos anteriores. El archivo .ggmod se conserva en este navegador para la próxima sesión. Solo gráficos locales, no se envía al servidor. Vuelve a abrir el hangar y la tienda después de cargar.';input.type='file';input.accept='.ggmod,application/json,image/png,image/webp';input.setAttribute('aria-label','MOD ampliado local');status.setAttribute('role','status');reset.type='button';reset.textContent='Restaurar gráficos del servidor';const sync=()=>{wrap.hidden=!active();status.textContent=(entries.size||root.ggLocalGoliath?.loaded())?entries.size+' recursos locales activos'+(root.ggLocalGoliath?.loaded()?' + atlas VANT y rangos':''):'Sin MOD local.';if(storageNotice)status.textContent+=' · '+storageNotice;};input.onchange=async()=>{try{status.textContent='Leyendo MOD…';const file=input.files?.[0];if(!file)return;if(['image/png','image/webp'].includes(file.type)){generation++;await root.ggLocalGoliath.load(file);changed();}else await load(file);sync();}catch(e){status.textContent=e.message;}finally{input.value='';}};reset.onclick=()=>{clear();sync();};const preview=lootPreview(doc);wrap.append(title,hint,input,status,reset,headingControls(doc),preview.details);const refresh=()=>{sync();preview.refresh();};root.addEventListener?.('gg:visualTheme',refresh);root.addEventListener?.('gg:localPack',refresh);sync();return wrap;}
+ root.ggLocalPack={validate,load,clear,controls,count:()=>entries.size,revision:()=>revision,has:key=>active()&&entries.has(key),paintArt,warmLootPixels,setShipHeading,restoreVisual};
+ root.addEventListener?.('gg:visualTheme',()=>{if(active())void restoreVisual();});
+ if(root.indexedDB)void restoreVisual();
 })(window);
