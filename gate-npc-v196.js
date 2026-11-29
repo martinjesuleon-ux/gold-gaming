@@ -89,7 +89,8 @@ function separateNpcPursuers(npcs,players,ctx,world,dt){
    let dx=b.x-a.x,dy=b.y-a.y,d=Math.hypot(dx,dy);
    if(d>=min)continue;
    if(d<.001){
-    const bearing=Math.atan2(a.y-p.y,a.x-p.x)+Math.PI/2+(i+j)*.618;
+    const anchor=a.combatAI?.anchor||a.navigation?.observed||p;
+    const bearing=Math.atan2(a.y-anchor.y,a.x-anchor.x)+Math.PI/2+(i+j)*.618;
     dx=Math.cos(bearing);dy=Math.sin(bearing);d=0;
    }else{dx/=d;dy/=d;}
    const wa=mobility(a),wb=mobility(b),total=wa+wb;if(!total)continue;
@@ -98,7 +99,7 @@ function separateNpcPursuers(npcs,players,ctx,world,dt){
    const bx=bound(b.x+dx*correction*wb/total,world.w),by=bound(b.y+dy*correction*wb/total,world.h);
    a.x=ax;a.y=ay;b.x=bx;b.y=by;
   }
-  for(const n of list){const aim=n.navigation?.observed||p;n.angle=Math.atan2(aim.y-n.y,aim.x-n.x);}
+  for(const n of list){if(n.combatAI)continue;const aim=n.navigation?.observed||p;n.angle=Math.atan2(aim.y-n.y,aim.x-n.x);}
  }
 }
 
