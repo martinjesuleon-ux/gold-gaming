@@ -162,7 +162,7 @@ function npcNavigation(n,p,slot,now,world){
 function npcInteraction(n){
  if(n.gateNPC)return 'aggressive';
  const name=String(n.name||'');
- if(['Streuner','Boss Streuner'].includes(name))return 'passive';
+ if(['Streuner','Boss Streuner'].includes(name))return 'semi-passive';
  if(['Kristallon','Boss Kristallon','Uber-Kristallon','Cubikon'].includes(name))return 'semi-passive';
  return 'aggressive';
 }
