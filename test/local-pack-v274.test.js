@@ -61,3 +61,19 @@ test('local pack publishes revision after import and clear for existing arsenal 
  window.ggClassicPack.draw(c,asset('nostromo').key,{angle:0,rotated:true});assert.equal(coords.at(-1),30);
  assert.throws(()=>window.ggLocalPack.setShipHeading('nostromo',45),/Orientación/);
  });
+
+test('classic visual MOD survives reload and clear through IndexedDB',async()=>{
+ const data=new Map();
+ const indexedDB={open(){const req={};queueMicrotask(()=>{req.result={objectStoreNames:{contains:()=>true},close(){},transaction(){const tx={objectStore(){return {get(k){const r={};queueMicrotask(()=>{r.result=data.get(k);tx.oncomplete();});return r;},put(v,k){queueMicrotask(()=>{data.set(k,v);tx.oncomplete();});return {};},delete(k){queueMicrotask(()=>{data.delete(k);tx.oncomplete();});return {};}};}};return tx;}};req.onsuccess();});return req;}};
+ const source=fs.readFileSync(require('node:path').join(__dirname,'../public/local-pack-v274.js'),'utf8');
+ const make=(theme)=>{let active=theme;const handlers={};const w={indexedDB,ggVisualTheme:{current:()=>active},ggClassicPack:{draw(){return false},shop(){return false},cover(){return false}},addEventListener(name,fn){handlers[name]=fn;}};vm.runInNewContext(source,{window:w});return {w,classic(){active='classic';handlers['gg:visualTheme']?.();}};};
+ const flush=()=>new Promise(resolve=>setImmediate(resolve));
+ const asset={key:'base:MMO',source:'redStation.png',data:'data:image/png;base64,AAAA'};
+ const a=make('classic');await flush();
+ assert.equal(await a.w.ggLocalPack.load({size:100,text:async()=>JSON.stringify({version:1,assets:[asset]})}),true);
+ assert.equal(data.get('classic').assets[0].key,'base:MMO');
+ const b=make('gold');await flush();assert.equal(b.w.ggLocalPack.count(),0);b.classic();await flush();
+ assert.equal(b.w.ggLocalPack.has('base:MMO'),true);
+ b.w.ggLocalPack.clear();await flush();assert.equal(data.has('classic'),false);
+ const c=make('classic');await flush();assert.equal(c.w.ggLocalPack.count(),0);
+});
