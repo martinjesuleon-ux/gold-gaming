@@ -1,0 +1,102 @@
+'use strict';
+(function(root){
+ const ext=p=>String(p).split('.').at(-1).toLowerCase();
+ const media=p=>['png','jpg','jpeg','webp','gif','swf'].includes(ext(p));
+ const norm=s=>String(s).toLowerCase().replace(/[^a-z0-9]/g,'');
+ const dv=b=>new DataView(b.buffer,b.byteOffset,b.byteLength);
+ const u16=(v,p)=>v.getUint16(p,true),u32=(v,p)=>v.getUint32(p,true);
+ const bytes=async(file,a,b)=>new Uint8Array(await file.slice(a,b).arrayBuffer());
+ async function unzip(file){
+  const tail=await bytes(file,Math.max(0,file.size-65557),file.size),v=dv(tail);let p=tail.length-22;
+  while(p>=0&&(u32(v,p)!==0x06054b50||p+22+u16(v,p+20)!==tail.length))p--;
+  if(p<0)throw Error('ZIP sin directorio central válido');
+  const n=u16(v,p+10),size=u32(v,p+12),offset=u32(v,p+16);
+  if(n===65535||size===4294967295||offset===4294967295||size>40000000||offset+size>file.size)throw Error('ZIP64 o directorio demasiado grande');
+  const data=await bytes(file,offset,offset+size),d=dv(data),rows=[];p=0;
+  for(let i=0;i<n;i++){
+   if(p+46>data.length||u32(d,p)!==0x02014b50)throw Error('Directorio ZIP dañado');
+   const nl=u16(d,p+28),xl=u16(d,p+30),cl=u16(d,p+32);
+   if(p+46+nl+xl+cl>data.length)throw Error('Entrada ZIP inválida');
+   const path=new TextDecoder().decode(data.slice(p+46,p+46+nl));
+   if(!path.endsWith('/'))rows.push({file,path,method:u16(d,p+10),flags:u16(d,p+8),packed:u32(d,p+20),size:u32(d,p+24),offset:u32(d,p+42)});
+   p+=46+nl+xl+cl;
+  }return rows;
+ }
+ async function inflate(data,format,limit=64000000){
+  const reader=new Blob([data]).stream().pipeThrough(new DecompressionStream(format)).getReader(),chunks=[];let length=0;
+  try{for(;;){const r=await reader.read();if(r.done)break;length+=r.value.length;if(length>limit)throw Error('Recurso descomprimido demasiado grande');chunks.push(r.value);}}finally{await reader.cancel().catch(()=>{});}
+  const out=new Uint8Array(length);let off=0;for(const c of chunks){out.set(c,off);off+=c.length;}return out;
+ }
+ async function extract(e){
+  if(e.flags&1||e.size>64000000||e.packed>64000000)throw Error('Entrada cifrada o demasiado grande');
+  const hdr=dv(await bytes(e.file,e.offset,e.offset+30));
+  if(hdr.byteLength<30||u32(hdr,0)!==0x04034b50)throw Error('Cabecera ZIP inválida');
+  const at=e.offset+30+u16(hdr,26)+u16(hdr,28);
+  if(at+e.packed>e.file.size)throw Error('Entrada ZIP fuera del archivo');
+  const data=await bytes(e.file,at,at+e.packed);
+  const out=e.method===0?data:e.method===8?await inflate(data,'deflate-raw',e.size):null;
+  if(!out||out.length!==e.size)throw Error('Compresión no compatible o tamaño inválido');return out;
+ }
+ function swfTags(data){
+  const view=dv(data);if(data.length<5)throw Error('SWF vacío');
+  const nbits=data[0]>>3;let p=Math.ceil((5+4*nbits)/8)+4;const tags=[];
+  while(p+2<=data.length){
+   const header=u16(view,p);p+=2;const type=header>>6;let size=header&63;
+   if(size===63){if(p+4>data.length)break;size=u32(view,p);p+=4;}
+   if(p+size>data.length)throw Error('SWF truncado');
+   if([20,21,35,36,90].includes(type)&&size>=2)tags.push({type,id:u16(view,p),data:data.subarray(p,p+size)});
+   p+=size;if(type===0)break;
+  }return tags;
+ }
+ async function swf(data){
+  if(data.length<8)throw Error('SWF inválido');
+  const signature=String.fromCharCode(...data.subarray(0,3)),length=u32(dv(data),4);
+  if(length<8||length>64000000)throw Error('SWF demasiado grande');
+  const body=signature==='CWS'?await inflate(data.subarray(8),'deflate',length-8):signature==='FWS'?data.subarray(8):null;
+  if(!body)throw Error('SWF LZMA no compatible');
+  return swfTags(body);
+ }
+ function canvas(w,h){if(!Number.isInteger(w)||!Number.isInteger(h)||w<1||h<1||w*h>16000000||w>8192||h>8192)throw Error('Dimensiones no válidas');const c=document.createElement('canvas');c.width=w;c.height=h;return c;}
+ async function decode(data){
+  const b=await createImageBitmap(new Blob([data]));try{const c=canvas(b.width,b.height);c.getContext('2d').drawImage(b,0,0);return c;}finally{b.close();}
+ }
+ async function bitmap(tag){
+  const d=tag.data,v=dv(d),type=tag.type;
+  if(type===20||type===36){
+   if(d.length<7||d[2]!==5)throw Error('Formato SWF sin soporte (solo RGB/ARGB de 32 bits)');
+   const w=u16(v,3),h=u16(v,5),c=canvas(w,h),ctx=c.getContext('2d'),pixels=await inflate(d.subarray(7),'deflate',w*h*4);
+   if(pixels.length!==w*h*4)throw Error('Bitmap SWF incompleto');
+   const im=ctx.createImageData(w,h);
+   for(let i=0;i<pixels.length;i+=4){const a=type===36?pixels[i]:255;im.data[i+3]=a;for(let j=0;j<3;j++)im.data[i+j]=type===36?(a?Math.min(255,Math.round(pixels[i+j+1]*255/a)):0):pixels[i+j+1];}
+   ctx.putImageData(im,0,0);return c;
+  }
+  if(type===21)return decode(d.subarray(2));
+  if(type===35||type===90){
+   if(d.length<8)throw Error('JPEG SWF incompleto');
+   const off=type===90?8:6,end=6+u32(v,2);if(end<off||end>d.length)throw Error('JPEG SWF inválido');
+   const c=await decode(d.subarray(off,end)),ctx=c.getContext('2d'),alpha=await inflate(d.subarray(end),'deflate',c.width*c.height);
+   if(alpha.length!==c.width*c.height)throw Error('Canal alfa incompleto');
+   const im=ctx.getImageData(0,0,c.width,c.height);for(let i=0;i<alpha.length;i++)im.data[i*4+3]=alpha[i];ctx.putImageData(im,0,0);return c;
+  }
+  throw Error('Bitmap SWF no compatible');
+ }
+ function score(path,name){
+  const p=String(path).toLowerCase(),file=norm(p.split('/').at(-1).replace(/\.[^.]+$/,'')),n=norm(name);
+  if(!n)return 0;if(file===n)return 100;
+  const variants=[n,n.replace('saimon','simon'),n.replace('sibelon','sivelon'),n.replace('uber','ub er')].map(norm);
+  if(variants.some(q=>q&&file===q))return 95;
+  if(variants.some(q=>q&&file.includes(q)))return 70;
+  if(variants.some(q=>q&&norm(p).includes(q)))return 50;
+  return 0;
+ }
+ function mergePack(pack,assets){
+  if(pack?.version!==1||!Array.isArray(pack.assets)||!pack.assets.length)throw Error('Primero carga tu MOD completo.');
+  const all=new Map(pack.assets.map(e=>[e.key,e]));
+  for(const e of assets){if(!e||!e.key||typeof e.data!=='string'||!e.data.startsWith('data:image/'))throw Error('Recurso no válido');all.set(e.key,e);}
+  const next={...pack,version:1,assets:[...all.values()]};delete next.merge;
+  if(next.assets.length>500||new Blob([JSON.stringify(next)]).size>64*1024*1024)throw Error('El MOD supera el límite actual de 64 MB. Reduce o divide las texturas.');
+  return next;
+ }
+ const api={media,ext,unzip,extract,swf,swfTags,decode,bitmap,score,mergePack};
+ if(typeof module!=='undefined'&&module.exports)module.exports=api;else root.GGTextureAudit=api;
+})(typeof globalThis!=='undefined'?globalThis:this);
