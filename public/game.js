@@ -3,9 +3,17 @@ const $=id=>document.getElementById(id), canvas=$('space'), ctx=canvas.getContex
 const networkDecoder=window.ggNetwork280?.decoder();const socket=io({path:'/socket.io',auth:{stateProtocol:networkDecoder?80:0}});let networkBytes=0,networkFrames=0,networkSkipped=0,networkSince=null;const networkTextEncoder=new TextEncoder(); let world={w:12000,h:8000}, meId=null, profile=null, state={players:[],npcs:[],boxes:[]}, joined=false, selected=null, attacking=false, pendingSelectUntil=0, pendingAttackUntil=0, combatCommandSerial=0, dest=null, noticeTimer, W=innerWidth,H=innerHeight,DPR=1;
 let camera={x:6000,y:4000}, entities=new Map(), lasers=[], last=performance.now(), lastHud=0, visualSpeed=0;
 const laserDiag={server:'?',received:0,paired:0,drawn:0,lastId:0,kind:'—'};
-function updateLaserDiag(){const node=document.getElementById('gg-build-status');if(!node)return;const label='RC121 · servidor '+laserDiag.server+' · láser '+laserDiag.drawn+'/2 · tiros '+laserDiag.received+' · pares '+laserDiag.paired; if(node.textContent!==label)node.textContent=label;node.title='Último disparo propio: '+laserDiag.kind+' · dibujados '+laserDiag.drawn+' de 2';}
+function npcLiveDiagnostic(){
+ const me=entities.get('p'+meId);if(!me)return null;
+ const list=state.npcs.filter(n=>n.ai&&Math.hypot(n.x-me.data.x,n.y-me.data.y)<750);
+ const chosen=state.npcs.find(n=>n.id===selected&&n.ai)||list.sort((a,b)=>distance(a,me.data)-distance(b,me.data))[0];
+ if(!chosen)return null;const v=entities.get('n'+chosen.id);
+ return {name:chosen.name,mode:chosen.ai.mode,profile:chosen.ai.profile,delay:chosen.ai.delay,step:chosen.ai.step,speed:chosen.ai.speed,baseSpeed:chosen.ai.baseSpeed,x:Math.round(chosen.x),y:Math.round(chosen.y),drawX:Math.round(v?.x??chosen.x),drawY:Math.round(v?.y??chosen.y),pilotX:Math.round(me.data.x),pilotY:Math.round(me.data.y)};
+}
+window.ggNpcDiagnostic=npcLiveDiagnostic;
+function updateLaserDiag(){const node=document.getElementById('gg-build-status');if(!node)return;const npc=npcLiveDiagnostic();const modes={observe:'observa',orbit:'orbita',cross:'cruza',pursue:'persigue'};const label='RC123 · servidor '+laserDiag.server+(npc?' · '+npc.name+' '+(modes[npc.mode]||npc.mode)+' · '+npc.speed+'/'+npc.baseSpeed+' u/s · '+(npc.delay/1000).toFixed(1)+'s · maniobra '+npc.step:' · sin NPC en combate'); if(node.textContent!==label)node.textContent=label;node.title=npc?'NPC servidor '+npc.x+','+npc.y+' · visible '+npc.drawX+','+npc.drawY+' · piloto '+npc.pilotX+','+npc.pilotY:'Láseres dibujados '+laserDiag.drawn+'/2';}
 fetch('/api/build',{cache:'no-store'}).then(r=>r.ok?r.json():null).then(v=>{laserDiag.server=v?.build||'antiguo';updateLaserDiag();}).catch(()=>{laserDiag.server='sin respuesta';updateLaserDiag();});
-window.ggLaserDiagnostic=()=>({...laserDiag,client:'RC121',renderer:typeof window.ggProjectiles238?.drawPairedPilot==='function'});
+window.ggLaserDiagnostic=()=>({...laserDiag,client:'RC123',renderer:typeof window.ggProjectiles238?.drawPairedPilot==='function'});
 
 const fmt=n=>Math.floor(n).toLocaleString('es-CL'), clamp=(n,a,b)=>Math.max(a,Math.min(b,n)), distance=(a,b)=>Math.hypot(a.x-b.x,a.y-b.y);
 const qualityProfiles=Object.freeze({low:{dpr:1,stars:1,glow:0},medium:{dpr:1.5,stars:2,glow:.5},high:{dpr:2,stars:3,glow:1},ultra:{dpr:2,stars:3,glow:1}});
