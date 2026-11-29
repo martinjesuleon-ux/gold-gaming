@@ -171,3 +171,35 @@ test('pursuit retention uses delayed observation before releasing a distant targ
  for(let t=3150;t<=5500;t+=50)recordNpcPilotTrail(p,t,'1-2');
  assert.equal(npcPursuitExpired(n,p,5500,dist),true);
 });
+
+test('classic passive and semi-passive aliens retaliate only when provoked',()=>{
+ const {npcInteraction,npcDetectionRange,npcCanFire,npcProvoked,npcResetCombat}=require('../gate-npc-v196');
+ const p={id:'p'},other={id:'q'};
+ for(const name of ['Streuner','Kristallon','Cubikon']){
+  const n={name,speed:250};
+  assert.equal(npcCanFire(n,p),false);
+  assert.equal(npcInteraction(n),name==='Streuner'?'passive':'semi-passive');
+  assert.equal(npcDetectionRange(n)>0,name!=='Streuner');
+  npcProvoked(n,p);assert.equal(n.target,p.id);assert.equal(npcCanFire(n,p),true);assert.equal(npcCanFire(n,other),false);
+  npcResetCombat(n);assert.equal(npcCanFire(n,p),false);
+ }
+ for(const n of [{name:'Lordakia'},{name:'Saimon'},{name:'Mordon'},{name:'Streuner',gateNPC:true}]){
+  assert.equal(npcInteraction(n),'aggressive');assert.equal(npcCanFire(n,p),true);assert.ok(npcDetectionRange(n)>0);
+ }
+});
+test('circling preserves a player-only attack band and movement remains within species speed',()=>{
+ const {npcAttackRange,npcCombatNavigation,recordNpcPilotTrail,npcProvoked}=require('../gate-npc-v196');
+ const p={id:'p',x:6000,y:4000},w={w:12000,h:8000};
+ for(const [name,speed] of [['Streuner',280],['Kristallon',250],['Interceptor',600],['Sibelon',100]]){
+  const n={id:name,name,speed,x:6250,y:4000};npcProvoked(n,p);
+  const range=npcAttackRange(n);assert.ok(range>=450&&range<=550);assert.ok(range<600);
+  let path=0,shots=0,lastShot=-1100;
+  for(let t=0;t<=15000;t+=50){
+   recordNpcPilotTrail(p,t,'1-2');const q=npcCombatNavigation(n,p,t,w),dx=q.goal.x-n.x,dy=q.goal.y-n.y;
+   const k=Math.min(1,speed*q.scale*.05/Math.max(1,Math.hypot(dx,dy)));const step=Math.hypot(dx*k,dy*k);
+   assert.ok(step<=speed*.05+1e-8);path+=step;n.x+=dx*k;n.y+=dy*k;
+   if(Math.hypot(n.x-p.x,n.y-p.y)<range&&t-lastShot>1100){shots++;lastShot=t;}
+  }
+  assert.ok(path>400);assert.ok(shots>=9);
+ }
+});
