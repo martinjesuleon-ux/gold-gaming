@@ -445,7 +445,7 @@ function createGame({password=process.env.ADMIN_PASSWORD||'',npcCount=42,boxCoun
  function award(p,credits,xp,message,uridium=0,honor=0,points=0,petEligible=false){if(closing)return Promise.reject(Error('Servidor cerrando'));const job=p.writes.catch(()=>{}).then(async()=>{const r=await accounts.reward(p.accountId,credits,xp,uridium,honor,points,petEligible);if(r.rankChanged)p.reloadRequested=true;Object.assign(p,{credits:Number(r.credits),experience:Number(r.experience),level:Number(r.level),honor:Number(r.honor??p.honor)});emitReward(p,message,r.payout||{credits,xp,honor});if(r.petXp>0&&players.get(p.id)===p)io.to(p.id).emit('v185:petXp',{gained:r.petXp});return p.credits;});p.writes=job;pending.add(job);job.then(()=>pending.delete(job),()=>{pending.delete(job);io.to(p.id).emit('notice','No se pudo confirmar una recompensa en la base de datos.');});return job;}
  if(process.env.GG_REFERRAL_TRUST_PROXY==='1')app.set('trust proxy',1);
  app.disable('x-powered-by');app.use((req,res,next)=>{res.set({'X-Content-Type-Options':'nosniff','Referrer-Policy':'no-referrer','X-Frame-Options':'DENY','Content-Security-Policy':"default-src 'self'; script-src 'self'; style-src 'self'; img-src 'self' data:; connect-src 'self' ws: wss:; object-src 'none'; base-uri 'self'; frame-ancestors 'none'"});next();});app.use(express.json({limit:'8kb'}));accounts.endpoints(app);
- app.get('/api/build',(_req,res)=>res.set('Cache-Control','no-store').json({build:'RC125',laserProtocol:2,npcAI:'circling-v4'}));
+ app.get('/api/build',(_req,res)=>res.set('Cache-Control','no-store').json({build:'RC126',laserProtocol:2,npcAI:'circling-v4'}));
  app.get('/health',async(req,res)=>{res.set('Cache-Control','no-store');if(closing)return res.status(503).json({ok:false,database:false});try{await (accounts.health?accounts.health():accounts.ready());res.json({ok:true,database:true,players:players.size,version:require('./package.json').version});}catch{res.status(503).json({ok:false,database:false});}});
  app.get('/admin',(req,res)=>{res.set('Cache-Control','no-store').sendFile(path.join(__dirname,'public','admin.html'));});
  const admin=(req,res,next)=>{res.set('Cache-Control','no-store');if(!password)return res.status(503).json({error:'ADMIN_PASSWORD no configurada'});const now=Date.now();for(const[k,v]of attempts)if(v.until<now)attempts.delete(k);const key='global',a=attempts.get(key)||{count:0,until:now+60000};if(a.count>=20)return res.status(429).json({error:'Demasiados intentos. Reintenta en un minuto.'});const supplied=req.get('Authorization')||'',hash=s=>crypto.createHash('sha256').update(s).digest();if(!crypto.timingSafeEqual(hash(supplied),hash('Bearer '+password))){a.count++;attempts.set(key,a);return res.status(401).json({error:'Contraseña incorrecta'});}next();};
@@ -508,7 +508,7 @@ function createGame({password=process.env.ADMIN_PASSWORD||'',npcCount=42,boxCoun
    p.ordnanceUntil[key]=Date.now()+cooldown;breakCloak(p);
    io.to(p.id).emit('v13:ammoStock',{code,quantity:stock});
    if(players.get(p.id)!==p||p.deadUntil||p.gatePending||p.zone!==zone||!sameZone(p,n)||distance(p,n)>600||n.gateShielded||(pvp?players.get(n.id)!==n||!canPvp(p,n):npcs.get(n.id)!==n))return ack({ok:true,damage:0,stock,cooldown,count,key});
-   io.to(zone).emit('laser',{x:p.x,y:p.y,tx:n.x,ty:n.y,kind:'rocket',ammo:code,count});
+   io.to(zone).emit('laser',{x:p.x,y:p.y,tx:n.x,ty:n.y,kind:'rocket',ammo:code,count,launcher:!!shell,sourceId:p.id,targetId:n.id,ship:p.ship});
    let amount=0;
    if(!immune(n)){
     if(special){const field={accuracy:'accuracyUntil',slow:'slowUntil',freeze:'freezeUntil'}[special.effect];n[field]=Math.max(n[field]||0,Date.now()+special.duration);if(!pvp)npcProvoked(n,p);}
@@ -532,7 +532,7 @@ function createGame({password=process.env.ADMIN_PASSWORD||'',npcCount=42,boxCoun
    io.to(p.id).emit('v13:ammoStock',{code,quantity:shot.stock});
    if(players.get(p.id)!==p||p.deadUntil||p.gatePending||p.zone!==zone||!sameZone(p,n)||distance(p,n)>600||n.gateShielded||(pvp?!canPvp(p,n):npcs.get(n.id)!==n))return ack({ok:true,damage:0,stock:shot.stock,cooldown:cd});
    const amount=Math.random()<1-(1-rocket.miss)*(p.accuracyUntil>Date.now()?.6:1)*(1-(formationBonus(n.formation).evasion||0))*(1-(n.pilotBonus?.evasion||0))*(1+(p.pilotBonus?.rocketAccuracy||0))?0:Math.round(rocket.damage*(p.boost?.damage||1)*shot.factor*(p.pilotBonus?.rocket||1)*(formationBonus(p.formation).rocket||1)*combatFactor(p,pvp)*markFactor(p,n,Date.now())*(pvp?damageFactor(p.honor):1));
-   io.to(zone).emit('laser',{x:p.x,y:p.y,tx:n.x,ty:n.y,kind:'rocket',ammo:code,count:1});
+   io.to(zone).emit('laser',{x:p.x,y:p.y,tx:n.x,ty:n.y,kind:'rocket',ammo:code,count:1,launcher:false,sourceId:p.id,targetId:n.id,ship:p.ship});
    if(amount&&!immune(n)){const before={hp:n.hp,shield:n.shield};damage(n,amount);technologyLeech(p,n,before);finishCombat(p,n,pvp);}
    ack({ok:true,damage:immune(n)?0:amount,stock:shot.stock,cooldown:cd});
   }).catch(()=>ack({ok:false,error:'No se pudo confirmar el disparo'})).finally(()=>{p.upgradePending=false;pending.delete(job);});
