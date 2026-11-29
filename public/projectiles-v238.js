@@ -27,6 +27,43 @@
   const p=screen(s.head.x+dx,s.head.y+dy),f=s.impact;
   ctx.save();ctx.globalAlpha=Math.max(0,1-f);ctx.strokeStyle=s.color;ctx.fillStyle='#fff4d8';ctx.lineWidth=2;ctx.beginPath();ctx.arc(p.x,p.y,4+f*15,0,Math.PI*2);ctx.stroke();ctx.globalAlpha=(1-f)*.8;ctx.beginPath();ctx.arc(p.x,p.y,3+3*(1-f),0,Math.PI*2);ctx.fill();ctx.restore();
  }
+
+ // Render an entire two-cannon salvo in one Canvas pass, independent of sprite
+ // textures, GPU batching and the per-projectile effect budget.
+ function pairedPilotGeometry(shot,source,target){
+  const usable=(v,x,y)=>v&&Number.isFinite(v.x)&&Number.isFinite(v.y)&&Math.hypot(v.x-x,v.y-y)<250;
+  const a=usable(source,shot.x,shot.y)?source:{x:shot.x,y:shot.y};
+  const b=usable(target,shot.tx,shot.ty)?target:{x:shot.tx,y:shot.ty};
+  const dx=b.x-a.x,dy=b.y-a.y,d=Math.hypot(dx,dy),ux=d>0?dx/d:1,uy=d>0?dy/d:0;
+  const ship=shot.ship||source?.data?.ship,forward=Math.min(d*.28,({spearhead:34,goliath:27,citadel:25,vengeance:28,phoenix:20})[ship]||24);
+  const spread=ship==='citadel'?21:ship==='spearhead'?13:18;
+  const edge=Math.min(d*.18,target?.data?.type==='boss'?30:13);
+  const endSpread=spread; // never converge the two streams into one
+  const beams=[-1,1].map(side=>({x:a.x+ux*forward-uy*spread*side,y:a.y+uy*forward+ux*spread*side,tx:b.x-ux*edge-uy*endSpread*side,ty:b.y-uy*edge+ux*endSpread*side}));
+  return {beams,targetX:b.x,targetY:b.y,travel:clamp(d/3.4,115,245),impact:200,color:playerColor(shot),width:shot.enhanced?9:3.5};
+ }
+ function drawPairedPilot(ctx,shot,now,screen,target,camera,w,h){
+  const g=shot.pair,age=now-shot.born;if(!g||age<0||age>=g.travel+g.impact)return false;
+  const impact=age>=g.travel,progress=clamp(age/g.travel,0,1),f=impact?(age-g.travel)/g.impact:0;
+  const delta=target&&Number.isFinite(target.x)&&Number.isFinite(target.y)&&Math.hypot(target.x-g.targetX,target.y-g.targetY)<180?{x:target.x-g.targetX,y:target.y-g.targetY}:{x:0,y:0};
+  ctx.save();ctx.lineCap='round';ctx.shadowBlur=0;
+  for(const b of g.beams){
+   const len=Math.hypot(b.tx-b.x,b.ty-b.y),tailProgress=Math.max(0,progress-Math.min(64,len)/Math.max(1,len));
+   const head={x:b.x+(b.tx-b.x)*progress,y:b.y+(b.ty-b.y)*progress},tail={x:b.x+(b.tx-b.x)*tailProgress,y:b.y+(b.ty-b.y)*tailProgress};
+   if(impact){head.x+=delta.x;head.y+=delta.y;}
+   if(!visible({head,tail,impact:impact?f:null},camera,w,h,60))continue;
+   const p=screen(head.x,head.y),q=screen(tail.x,tail.y);
+   if(impact){
+    ctx.globalAlpha=1-f;ctx.strokeStyle=g.color;ctx.lineWidth=2.5;ctx.beginPath();ctx.arc(p.x,p.y,5+f*11,0,Math.PI*2);ctx.stroke();
+    ctx.fillStyle='#fff5dd';ctx.beginPath();ctx.arc(p.x,p.y,3+3*(1-f),0,Math.PI*2);ctx.fill();
+   }else{
+    ctx.globalAlpha=.35;ctx.strokeStyle=g.color;ctx.lineWidth=g.width+5;ctx.beginPath();ctx.moveTo(q.x,q.y);ctx.lineTo(p.x,p.y);ctx.stroke();
+    ctx.globalAlpha=1;ctx.lineWidth=g.width;ctx.beginPath();ctx.moveTo(q.x,q.y);ctx.lineTo(p.x,p.y);ctx.stroke();
+    ctx.strokeStyle='#fff6de';ctx.lineWidth=Math.max(1.2,g.width*.35);ctx.stroke();
+   }
+  }
+  ctx.restore();return true;
+ }
  function countFor(shot){return shot.kind==='rocket'&&[3,5].includes(shot.count)?shot.count:1;}
  function salvoOffsets(count,progress){const n=[3,5].includes(count)?count:1;return Array.from({length:n},(_,i)=>(i-(n-1)/2)*12*Math.sin(Math.PI*clamp(progress,0,1)));}
  function playerColor(shot){return shot.allLF3===true&&['LCB-10','MCB-25'].includes(shot.ammo)?'#579dff':Object.hasOwn(colors,shot.ammo)?colors[shot.ammo]:'#83ffb5';}
@@ -107,5 +144,5 @@
    }
   }ctx.restore();
  }
- const api={LIFE,prepare,sample,visible,draw,drawPack,salvoOffsets,playerColor,splitPilotShot,drawPilotImpact};if(typeof module!=='undefined'&&module.exports)module.exports=api;else root.ggProjectiles238=api;
+ const api={LIFE,prepare,sample,visible,draw,drawPack,salvoOffsets,playerColor,splitPilotShot,drawPilotImpact,pairedPilotGeometry,drawPairedPilot};if(typeof module!=='undefined'&&module.exports)module.exports=api;else root.ggProjectiles238=api;
 })(typeof globalThis!=='undefined'?globalThis:this);
