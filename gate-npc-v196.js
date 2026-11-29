@@ -114,7 +114,7 @@ function recordNpcPilotTrail(p,now,zone){
  }
  if(now===last.t)return;
  p.npcTrail.push({x:p.x,y:p.y,t:now,zone});
- while(p.npcTrail.length>1&&(p.npcTrail.length>64||p.npcTrail[1].t<now-2600))p.npcTrail.shift();
+ while(p.npcTrail.length>1&&(p.npcTrail.length>128||p.npcTrail[1].t<now-5000))p.npcTrail.shift();
 }
 function delayedNpcPilot(p,now,delay){
  const trail=p.npcTrail;if(!trail?.length)return {x:p.x,y:p.y};
@@ -151,4 +151,44 @@ function npcNavigation(n,p,slot,now,world){
  return {goal:v.goal,scale,observed};
 }
 
-module.exports={gatePilotEligible,npcPilotEligible,NORMAL_PURSUIT_LIMIT,createNpcPursuitSlots,createNpcFlightSlots,separateNpcPursuers,npcNavigation,recordNpcPilotTrail,delayedNpcPilot};
+
+ // Autonomous combat flight: movement and weapon tracking are independent.
+ // Decisions use only delayed world coordinates, never the current mouse or pilot position.
+ function npcCombatNavigation(n,p,now,world){
+  let ai=n.combatAI;
+  if(!ai||ai.target!==p.id||now<ai.last||now-ai.last>2000){
+   let seed=2166136261;for(const c of String(n.id))seed=Math.imul(seed^c.charCodeAt(0),16777619)>>>0;
+   const reaction=1800+seed%1001,seen=delayedNpcPilot(p,now,reaction);
+   ai=n.combatAI={target:p.id,seed,reaction,dir:seed%2?1:-1,step:0,last:now,anchor:{x:seen.x,y:seen.y},goal:{x:n.x,y:n.y},next:now+350+seed%350,mode:'observe'};
+  }
+  ai.last=now;
+  const seen=delayedNpcPilot(p,now,ai.reaction);
+  const random=()=>{ai.seed=(Math.imul(ai.seed,1664525)+1013904223)>>>0;return ai.seed/4294967296;};
+  const bound=(v,max)=>Math.max(25,Math.min(max-25,v));
+  const dist=(a,b)=>Math.hypot(a.x-b.x,a.y-b.y);
+  if(now>=ai.next){
+   const old=ai.anchor,delta=dist(seen,old);
+   if(delta>45)ai.anchor={x:seen.x,y:seen.y};
+   const a=ai.anchor,d=dist(n,a),remaining=dist(n,ai.goal);
+   // A target that has actually moved, after the reaction delay, gets a fresh intercept.
+   // Otherwise finish the current maneuver rather than recomputing a formation each tick.
+   if(delta>45||remaining<18||now>=ai.expires||ai.mode==='observe'){
+    ai.step++;
+    const angle=Math.atan2(n.y-a.y,n.x-a.x);
+    const far=d>335,close=d<100;
+    const cross=!far&&!close&&ai.step%4===0;
+    if(!far&&!close&&ai.step%5===0)ai.dir*=-1;
+    const heading=angle+(far?0:close?.65*ai.dir:cross?Math.PI+ai.dir*.18:ai.dir*(.75+random()*.8));
+    const radius=far?155+random()*60:cross?170+random()*65:210+random()*90;
+    ai.goal={x:bound(a.x+Math.cos(heading)*radius,world.w),y:bound(a.y+Math.sin(heading)*radius,world.h)};
+    ai.mode=far?'pursue':cross?'cross':'orbit';
+    ai.scale=far?1:.58+random()*.26;
+    ai.expires=now+Math.max(2200,dist(n,ai.goal)/Math.max(40,(n.speed||150)*ai.scale)*1000+600);
+   }
+   ai.next=now+250+Math.floor(random()*250);
+  }
+  // Point weapons at the actual target in range while the flight AI follows its own path.
+  return {goal:ai.goal,scale:ai.scale??.7,observed:seen,mode:ai.mode};
+ }
+
+module.exports={gatePilotEligible,npcPilotEligible,NORMAL_PURSUIT_LIMIT,createNpcPursuitSlots,createNpcFlightSlots,separateNpcPursuers,npcNavigation,recordNpcPilotTrail,delayedNpcPilot,npcCombatNavigation};
