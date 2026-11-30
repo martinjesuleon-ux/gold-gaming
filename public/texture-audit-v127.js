@@ -63,11 +63,23 @@
  async function bitmap(tag){
   const d=tag.data,v=dv(d),type=tag.type;
   if(type===20||type===36){
-   if(d.length<7||d[2]!==5)throw Error('Formato SWF sin soporte (solo RGB/ARGB de 32 bits)');
-   const w=u16(v,3),h=u16(v,5),c=canvas(w,h),ctx=c.getContext('2d'),pixels=await inflate(d.subarray(7),'deflate',w*h*4);
-   if(pixels.length!==w*h*4)throw Error('Bitmap SWF incompleto');
-   const im=ctx.createImageData(w,h);
-   for(let i=0;i<pixels.length;i+=4){const a=type===36?pixels[i]:255;im.data[i+3]=a;for(let j=0;j<3;j++)im.data[i+j]=type===36?(a?Math.min(255,Math.round(pixels[i+j+1]*255/a)):0):pixels[i+j+1];}
+   if(d.length<7)throw Error('Bitmap SWF incompleto');
+   const fmt=d[2],w=u16(v,3),h=u16(v,5),c=canvas(w,h),ctx=c.getContext('2d'),im=ctx.createImageData(w,h),alpha=type===36;
+   if(fmt===5){
+    const pixels=await inflate(d.subarray(7),'deflate',w*h*4);
+    if(pixels.length!==w*h*4)throw Error('Bitmap SWF incompleto');
+    for(let i=0;i<pixels.length;i+=4){const a=alpha?pixels[i]:255;im.data[i+3]=a;for(let j=0;j<3;j++)im.data[i+j]=alpha?(a?Math.min(255,Math.round(pixels[i+j+1]*255/a)):0):pixels[i+j+1];}
+   }else if(fmt===3){
+    if(d.length<8)throw Error('Paleta SWF incompleta');
+    const count=d[7]+1,channels=alpha?4:3,stride=Math.ceil(w/4)*4,offset=count*channels;
+    const p=await inflate(d.subarray(8),'deflate',offset+stride*h);
+    if(p.length!==offset+stride*h)throw Error('Paleta SWF de tamaño incorrecto');
+    for(let y=0;y<h;y++)for(let x=0;x<w;x++){const index=p[offset+y*stride+x];if(index>=count)throw Error('Índice de paleta inválido');const j=index*channels,i=(y*w+x)*4,a=alpha?p[j+3]:255;im.data[i+3]=a;for(let k=0;k<3;k++)im.data[i+k]=alpha?(a?Math.min(255,Math.round(p[j+k]*255/a)):0):p[j+k];}
+   }else if(fmt===4&&!alpha){
+    const stride=Math.ceil(w*2/4)*4,p=await inflate(d.subarray(7),'deflate',stride*h);
+    if(p.length!==stride*h)throw Error('Bitmap RGB15 incompleto');
+    for(let y=0;y<h;y++)for(let x=0;x<w;x++){const j=y*stride+x*2,n=p[j]|p[j+1]<<8,i=(y*w+x)*4;im.data[i]=Math.round(((n>>10)&31)*255/31);im.data[i+1]=Math.round(((n>>5)&31)*255/31);im.data[i+2]=Math.round((n&31)*255/31);im.data[i+3]=255;}
+   }else throw Error('Formato SWF no compatible: '+fmt);
    ctx.putImageData(im,0,0);return c;
   }
   if(type===21)return decode(d.subarray(2));
@@ -129,6 +141,26 @@
    scanned++;
   }return {scanned,eligible:todo.length,totalBytes:total,results,errors};
  }
- const api={media,ext,unzip,extract,swf,swfTags,decode,bitmap,score,mergePack,metadataFile,numberedShip,clues,scanMetadata};
+
+ function candidateSequence(images){
+  const sorted=images.filter(x=>x.w>=16&&x.h>=16&&x.w<=512&&x.h<=512).sort((a,b)=>a.id-b.id);
+  const groups=new Map();
+  for(const x of sorted){const k=x.w+'x'+x.h;if(!groups.has(k))groups.set(k,[]);groups.get(k).push(x);}
+  const same=[...groups.values()].filter(g=>g.length===32);
+  if(same.length===1)return {items:same[0],reason:'32 bitmaps de iguales dimensiones'};
+  if(sorted.length===32){
+   const widths=sorted.map(x=>x.w),heights=sorted.map(x=>x.h);
+   if(Math.max(...widths)<=Math.min(...widths)*2.5&&Math.max(...heights)<=Math.min(...heights)*2.5)return {items:sorted,reason:'32 bitmaps de dimensiones variables, centrados'};
+  }
+  return null;
+ }
+ async function inspectShip(row){
+  const tags=await swf(await extract(row)),images=[],errors=[];
+  if(tags.length>240)throw Error('Demasiados bitmaps: '+tags.length);
+  let pixels=0;
+  for(const t of tags){try{const c=await bitmap(t);if(c.width*c.height>2000000||pixels+c.width*c.height>24000000)throw Error('Límite de memoria');pixels+=c.width*c.height;images.push({id:t.id,w:c.width,h:c.height,c});}catch(e){errors.push({id:t.id,error:e.message});}}
+  return {tags:tags.length,images,errors,sequence:candidateSequence(images)};
+ }
+ const api={media,ext,unzip,extract,swf,swfTags,decode,bitmap,score,mergePack,metadataFile,numberedShip,clues,scanMetadata,candidateSequence,inspectShip};
  if(typeof module!=='undefined'&&module.exports)module.exports=api;else root.GGTextureAudit=api;
 })(typeof globalThis!=='undefined'?globalThis:this);
