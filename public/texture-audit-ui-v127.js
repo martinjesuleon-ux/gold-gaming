@@ -142,6 +142,30 @@
    note(status.textContent+' No se modificó el MOD.');
   }catch(e){status.textContent='Error de comparación: '+String(e?.message||e);note(status.textContent);}finally{button.disabled=false;}
  };
+
+ $('champion-turkey').onclick=async()=>{
+  const status=$('turkey-status'),button=$('champion-turkey');
+  if(edits.size){status.textContent='Guarda o descarta primero los cambios pendientes.';return;}
+  const path='DarkOrbit-CMS-main/spacemap/graphics/ships/ship_goliath_design_turkish.swf',r=rows.find(x=>x.path===path);
+  if(!r){status.textContent='Carga DarkOrbit-CMS-main.zip. No se ha cambiado ninguna textura.';return;}
+  const token=archiveToken;button.disabled=true;status.textContent='Extrayendo el diseño turco confirmado…';
+  try{
+   const result=await A.inspectShip(r),seq=result.sequence;if(token!==archiveToken)return;
+   if(!seq||seq.items.length!==32){status.textContent='El archivo tiene '+result.images.length+' bitmaps legibles, pero no se ha confirmado una secuencia de 32. Elige la imagen manualmente.';selected={name:'Champion Turquía',key:'sprite:classic-ship-goliath:Champion-turkey',kind:'ship'};openResource(r);return;}
+   const group=seq.items,w=Math.max(...group.map(x=>x.w)),h=Math.max(...group.map(x=>x.h)),sheet=document.createElement('canvas');sheet.width=w*8;sheet.height=h*4;
+   if(sheet.width>8192||sheet.height>8192||sheet.width*sheet.height>16000000)throw Error('Atlas demasiado grande');
+   const ctx=sheet.getContext('2d');group.forEach((x,i)=>ctx.drawImage(x.c,(i%8)*w+Math.floor((w-x.w)/2),Math.floor(i/8)*h+Math.floor((h-x.h)/2)));
+   const first=group[0].c,portrait=$('turkey-preview');portrait.width=180;portrait.height=130;const p=portrait.getContext('2d'),k=Math.min(170/first.width,120/first.height);p.drawImage(first,(180-first.width*k)/2,(130-first.height*k)/2,first.width*k,first.height*k);
+   const heading=Number($('turkey-heading').value);if(!Number.isFinite(heading)||Math.abs(heading)>360)throw Error('Orientación no válida');
+   const old=await readStore(),keys=['sprite:classic-ship-goliath:Champion-turkey','shop:designs:Champion-turkey'];
+   if(!old?.assets||keys.some(key=>!old.assets.some(e=>e.key===key)))throw Error('Primero carga el MOD Clásico completo con ambas claves Turquía.');
+   const source=path+' · diseño identificado por usuario; poses por ID, orientación pendiente de prueba',scale=112/Math.max(w,h),scaleShop=112/Math.max(first.width,first.height);
+   const replacement=[{key:keys[0],source,data:sheet.toDataURL('image/png'),frames:32,columns:8,mode:'directional',heading,width:w*scale,height:h*scale,fps:12},{key:keys[1],source,data:first.toDataURL('image/png'),frames:1,columns:1,mode:'static',heading:0,width:first.width*scaleShop,height:first.height*scaleShop,fps:12}];
+   if(replacement.some(x=>x.data.length>12*1024*1024))throw Error('Textura superior a 12 MB');
+   if(token!==archiveToken)return;
+   setPack(await manualTransaction(replacement));status.textContent='Turquía guardada: 32 poses + miniatura, con respaldo individual. Recarga el juego y verifica el giro.';
+  }catch(e){status.textContent=e.message;}finally{button.disabled=false;}
+ };
  function chooseChampion(shop){
   const id=$('champion-design').value;if(!id)return;
   selected={name:id+(shop?' · tienda':' · vuelo'),kind:'ship',key:shop?'shop:designs:'+id:championPrefix+id};
@@ -336,7 +360,7 @@
   }catch(e){note(e.message);}
  };
  function download(data,name,type){const url=URL.createObjectURL(new Blob([data],{type})),a=document.createElement('a');a.href=url;a.download=name;a.click();setTimeout(()=>URL.revokeObjectURL(url),10000);}
- $('export').onclick=()=>{try{download(JSON.stringify(A.mergePack(pack,[...edits.values()])),'GOLD_GAMING_Clasico_RC136.ggmod','application/json');note('MOD exportado. Impórtalo desde el juego. Tu archivo anterior no se ha modificado.');}catch(e){note(e.message);}};
+ $('export').onclick=()=>{try{download(JSON.stringify(A.mergePack(pack,[...edits.values()])),'GOLD_GAMING_Clasico_RC137.ggmod','application/json');note('MOD exportado. Impórtalo desde el juego. Tu archivo anterior no se ha modificado.');}catch(e){note(e.message);}};
  $('undo').onclick=()=>{edits.clear();renderCatalog();note('Cambios preparados descartados.');};
  $('report').onclick=()=>{const set=assets();download(JSON.stringify({metadata,recoveryDetails,packSources:pack?.assets.map(({key,source,frames,columns,mode,heading,width,height})=>({key,source,frames,columns,mode,heading,width,height})),catalog:catalog.map(e=>({...e,present:pack?set.has(e.key):null,shared:pack&&!set.has(e.key)&&set.has(sharedKey(e.key))?sharedKey(e.key):null,knownPaths:knownRows(e).map(r=>r.path),candidates:rows.map(r=>({archive:r.file.name,path:r.path,score:A.score(r.path,e.name)})).filter(r=>r.score>0).sort((a,b)=>b.score-a.score).slice(0,30)})),files:rows.map(r=>({archive:r.file.name,path:r.path,size:r.size}))},null,2),'GOLD_GAMING_Informe_Texturas.json','application/json');};
 
