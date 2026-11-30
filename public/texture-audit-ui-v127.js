@@ -177,8 +177,99 @@
    note('Galería lista. Reconoce los diseños por su bandera y selecciona destino de vuelo o tienda. Si no aparece, falta el archivo original.');
   }finally{$('champion-gallery').disabled=false;}
  };
+
+ // Manual gallery: no automatic replacement based on filenames or CRC.
+ let manualPage=0,manualRun=0;const pageSize=20;
+ const fixedLoot=['cargo','bonus','event','pirate','paladio','endurium','prometium','terbium'];
+ function manualTargets(){
+  const all=new Map(catalog.map(e=>[e.key,e]));
+  for(const [key,e] of assets())if(!all.has(key))all.set(key,{key,name:key,kind:key.split(':')[0]});
+  for(const kind of fixedLoot)if(!all.has('loot:'+kind))all.set('loot:'+kind,{key:'loot:'+kind,name:'Caja / recurso · '+kind,kind:'loot'});
+  return [...all.values()].sort((a,b)=>a.name.localeCompare(b.name));
+ }
+ function updateManualPreview(){
+  const key=$('manual-target').value,e=assets().get(key);
+  $('manual-current').hidden=!e;if(e)$('manual-current').src=e.data;else $('manual-current').removeAttribute('src');
+  $('manual-current-info').textContent=key?(e?key+' · '+e.source:'Sin textura exacta: '+key):'Selecciona un destino.';
+ }
+ function refreshManualTargets(){
+  const sel=$('manual-target'),prev=sel.value,q=$('manual-target-search').value.toLowerCase().trim();sel.replaceChildren();
+  const empty=document.createElement('option');empty.value='';empty.textContent='Selecciona destino…';sel.append(empty);
+  for(const e of manualTargets()){if(q&&!(e.name+' '+e.key).toLowerCase().includes(q))continue;const opt=document.createElement('option');opt.value=e.key;opt.textContent=e.name+' · '+(assets().has(e.key)?'incluida':'faltante');sel.append(opt);}
+  if([...sel.options].some(o=>o.value===prev))sel.value=prev;updateManualPreview();
+ }
+ $('manual-target-search').oninput=refreshManualTargets;
+ $('manual-target').onchange=()=>{const key=$('manual-target').value;selected=manualTargets().find(e=>e.key===key)||null;$('target').textContent=selected?selected.name+' · '+key:'Selecciona destino';updateManualPreview();};
+ const manualStatus=t=>{$('manual-status').textContent=t;};
+ function uniqueRows(input){
+  const found=new Map(),out=[];
+  for(const r of input){const key=Number.isInteger(r.crc32)&&r.size>0?r.crc32+':'+r.size:null;if(key&&found.has(key)){found.get(key).copies.push(r);continue;}const entry={row:r,copies:[]};out.push(entry);if(key)found.set(key,entry);}
+  return out;
+ }
+ async function renderManualGallery(){
+  const run=++manualRun,archive=archiveToken,view=$('manual-gallery-results');view.replaceChildren();
+  const q=$('manual-source-search').value.trim().toLowerCase(),kind=$('manual-source-kind').value;
+  const list=rows.filter(r=>(!q||(r.path+' '+r.file.name).toLowerCase().includes(q))&&(kind==='all'||kind==='swf'&&A.ext(r.path)==='swf'||kind==='image'&&A.ext(r.path)!=='swf'||kind==='ships'&&/\/ships\//i.test(r.path)||kind==='loot'&&/collectables|bonus|cargo|box/i.test(r.path)));
+  const groups=uniqueRows(list),shown=$('manual-dedup').checked?groups:list.map(row=>({row,copies:[]}));
+  manualPage=Math.max(0,Math.min(manualPage,Math.max(0,Math.ceil(shown.length/pageSize)-1)));
+  const batch=shown.slice(manualPage*pageSize,(manualPage+1)*pageSize);
+  $('manual-prev').disabled=manualPage===0;$('manual-next').disabled=(manualPage+1)*pageSize>=shown.length;
+  const label=list.length+' archivos · '+(list.length-groups.length)+' coincidencias CRC/tamaño · página '+(manualPage+1)+' / '+Math.max(1,Math.ceil(shown.length/pageSize));
+  manualStatus(list.length?label:'No hay coincidencias. Carga los ZIP o imágenes en el apartado 1.');
+  for(const {row:r,copies} of batch){
+   if(run!==manualRun||archive!==archiveToken)return;
+   const tile=btn(r.file.name+' / '+r.path+(copies.length?' · '+copies.length+' posibles duplicados':''),()=>{
+    const key=$('manual-target').value;selected=manualTargets().find(e=>e.key===key)||null;if(selected)$('target').textContent=selected.name+' · '+key;else $('target').textContent='Selecciona destino en el gestor manual';openResource(r);$('resource').scrollIntoView({block:'start',behavior:'smooth'});
+   });
+   tile.style.cssText='width:180px;overflow-wrap:anywhere;text-align:left;';view.append(tile);
+   try{
+    const raw=r.loose?new Uint8Array(await r.file.arrayBuffer()):await A.extract(r);let best=null;
+    if(A.ext(r.path)==='swf'){const tags=await A.swf(raw);for(const t of tags.slice(0,12)){try{const c=await A.bitmap(t);if(!best||c.width*c.height>best.width*best.height)best=c;}catch{}}if(!best)tile.append(document.createTextNode(' · sin bitmap compatible; puede ser vectorial'));}
+    else best=await A.decode(raw);
+    if(run!==manualRun||archive!==archiveToken)return;
+    if(best){const thumb=document.createElement('canvas');thumb.width=160;thumb.height=110;const k=Math.min(154/best.width,104/best.height);thumb.getContext('2d').drawImage(best,(160-best.width*k)/2,(110-best.height*k)/2,best.width*k,best.height*k);tile.prepend(thumb);}
+   }catch(e){tile.append(document.createTextNode(' · '+e.message));}
+  }
+ }
+ $('manual-search').onclick=()=>{manualPage=0;void renderManualGallery();};
+ $('manual-prev').onclick=()=>{manualPage--;void renderManualGallery();};
+ $('manual-next').onclick=()=>{manualPage++;void renderManualGallery();};
+ $('manual-dedup').onchange=()=>{manualPage=0;void renderManualGallery();};
+ function manualTransaction(change,restoreKey=null){
+  return new Promise((resolve,reject)=>{
+   const req=indexedDB.open('gg-classic-visuals',1);
+   req.onupgradeneeded=()=>{if(!req.result.objectStoreNames.contains('packs'))req.result.createObjectStore('packs');};
+   req.onerror=()=>reject(req.error);req.onblocked=()=>reject(Error('Almacenamiento bloqueado'));
+   req.onsuccess=()=>{
+    const db=req.result,tx=db.transaction('packs','readwrite'),store=tx.objectStore('packs'),get=store.get('classic');let next,fail;
+    const abort=e=>{fail=e;tx.abort();};
+    get.onsuccess=()=>{try{
+     const old=get.result;if(!old||old.version!==1||!Array.isArray(old.assets))throw Error('Primero importa el MOD completo en el juego.');
+     if(restoreKey){const backup=store.get('manual-backup:'+restoreKey);backup.onsuccess=()=>{try{
+      if(!backup.result)throw Error('No existe respaldo manual de este destino.');
+      const all=old.assets.filter(e=>e.key!==restoreKey);if(backup.result.asset)all.push(backup.result.asset);
+      next={...old,assets:all};A.mergePack(next,[]);store.put(next,'classic');store.delete('manual-backup:'+restoreKey);
+     }catch(e){abort(e);}};return;}
+     next=A.mergePack(old,change);
+     for(const e of change)store.put({asset:old.assets.find(x=>x.key===e.key)||null,at:new Date().toISOString()},'manual-backup:'+e.key);
+     store.put(next,'classic');
+    }catch(e){abort(e);}};
+    tx.oncomplete=()=>{db.close();resolve(next);};tx.onabort=tx.onerror=()=>{db.close();reject(fail||tx.error||Error('No se pudo guardar el MOD'));};
+   };
+  });
+ }
+ $('manual-save').onclick=async()=>{
+  if(!edits.size){manualStatus('Primero elige una imagen y pulsa Añadir textura seleccionada al MOD.');return;}
+  const button=$('manual-save');button.disabled=true;
+  try{const next=await manualTransaction([...edits.values()]);setPack(next);manualStatus('Cambios guardados en el MOD local con respaldo individual. Vuelve al juego y pulsa Ctrl + F5.');}catch(e){manualStatus(e.message);}finally{button.disabled=false;}
+ };
+ $('manual-restore').onclick=async()=>{
+  const key=$('manual-target').value;if(!key){manualStatus('Selecciona el destino que deseas restaurar.');return;}if(edits.size){manualStatus('Guarda o descarta los cambios pendientes primero.');return;}
+  if(!confirm('¿Restaurar la textura anterior de '+key+'?'))return;
+  try{setPack(await manualTransaction([],key));manualStatus('Textura anterior restaurada. Recarga el juego.');}catch(e){manualStatus(e.message);}
+ };
  function renderCatalog(){
-  championList();const set=assets(),q=$('filter').value.toLowerCase(),only=$('missing').checked&&!!pack;
+  refreshManualTargets();championList();const set=assets(),q=$('filter').value.toLowerCase(),only=$('missing').checked&&!!pack;
   $('catalog').replaceChildren();
   for(const e of catalog){const has=set.has(e.key),shared=!has&&set.has(sharedKey(e.key));if(only&&(has||shared)||q&&!e.name.toLowerCase().includes(q))continue;
    $('catalog').append(btn(e.name+' · '+(has?'incluida':shared?'recurso de familia compartido':pack?'faltante':'sin comprobar'),()=>{selected=e;$('target').textContent=e.name+' · '+e.key;$('query').value=e.name;search();const known=knownRows(e);if(known.length){matched=known;page=0;renderMatches();}renderCatalog();},'item '+(has||shared?'present':'missing')+(selected===e?' chosen':'')));}
@@ -245,7 +336,7 @@
   }catch(e){note(e.message);}
  };
  function download(data,name,type){const url=URL.createObjectURL(new Blob([data],{type})),a=document.createElement('a');a.href=url;a.download=name;a.click();setTimeout(()=>URL.revokeObjectURL(url),10000);}
- $('export').onclick=()=>{try{download(JSON.stringify(A.mergePack(pack,[...edits.values()])),'GOLD_GAMING_Clasico_RC135.ggmod','application/json');note('MOD exportado. Impórtalo desde el juego. Tu archivo anterior no se ha modificado.');}catch(e){note(e.message);}};
+ $('export').onclick=()=>{try{download(JSON.stringify(A.mergePack(pack,[...edits.values()])),'GOLD_GAMING_Clasico_RC136.ggmod','application/json');note('MOD exportado. Impórtalo desde el juego. Tu archivo anterior no se ha modificado.');}catch(e){note(e.message);}};
  $('undo').onclick=()=>{edits.clear();renderCatalog();note('Cambios preparados descartados.');};
  $('report').onclick=()=>{const set=assets();download(JSON.stringify({metadata,recoveryDetails,packSources:pack?.assets.map(({key,source,frames,columns,mode,heading,width,height})=>({key,source,frames,columns,mode,heading,width,height})),catalog:catalog.map(e=>({...e,present:pack?set.has(e.key):null,shared:pack&&!set.has(e.key)&&set.has(sharedKey(e.key))?sharedKey(e.key):null,knownPaths:knownRows(e).map(r=>r.path),candidates:rows.map(r=>({archive:r.file.name,path:r.path,score:A.score(r.path,e.name)})).filter(r=>r.score>0).sort((a,b)=>b.score-a.score).slice(0,30)})),files:rows.map(r=>({archive:r.file.name,path:r.path,size:r.size}))},null,2),'GOLD_GAMING_Informe_Texturas.json','application/json');};
 
