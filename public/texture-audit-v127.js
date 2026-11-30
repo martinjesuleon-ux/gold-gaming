@@ -18,7 +18,7 @@
    const nl=u16(d,p+28),xl=u16(d,p+30),cl=u16(d,p+32);
    if(p+46+nl+xl+cl>data.length)throw Error('Entrada ZIP inválida');
    const path=new TextDecoder().decode(data.slice(p+46,p+46+nl));
-   if(!path.endsWith('/'))rows.push({file,path,method:u16(d,p+10),flags:u16(d,p+8),packed:u32(d,p+20),size:u32(d,p+24),offset:u32(d,p+42)});
+   if(!path.endsWith('/'))rows.push({file,path,method:u16(d,p+10),flags:u16(d,p+8),crc32:u32(d,p+16),packed:u32(d,p+20),size:u32(d,p+24),offset:u32(d,p+42)});
    p+=46+nl+xl+cl;
   }return rows;
  }
