@@ -1,7 +1,7 @@
 'use strict';
 (async()=>{
  const A=window.GGTextureAudit,$=id=>document.getElementById(id);
- let catalog=[],pack=null,rows=[],archiveRows=[],metadata=null,matched=[],page=0,selected=null,chosen=null,resourceToken=0,archiveToken=0;
+ let catalog=[],pack=null,rows=[],archiveRows=[],metadata=null,recoveryDetails=[],matched=[],page=0,selected=null,chosen=null,resourceToken=0,archiveToken=0;
  const edits=new Map(),PAGE=100;
  const note=t=>{$('status').textContent=t;};
  const btn=(label,fn,cls='item')=>{const b=document.createElement('button');b.textContent=label;b.className=cls;b.onclick=fn;return b;};
@@ -13,7 +13,7 @@
  function knownRows(e){const base=sharedKey(e.key)||e.key;const n=base.startsWith('npc:')?classicIds[base.slice(4)]:base==='sprite:classic-ship-goliath'?10:null;return n?rows.filter(r=>A.numberedShip(r.path)===String(n)&&r.path.startsWith('DarkOrbit-master/')):[];}
  $('recover').onclick=async()=>{
   if(!pack||!rows.length){note('Lee el MOD y carga los dos ZIP primero.');return;}
-  const token=archiveToken,oldPack=pack;const pending=new Map(edits),log=[];$('recover').disabled=true;
+  const token=archiveToken,oldPack=pack;const pending=new Map(edits),log=[];recoveryDetails=[];$('recovery-previews').replaceChildren();$('recover').disabled=true;
   const targets=catalog.filter(e=>['npc:saimon','npc:sibelonit','sprite:classic-ship-goliath'].includes(e.key)&&!assets().has(e.key));
   try{
    for(const e of targets){
@@ -21,25 +21,41 @@
     const r=knownRows(e)[0];if(!r){log.push(e.name+': falta SWF de origen');continue;}
     note('Recuperando '+e.name+' desde '+r.path+'…');
     try{
-     const tags=await A.swf(await A.extract(r));if(tags.length>160)throw Error('demasiados bitmaps; revisión manual');
-     const groups=new Map();
-     for(const t of tags){try{const c=await A.bitmap(t);if(c.width<16||c.height<16||c.width>512||c.height>512)continue;const k=c.width+'x'+c.height;if(!groups.has(k))groups.set(k,[]);groups.get(k).push({c,id:t.id});}catch{}}
-     const candidates=[...groups.values()].filter(g=>g.length===32);if(candidates.length!==1)throw Error('secuencia de 32 poses no inequívoca; abrir SWF para revisar');
-     const group=candidates[0].sort((a,b)=>a.id-b.id),w=group[0].c.width,h=group[0].c.height;
-     const sheet=document.createElement('canvas');sheet.width=w*8;sheet.height=h*4;
-     if(sheet.width*sheet.height>16000000)throw Error('atlas demasiado grande');
-     const ctx=sheet.getContext('2d');group.forEach((x,i)=>ctx.drawImage(x.c,(i%8)*w,Math.floor(i/8)*h));
-     const data=sheet.toDataURL('image/png');if(data.length>12*1024*1024)throw Error('atlas supera 12 MB');
-     const scale=Math.min(e.kind==='ship'?100:110,Math.max(w,h)/1.04)/Math.max(w,h);
-     const asset={key:e.key,data,source:r.path+' · 32 bitmaps por ID ascendente (orientación pendiente de prueba)',frames:32,columns:8,mode:'directional',heading:0,width:w*scale,height:h*scale,fps:12};
+     let asset=null,inspection=null;
+     try{inspection=await A.inspectShip(r);}catch(err){log.push(e.name+': '+err.message);}
+     const seq=inspection?.sequence;
+     recoveryDetails.push({key:e.key,path:r.path,tagCount:inspection?.tags,bitmaps:inspection?.images.map(({id,w,h})=>({id,w,h})),errors:inspection?.errors,sequence:seq?.reason});
+     if(seq){
+      const group=seq.items,w=Math.max(...group.map(x=>x.w)),h=Math.max(...group.map(x=>x.h));
+      const sheet=document.createElement('canvas');sheet.width=w*8;sheet.height=h*4;
+      if(sheet.width*sheet.height>16000000)throw Error('atlas demasiado grande');
+      const ctx=sheet.getContext('2d');group.forEach((x,i)=>ctx.drawImage(x.c,(i%8)*w+Math.floor((w-x.w)/2),Math.floor(i/8)*h+Math.floor((h-x.h)/2)));
+      const data=sheet.toDataURL('image/png');if(data.length>12*1024*1024)throw Error('atlas supera 12 MB');
+      const scale=Math.min(e.kind==='ship'?100:110,Math.max(w,h)/1.04)/Math.max(w,h);
+      asset={key:e.key,data,source:r.path+' · '+seq.reason+'; orden por ID, giro pendiente de revisión',frames:32,columns:8,mode:'directional',heading:0,width:w*scale,height:h*scale,fps:12};
+      log.push(e.name+': '+seq.reason+'; verificar giro.');
+     }else if(e.key==='sprite:classic-ship-goliath'){
+      const top=rows.find(x=>x.path==='darkorbit-cms-master/do_img/global/items/ship/goliath_top.png')||rows.find(x=>x.path==='DarkOrbit-master/WEBCODE/do_es/do_img/global/items/ship/goliath_top.png');
+      if(!top)throw Error('No se encontró la vista superior original');
+      const c=await A.decode(await A.extract(top)),scale=100/Math.max(c.width,c.height),data=c.toDataURL('image/png');
+      if(data.length>12*1024*1024)throw Error('Imagen demasiado grande');
+      asset={key:e.key,data,source:top.path,frames:1,columns:1,mode:'static',heading:0,width:c.width*scale,height:c.height*scale,fps:12};
+      log.push(e.name+': vista superior original recuperada; giro por rotación.');
+     }else{
+      const count=inspection?.images.length||0;log.push(e.name+': '+count+' bitmaps legibles, '+(inspection?.errors.length||0)+' no compatibles; sin secuencia inequívoca. Se muestran las vistas previas.');
+      for(const x of (inspection?.images||[]).slice(0,80)){
+       const button=btn(e.name+' · bitmap '+x.id+' · '+x.w+' × '+x.h,()=>{selected=e;$('target').textContent=e.name+' · '+e.key;selectImage(x.c,r.path+' · bitmap '+x.id);renderCatalog();});
+       const thumb=document.createElement('canvas');thumb.width=120;thumb.height=90;const k=Math.min(116/x.w,86/x.h);thumb.getContext('2d').drawImage(x.c,(120-x.w*k)/2,(90-x.h*k)/2,x.w*k,x.h*k);button.prepend(thumb);$('recovery-previews').append(button);
+      }continue;
+     }
      const next=new Map(pending);next.set(e.key,asset);A.mergePack(oldPack,[...next.values()]);pending.set(e.key,asset);
-     log.push(e.name+': atlas preparado; verificar giro y tamaño');
+
     }catch(err){log.push(e.name+': '+err.message);}
    }
    if(token!==archiveToken||pack!==oldPack)return;
    for(const [key,e] of pending)if(!edits.has(key))edits.set(key,e);
    renderCatalog();$('recovery-result').textContent=log.join('\n')||'No hay nuevas texturas de este lote; las existentes se conservan.';
-   note('Recuperación preparada. Revisa el resultado y exporta el MOD si hay cambios.');
+   note(edits.size?'Recuperación preparada. Exporta el MOD si hay cambios.':'Sin cambios nuevos. Revisa las miniaturas de recuperación.');
   }finally{$('recover').disabled=false;}
  };
  function renderCatalog(){
@@ -110,9 +126,9 @@
   }catch(e){note(e.message);}
  };
  function download(data,name,type){const url=URL.createObjectURL(new Blob([data],{type})),a=document.createElement('a');a.href=url;a.download=name;a.click();setTimeout(()=>URL.revokeObjectURL(url),10000);}
- $('export').onclick=()=>{try{download(JSON.stringify(A.mergePack(pack,[...edits.values()])),'GOLD_GAMING_Clasico_RC129.ggmod','application/json');note('MOD exportado. Impórtalo desde el juego. Tu archivo anterior no se ha modificado.');}catch(e){note(e.message);}};
+ $('export').onclick=()=>{try{download(JSON.stringify(A.mergePack(pack,[...edits.values()])),'GOLD_GAMING_Clasico_RC130.ggmod','application/json');note('MOD exportado. Impórtalo desde el juego. Tu archivo anterior no se ha modificado.');}catch(e){note(e.message);}};
  $('undo').onclick=()=>{edits.clear();renderCatalog();note('Cambios preparados descartados.');};
- $('report').onclick=()=>{const set=assets();download(JSON.stringify({metadata,packSources:pack?.assets.map(({key,source,frames,columns,mode,heading,width,height})=>({key,source,frames,columns,mode,heading,width,height})),catalog:catalog.map(e=>({...e,present:pack?set.has(e.key):null,shared:pack&&!set.has(e.key)&&set.has(sharedKey(e.key))?sharedKey(e.key):null,knownPaths:knownRows(e).map(r=>r.path),candidates:rows.map(r=>({archive:r.file.name,path:r.path,score:A.score(r.path,e.name)})).filter(r=>r.score>0).sort((a,b)=>b.score-a.score).slice(0,30)})),files:rows.map(r=>({archive:r.file.name,path:r.path,size:r.size}))},null,2),'GOLD_GAMING_Informe_Texturas.json','application/json');};
+ $('report').onclick=()=>{const set=assets();download(JSON.stringify({metadata,recoveryDetails,packSources:pack?.assets.map(({key,source,frames,columns,mode,heading,width,height})=>({key,source,frames,columns,mode,heading,width,height})),catalog:catalog.map(e=>({...e,present:pack?set.has(e.key):null,shared:pack&&!set.has(e.key)&&set.has(sharedKey(e.key))?sharedKey(e.key):null,knownPaths:knownRows(e).map(r=>r.path),candidates:rows.map(r=>({archive:r.file.name,path:r.path,score:A.score(r.path,e.name)})).filter(r=>r.score>0).sort((a,b)=>b.score-a.score).slice(0,30)})),files:rows.map(r=>({archive:r.file.name,path:r.path,size:r.size}))},null,2),'GOLD_GAMING_Informe_Texturas.json','application/json');};
 
  $('scan').onclick=async()=>{if(!archiveRows.length){note('Selecciona los ZIP originales primero.');return;}const token=archiveToken;$('scan').disabled=true;try{const result=await A.scanMetadata(archiveRows,catalog,(i,total,path)=>{if(token===archiveToken)note('Buscando referencias '+i+'/'+total+' · '+path);});if(token!==archiveToken)return;metadata=result;note('Referencias: '+result.results.length+' coincidencias en '+result.scanned+' archivos. Descarga el informe ampliado.');}catch(e){note(e.message);}finally{$('scan').disabled=false;}};
  $('gallery').onclick=async()=>{const token=++resourceToken;$('settings').hidden=true;chosen=null;$('previews').replaceChildren();const unique=new Map();for(const r of rows){const id=A.numberedShip(r.path);if(id&&!unique.has(id))unique.set(id,r);}const ordered=[...unique.entries()].sort((a,b)=>Number(a[0])-Number(b[0]));$('resource').textContent='Galería numerada · '+ordered.length+' archivos (primer bitmap compatible de mayor área por SWF; identidad pendiente de confirmar).';
