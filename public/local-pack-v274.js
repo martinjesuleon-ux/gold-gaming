@@ -106,7 +106,13 @@
  const sharedFamilies=new Set(['streuner','lordakia','saimon','mordon','devolarium','sibelon','sibelonit','lordakium','kristallin','kristallon']);
  function sharedNpcKey(key){const m=/^npc:(?:boss|uber)-(.+)$/.exec(key);return m&&sharedFamilies.has(m[1])?'npc:'+m[1]:null;}
  pack.draw=function(c,key,o={}){if(draw(c,key,o))return true;const base=sharedNpcKey(key);if(!entries.has(key)&&base&&draw(c,base,o))return true;return original.draw.call(pack,c,key,o);};
- function paintArt(c,key,w,h){const paint=()=>{const i=get(key,paint);if(!i)return false;const cw=c.canvas?.width||w,ch=c.canvas?.height||h,scale=Math.min(cw/i.img.naturalWidth,ch/i.img.naturalHeight);c.save();c.setTransform(1,0,0,1,0,0);c.clearRect(0,0,cw,ch);c.translate(cw/2,ch/2);draw(c,key,{width:i.img.naturalWidth*scale,height:i.img.naturalHeight*scale});c.restore();return true;};return paint();}
+ function paintArt(c,key,w,h){
+  let attempts=0,timer=null,done=false;const token=generation;
+  const paint=()=>{if(done||token!==generation)return false;const i=get(key,paint);
+   if(!i){if(active()&&entries.has(key)&&!images.has(key)&&attempts++<20&&timer===null)timer=root.setTimeout(()=>{timer=null;paint();},100);return false;}
+   done=true;if(timer!==null)root.clearTimeout(timer);const cw=c.canvas?.width||w,ch=c.canvas?.height||h,sw=i.img.naturalWidth/i.e.columns,sh=i.img.naturalHeight/Math.ceil(i.e.frames/i.e.columns),scale=Math.min(cw/sw,ch/sh);c.save();c.setTransform(1,0,0,1,0,0);c.clearRect(0,0,cw,ch);c.translate(cw/2,ch/2);draw(c,key,{width:sw*scale,height:sh*scale});c.restore();return true;
+  };return paint();
+ }
  // Champion cards can reuse the exact local flight sprite when no dedicated icon exists.
  pack.shop=function(c,category,id,w,h){
   const key='shop:'+category+':'+id;
