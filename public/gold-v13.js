@@ -539,33 +539,54 @@ function abilityMenu(){
  abilityRefresh=q=>{const now=Date.now();for(const {code,info,b} of rows){const a=q.abilities?.[code],active=Math.max(0,Math.ceil(((a?.until||0)-now)/1000)),cool=Math.max(0,Math.ceil(((a?.readyAt||0)-now)/1000));const message=active?'ACTIVA · '+active+' s':cool?'Recarga · '+cool+' s':q.jamUntil>now?'Bloqueada por JAM-X':'Disponible';if(info.textContent!==message)info.textContent=message;const phase=active?'active':cool?'cooldown':q.jamUntil>now?'blocked':'ready';if(info.dataset.phase!==phase)info.dataset.phase=phase;const disabled=busy||!!cool||q.jamUntil>now;if(b.disabled!==disabled)b.disabled=disabled;}};abilityRefresh(p);
 }
 function adminController(){
- const p=window.gg15Pilot?.();body.replaceChildren(el('h2','Controlador de administrador'));adminRefresh=null;
+ const p=window.gg15Pilot?.();body.replaceChildren();adminRefresh=null;
  if(!p?.godAllowed){body.append(el('p','Acceso reservado.'));return;}
- {let enabled=!!p.godMode;
- const tile=el('section',null,'gg13-tile'),label=el('h3','DIOS'),info=el('p'),b=button('',async()=>{
-  if(busy)return;busy=true;b.disabled=true;
-  try{enabled=await window.gg17God(!enabled);draw();status.textContent=enabled?'DIOS ACTIVADO':'DIOS DESACTIVADO';}catch(e){status.textContent=e.message;}finally{busy=false;b.disabled=false;}
- });
- function draw(){info.textContent=enabled?'ACTIVA · Sin daño de NPC ni jugadores':'INACTIVA';b.textContent=enabled?'DESACTIVAR DIOS':'ACTIVAR DIOS';b.style.color=enabled?'#70ffa5':'';b.setAttribute('aria-pressed',String(enabled));}
- tile.classList.add('gg-admin-controls');
- tile.append(label,info,el('p','Sin coste, duración ni recarga. Permanece activa entre mapas y puertas hasta desactivarla o cerrar sesión.'),b);body.append(tile);draw();
- const mapBox=el('section',null,'gg13-tile gg-admin-controls'),pick=el('select'),note=el('p','Cargando mapas…');
- pick.setAttribute('aria-label','Mapa de destino');pick.disabled=true;
- const jump=button('SALTAR AL MAPA',async()=>{if(busy||!pick.value)return;busy=true;jump.disabled=true;pick.disabled=true;try{const r=await window.ggAdminMapJump(pick.value);status.textContent='Salto confirmado: '+r.map;modal.close();}catch(e){status.textContent=e.message;}finally{busy=false;pick.disabled=false;jump.disabled=!pick.value;}});
- jump.disabled=true;mapBox.append(el('h3','SALTO ADMINISTRATIVO'),note,pick,jump);body.append(mapBox);
- window.ggAdminMapList().then(r=>{if(!mapBox.isConnected)return;const placeholder=el('option','Selecciona un mapa');placeholder.value='';pick.append(placeholder);
- for(const map of r.maps){const op=el('option',map+(map===r.current?' · actual':''));op.value=map;op.disabled=map===r.current;pick.append(op);}
- pick.value='';pick.disabled=false;note.textContent='Mapa actual: '+r.current+' · Sin coste ni requisito de nivel';pick.onchange=()=>{jump.disabled=!pick.value||busy;};
- }).catch(e=>{if(mapBox.isConnected)note.textContent=e.message;});
- const shotTile=el('section',null,'gg13-tile gg-admin-controls'),shotInfo=el('p');let oneShot=!!p.oneShot;
- const shotButton=button('',async()=>{if(busy)return;busy=true;shotButton.disabled=true;try{oneShot=await window.ggAdminOneShot(!oneShot);drawShot();status.textContent='Daño de prueba actualizado';}catch(e){status.textContent=e.message;}finally{busy=false;shotButton.disabled=false;}});
- function drawShot(){shotInfo.textContent=oneShot?'ACTIVO':'INACTIVO';shotButton.textContent=oneShot?'DESACTIVAR':'ACTIVAR';shotButton.setAttribute('aria-pressed',String(oneShot));}
- shotTile.append(el('h3','Daño de un golpe'),shotInfo,el('p','Prueba contra NPC normales y de portales; no afecta a pilotos ni jefes protegidos. Requiere láser y munición de daño.'),shotButton);body.append(shotTile);drawShot();
- const events=el('section',null,'gg13-tile gg-admin-controls'),link=el('a','ABRIR CONTROL DE EVENTOS');link.href='/admin';link.target='_blank';link.rel='noopener noreferrer';events.append(el('h3','Eventos'),el('p','Activa, desactiva y programa eventos desde el panel protegido de administración.'),link);body.append(events);
- adminRefresh=q=>{if(!busy&&q.godAllowed){if(enabled!==!!q.godMode){enabled=!!q.godMode;draw();}if(oneShot!==!!q.oneShot){oneShot=!!q.oneShot;drawShot();}}};
-
+ const style=el('style',`
+ .gg13 .gg-control143{max-width:700px;margin:auto;padding:18px;border:1px solid #655634;border-radius:12px;background:#17191d;color:#f4f2ec}
+ .gg13 .gg-control143 h2{margin:0 0 5px;color:#efd38f;font-size:19px}
+ .gg13 .gg-control143 h3{margin:0;font-size:15px;color:#f4f2ec}
+ .gg13 .gg-control143 p{margin:4px 0;color:#aeb3bc;font-size:12px;line-height:1.45}
+ .gg13 .gg-control143 .gc-row{display:grid;grid-template-columns:26px minmax(0,1fr) auto;align-items:center;gap:11px;padding:13px 0;border-top:1px solid #34363b}
+ .gg13 .gg-control143 .gc-icon{color:#d7b35f;font-size:22px;text-align:center}
+ .gg13 .gg-control143 .gc-switch{display:flex;gap:7px;align-items:center;justify-content:flex-end;min-width:98px;border:0;background:transparent;box-shadow:none;padding:4px;color:#bfc4cb;font-size:11px}
+ .gg13 .gg-control143 .gc-track{display:block;width:44px;height:23px;border:1px solid #777b84;border-radius:15px;background:#35383e;padding:2px;box-sizing:border-box}
+ .gg13 .gg-control143 .gc-knob{display:block;width:17px;height:17px;border-radius:50%;background:#d1d5db;transition:transform .16s}
+ .gg13 .gg-control143 [aria-checked=true]{color:#83e1ab}
+ .gg13 .gg-control143 [aria-checked=true] .gc-track{background:#237346;border-color:#62c68b}
+ .gg13 .gg-control143 [aria-checked=true] .gc-knob{transform:translateX(20px);background:#fff}
+ .gg13 .gg-control143 button:disabled{opacity:.48;cursor:not-allowed}
+ .gg13 .gg-control143 .gc-action{font-size:11px;white-space:normal;max-width:130px;padding:8px;color:#f2d68f;border:1px solid #8b7440;border-radius:6px;background:#25231d;text-decoration:none;text-align:center}
+ .gg13 .gg-control143 .gc-map{display:flex;flex-wrap:wrap;gap:8px;padding:0 0 12px 37px}
+ .gg13 .gg-control143 .gc-map select{min-width:140px;flex:1}
+ .gg13 .gg-control143 .gc-status{min-height:19px;color:#f2d68f}
+ @media(max-width:470px){.gg13 .gg-control143{padding:10px}.gg13 .gg-control143 .gc-row{gap:7px;grid-template-columns:20px minmax(0,1fr) auto}.gg13 .gg-control143 .gc-switch{min-width:70px}.gg13 .gg-control143 .gc-action{max-width:95px}.gg13 .gg-control143 .gc-map{padding-left:27px}}
+ `);
+ const panel=el('section',null,'gg-control143'),feedback=el('p','','gc-status');feedback.setAttribute('role','status');
+ panel.append(el('h2','GOLD GAMING · CONTROLADOR'),el('p','Cuenta autorizada: '+p.name+' · Herramientas de prueba'),feedback);body.append(style,panel);
+ let allowed=true;const switches=[];let mapReady=false;
+ function announce(message){if(panel.isConnected){feedback.textContent=message;status.textContent=message;}}
+ function row(icon,title,description,action){const root=el('div',null,'gc-row'),symbol=el('span',icon,'gc-icon'),copy=el('div');symbol.setAttribute('aria-hidden','true');copy.append(el('h3',title),el('p',description));root.append(symbol,copy,action);panel.append(root);}
+ function toggle(icon,title,description,key,request){
+  let value=!!p[key];const b=button('',async()=>{if(busy||!allowed)return;busy=true;sync();try{const result=await request(!value);value=result===true;draw();announce(title+(value?' activado':' desactivado'));}catch(e){announce(e.message);}finally{busy=false;sync();}});
+  b.className='gc-switch';b.setAttribute('role','switch');b.setAttribute('aria-label',title);const label=el('span'),track=el('span',null,'gc-track');track.append(el('span',null,'gc-knob'));b.append(label,track);
+  function draw(){const state=String(value);if(b.getAttribute('aria-checked')!==state)b.setAttribute('aria-checked',state);const word=value?'ACTIVO':'OFF';if(label.textContent!==word)label.textContent=word;}
+  switches.push({b,update(q){value=!!q[key];draw();}});row(icon,title,description,b);draw();
  }
+ toggle('◇','Modo DIOS','Inmunidad al daño de NPC y pilotos. Se reinicia al cerrar sesión.','godMode',v=>window.gg17God(v));
+ toggle('⊕','Daño de un golpe','Elimina NPC de un disparo. No afecta a pilotos ni jefes protegidos.','oneShot',v=>window.ggAdminOneShot(v));
+ const mapBox=el('div',null,'gc-map'),pick=el('select');pick.setAttribute('aria-label','Mapa de destino');mapBox.hidden=true;mapBox.style.display='none';
+ const mapToggle=button('Elegir mapa',()=>{if(busy||!allowed)return;mapBox.hidden=!mapBox.hidden;mapBox.style.display=mapBox.hidden?'none':'flex';mapToggle.setAttribute('aria-expanded',String(!mapBox.hidden));if(!mapBox.hidden)pick.focus();});mapToggle.className='gc-action';mapToggle.setAttribute('aria-expanded','false');
+ row('◎','Salto de mapa','Selecciona un sector y confirma el salto administrativo.',mapToggle);
+ const jump=button('Saltar',async()=>{if(busy||!allowed||!mapReady||!pick.value)return;busy=true;sync();try{const result=await window.ggAdminMapJump(pick.value);announce('Salto confirmado: '+result.map);modal.close();}catch(e){announce(e.message);}finally{busy=false;sync();}});jump.className='gc-action';mapBox.append(pick,jump);panel.append(mapBox);pick.onchange=sync;
+ const kami=button('Detonar',()=>{if(!allowed||busy)return;const original=document.querySelector('.gg-pet-kami');if(!original||original.disabled){announce('Activa el P.E.T. y equipa el módulo Kamikaze primero.');return;}original.click();announce('Solicitud enviada al P.E.T.; revisa el aviso del juego.');});kami.className='gc-action';
+ row('ϟ','Kamikaze especial','Detonación de prueba. Requiere P.E.T. y módulo disponible.',kami);
+ const link=el('a','Abrir panel','gc-action');link.href='/admin';link.target='_blank';link.rel='noopener noreferrer';row('⚙','Control de eventos','Uridium ×2, Galaxy Gates y programación. Acceso administrativo protegido.',link);
+ function sync(){for(const item of switches)item.b.disabled=busy||!allowed;mapToggle.disabled=busy||!allowed;pick.disabled=busy||!allowed||!mapReady;jump.disabled=busy||!allowed||!mapReady||!pick.value;kami.disabled=busy||!allowed;link.hidden=!allowed;}
+ const placeholder=el('option','Cargando mapas…');placeholder.value='';pick.append(placeholder);sync();
+ window.ggAdminMapList().then(r=>{if(!panel.isConnected||!allowed)return;placeholder.textContent='Selecciona un mapa';for(const map of r.maps){const option=el('option',map+(map===r.current?' · actual':''));option.value=map;option.disabled=map===r.current;pick.append(option);}mapReady=true;sync();}).catch(e=>{if(panel.isConnected){placeholder.textContent='Mapas no disponibles';announce(e.message);}});
+ adminRefresh=q=>{if(!panel.isConnected)return;allowed=!!q?.godAllowed;if(!allowed){panel.hidden=true;modal.close();return;}if(!busy){for(const item of switches)item.update(q);sync();}};
 }
+
 const oreColors={prometium:'#f36a42',endurium:'#8dc7e7',terbium:'#d7d75a',prometid:'#f2addc',duranium:'#73e0ab',promerium:'#ffbc52',seprom:'#b38bff',xenomit:'#c1e2ef',paladio:'#b3d2f1'};
 function oreCard(code,count){const tile=el('section',null,'gg-ore-card');const art=el('span',null,'gg-mineral-art');art.style.setProperty('--mineral-color',oreColors[code]||'#92a9c1');art.append(el('span'),el('span'),el('span'));art.setAttribute('aria-hidden','true');tile.append(el('strong',code.charAt(0).toUpperCase()+code.slice(1)),art,el('b',fmt(count||0)));tile.title=code+' · '+fmt(count||0)+' disponibles';return tile;}
 function refineryTabs(current){const nav=el('div',null,'gg-pilot-tabs');for(const [key,label] of [['Refinación','REFINERÍA'],['Potenciación','MEJORAR']]){const b=button(label,()=>{if(busy||mode===key)return;mode=key;if(key==='Potenciación')upgradeMenu();else mineralMenu(key);});b.setAttribute('aria-pressed',String(current===key));nav.append(b);}return nav;}
