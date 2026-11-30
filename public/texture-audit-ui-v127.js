@@ -77,42 +77,31 @@
 
  const usaKeys=['sprite:classic-ship-goliath:Champion-usa','shop:designs:Champion-usa'];
  const usaPath='darkorbit-cms-master/spacemap/graphics/ships/ship57.swf';
- function saveUsaPair(data,heading){
-  return new Promise((resolve,reject)=>{
-   const req=indexedDB.open('gg-classic-visuals',1);
-   req.onupgradeneeded=()=>{if(!req.result.objectStoreNames.contains('packs'))req.result.createObjectStore('packs');};
-   req.onerror=()=>reject(req.error);req.onblocked=()=>reject(Error('Almacenamiento bloqueado'));
-   req.onsuccess=()=>{
-    const db=req.result,tx=db.transaction('packs','readwrite'),store=tx.objectStore('packs'),get=store.get('classic');let next,fail;
-    get.onsuccess=()=>{try{
-     const old=get.result;if(!old||old.version!==1||!Array.isArray(old.assets))throw Error('Primero importa tu MOD Clásico completo en el juego.');
-     const previous=usaKeys.map(key=>old.assets.find(x=>x.key===key));
-     if(previous.some(x=>!x))throw Error('No se encontraron ambas claves USA en el MOD guardado.');
-     const replacements=previous.map((p,i)=>{const size=Math.max(Number(p.width)||112,Number(p.height)||112),scale=size/Math.max(data.w,data.h);return {...p,key:usaKeys[i],source:usaPath+' · bitmap 49 confirmado por el usuario',data:data.png,frames:1,columns:1,mode:'static',heading:i===0?heading:0,width:data.w*scale,height:data.h*scale,fps:12};});
-     next=A.mergePack(old,replacements);
-     store.put({assets:previous,created:new Date().toISOString()},'backup-champion-usa-rc133');
-     store.put(next,'classic');
-    }catch(e){fail=e;tx.abort();}};
-    tx.oncomplete=()=>{db.close();resolve(next);};tx.onabort=tx.onerror=()=>{db.close();reject(fail||tx.error||Error('No se pudo guardar el MOD'));};
-   };
-  });
- }
  $('champion-usa').onclick=async()=>{
-  if(edits.size){note('Exporta o descarta los cambios pendientes antes de aplicar USA.');return;}
+  const button=$('champion-usa');
+  if(edits.size){note('Guarda o descarta primero los cambios pendientes.');return;}
   const r=rows.find(x=>x.path===usaPath);
-  if(!r){note('Selecciona darkorbit-cms-master.zip. Se requiere exactamente ship57.swf de ese archivo.');return;}
-  const token=archiveToken;$('champion-usa').disabled=true;
+  if(!r){note('Selecciona darkorbit-cms-master.zip: se requiere ship57.swf.');return;}
+  const token=archiveToken;button.disabled=true;
   try{
-   const tags=await A.swf(await A.extract(r)),tag=tags.find(t=>t.id===49);
-   if(!tag)throw Error('No se encontró el bitmap 49. No se modificó el MOD.');
-   const c=await A.bitmap(tag);
-   if(token!==archiveToken)return;
-   const thumb=$('usa-preview'),ctx=thumb.getContext('2d');thumb.width=180;thumb.height=150;const k=Math.min(170/c.width,140/c.height);ctx.drawImage(c,(180-c.width*k)/2,(150-c.height*k)/2,c.width*k,c.height*k);
-   const png=c.toDataURL('image/png');if(png.length>12*1024*1024)throw Error('Textura demasiado grande');
+   const result=await A.inspectShip(r);if(token!==archiveToken)return;
+   // The gallery identifies the original directional poses by odd bitmap IDs.
+   const byId=new Map(result.images.map(x=>[x.id,x]));
+   const group=Array.from({length:32},(_,i)=>byId.get(2*i+1));
+   if(group.some(x=>!x||x.w<16||x.h<16||x.w>512||x.h>512))throw Error('No se confirmaron los 32 bitmaps impares (1–63). No se modificó el MOD.');
+   const w=Math.max(...group.map(x=>x.w)),h=Math.max(...group.map(x=>x.h)),sheet=document.createElement('canvas');
+   sheet.width=w*8;sheet.height=h*4;
+   if(sheet.width>8192||sheet.height>8192||sheet.width*sheet.height>16000000)throw Error('Atlas demasiado grande');
+   const ctx=sheet.getContext('2d');group.forEach((x,i)=>ctx.drawImage(x.c,(i%8)*w+Math.floor((w-x.w)/2),Math.floor(i/8)*h+Math.floor((h-x.h)/2)));
+   const first=group[0].c,thumb=$('usa-preview');thumb.width=180;thumb.height=150;const k=Math.min(170/first.width,140/first.height);thumb.getContext('2d').drawImage(first,(180-first.width*k)/2,(150-first.height*k)/2,first.width*k,first.height*k);
    const heading=Number($('usa-heading').value);if(!Number.isFinite(heading)||Math.abs(heading)>360)throw Error('Orientación inválida');
-   const next=await saveUsaPair({png,w:c.width,h:c.height},heading);
-   setPack(next);note('Champion USA actualizada en vuelo y tienda. Respaldo de las dos texturas anteriores guardado. Vuelve al juego y pulsa Ctrl + F5. Las demás siguen intactas.');
-  }catch(e){note(e.message);}finally{$('champion-usa').disabled=false;}
+   const old=await readStore();if(!old?.assets||usaKeys.some(key=>!old.assets.some(e=>e.key===key)))throw Error('Primero carga el MOD Clásico completo con ambas claves USA.');
+   const source=usaPath+' · bitmaps impares 1–63; orientación pendiente de prueba',scale=112/Math.max(w,h),scaleShop=112/Math.max(first.width,first.height);
+   const replacements=[{key:usaKeys[0],source,data:sheet.toDataURL('image/png'),frames:32,columns:8,mode:'directional',heading,width:w*scale,height:h*scale,fps:12},{key:usaKeys[1],source,data:first.toDataURL('image/png'),frames:1,columns:1,mode:'static',heading:0,width:first.width*scaleShop,height:first.height*scaleShop,fps:12}];
+   if(replacements.some(x=>x.data.length>12*1024*1024))throw Error('Textura superior a 12 MB');
+   if(token!==archiveToken)return;
+   setPack(await manualTransaction(replacements));note('USA guardada: 32 poses + miniatura, con respaldo individual. Recarga el juego y verifica el giro.');
+  }catch(e){note(e.message);}finally{button.disabled=false;}
  };
 
  $('bonus-compare').onclick=async()=>{
