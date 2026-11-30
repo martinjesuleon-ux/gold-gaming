@@ -74,6 +74,46 @@
   $('champion-status').textContent=select.options.length+' diseños existentes · '+found.length+' archivos de Legend identificados (no se asignan a otro diseño).';
   $('champion-target').disabled=!id;$('champion-shop').disabled=!id;
  }
+
+ const usaKeys=['sprite:classic-ship-goliath:Champion-usa','shop:designs:Champion-usa'];
+ const usaPath='darkorbit-cms-master/spacemap/graphics/ships/ship57.swf';
+ function saveUsaPair(data,heading){
+  return new Promise((resolve,reject)=>{
+   const req=indexedDB.open('gg-classic-visuals',1);
+   req.onupgradeneeded=()=>{if(!req.result.objectStoreNames.contains('packs'))req.result.createObjectStore('packs');};
+   req.onerror=()=>reject(req.error);req.onblocked=()=>reject(Error('Almacenamiento bloqueado'));
+   req.onsuccess=()=>{
+    const db=req.result,tx=db.transaction('packs','readwrite'),store=tx.objectStore('packs'),get=store.get('classic');let next,fail;
+    get.onsuccess=()=>{try{
+     const old=get.result;if(!old||old.version!==1||!Array.isArray(old.assets))throw Error('Primero importa tu MOD Clásico completo en el juego.');
+     const previous=usaKeys.map(key=>old.assets.find(x=>x.key===key));
+     if(previous.some(x=>!x))throw Error('No se encontraron ambas claves USA en el MOD guardado.');
+     const replacements=previous.map((p,i)=>{const size=Math.max(Number(p.width)||112,Number(p.height)||112),scale=size/Math.max(data.w,data.h);return {...p,key:usaKeys[i],source:usaPath+' · bitmap 49 confirmado por el usuario',data:data.png,frames:1,columns:1,mode:'static',heading:i===0?heading:0,width:data.w*scale,height:data.h*scale,fps:12};});
+     next=A.mergePack(old,replacements);
+     store.put({assets:previous,created:new Date().toISOString()},'backup-champion-usa-rc133');
+     store.put(next,'classic');
+    }catch(e){fail=e;tx.abort();}};
+    tx.oncomplete=()=>{db.close();resolve(next);};tx.onabort=tx.onerror=()=>{db.close();reject(fail||tx.error||Error('No se pudo guardar el MOD'));};
+   };
+  });
+ }
+ $('champion-usa').onclick=async()=>{
+  if(edits.size){note('Exporta o descarta los cambios pendientes antes de aplicar USA.');return;}
+  const r=rows.find(x=>x.path===usaPath);
+  if(!r){note('Selecciona darkorbit-cms-master.zip. Se requiere exactamente ship57.swf de ese archivo.');return;}
+  const token=archiveToken;$('champion-usa').disabled=true;
+  try{
+   const tags=await A.swf(await A.extract(r)),tag=tags.find(t=>t.id===49);
+   if(!tag)throw Error('No se encontró el bitmap 49. No se modificó el MOD.');
+   const c=await A.bitmap(tag);
+   if(token!==archiveToken)return;
+   const thumb=$('usa-preview'),ctx=thumb.getContext('2d');thumb.width=180;thumb.height=150;const k=Math.min(170/c.width,140/c.height);ctx.drawImage(c,(180-c.width*k)/2,(150-c.height*k)/2,c.width*k,c.height*k);
+   const png=c.toDataURL('image/png');if(png.length>12*1024*1024)throw Error('Textura demasiado grande');
+   const heading=Number($('usa-heading').value);if(!Number.isFinite(heading)||Math.abs(heading)>360)throw Error('Orientación inválida');
+   const next=await saveUsaPair({png,w:c.width,h:c.height},heading);
+   setPack(next);note('Champion USA actualizada en vuelo y tienda. Respaldo de las dos texturas anteriores guardado. Vuelve al juego y pulsa Ctrl + F5. Las demás siguen intactas.');
+  }catch(e){note(e.message);}finally{$('champion-usa').disabled=false;}
+ };
  function chooseChampion(shop){
   const id=$('champion-design').value;if(!id)return;
   selected={name:id+(shop?' · tienda':' · vuelo'),kind:'ship',key:shop?'shop:designs:'+id:championPrefix+id};
@@ -177,7 +217,7 @@
   }catch(e){note(e.message);}
  };
  function download(data,name,type){const url=URL.createObjectURL(new Blob([data],{type})),a=document.createElement('a');a.href=url;a.download=name;a.click();setTimeout(()=>URL.revokeObjectURL(url),10000);}
- $('export').onclick=()=>{try{download(JSON.stringify(A.mergePack(pack,[...edits.values()])),'GOLD_GAMING_Clasico_RC132.ggmod','application/json');note('MOD exportado. Impórtalo desde el juego. Tu archivo anterior no se ha modificado.');}catch(e){note(e.message);}};
+ $('export').onclick=()=>{try{download(JSON.stringify(A.mergePack(pack,[...edits.values()])),'GOLD_GAMING_Clasico_RC133.ggmod','application/json');note('MOD exportado. Impórtalo desde el juego. Tu archivo anterior no se ha modificado.');}catch(e){note(e.message);}};
  $('undo').onclick=()=>{edits.clear();renderCatalog();note('Cambios preparados descartados.');};
  $('report').onclick=()=>{const set=assets();download(JSON.stringify({metadata,recoveryDetails,packSources:pack?.assets.map(({key,source,frames,columns,mode,heading,width,height})=>({key,source,frames,columns,mode,heading,width,height})),catalog:catalog.map(e=>({...e,present:pack?set.has(e.key):null,shared:pack&&!set.has(e.key)&&set.has(sharedKey(e.key))?sharedKey(e.key):null,knownPaths:knownRows(e).map(r=>r.path),candidates:rows.map(r=>({archive:r.file.name,path:r.path,score:A.score(r.path,e.name)})).filter(r=>r.score>0).sort((a,b)=>b.score-a.score).slice(0,30)})),files:rows.map(r=>({archive:r.file.name,path:r.path,size:r.size}))},null,2),'GOLD_GAMING_Informe_Texturas.json','application/json');};
 
