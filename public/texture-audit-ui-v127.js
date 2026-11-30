@@ -1,7 +1,7 @@
 'use strict';
 (async()=>{
  const A=window.GGTextureAudit,$=id=>document.getElementById(id);
- let catalog=[],pack=null,rows=[],matched=[],page=0,selected=null,chosen=null,resourceToken=0,archiveToken=0;
+ let catalog=[],pack=null,rows=[],archiveRows=[],metadata=null,matched=[],page=0,selected=null,chosen=null,resourceToken=0,archiveToken=0;
  const edits=new Map(),PAGE=100;
  const note=t=>{$('status').textContent=t;};
  const btn=(label,fn,cls='item')=>{const b=document.createElement('button');b.textContent=label;b.className=cls;b.onclick=fn;return b;};
@@ -27,8 +27,8 @@
  $('stored').onclick=async()=>{try{setPack(await readStore());}catch(e){note('No se pudo leer el MOD guardado: '+e.message+' Selecciona tu archivo .ggmod completo.');}};
  $('mod').onchange=async()=>{try{if($('mod').files[0])setPack(JSON.parse(await $('mod').files[0].text()));}catch(e){note(e.message);}};
  $('archives').onchange=async()=>{const token=++archiveToken;try{
-  const all=[];for(const f of $('archives').files){note('Indexando '+f.name+'…');if(A.ext(f.name)==='zip')all.push(...(await A.unzip(f)).filter(e=>A.media(e.path)));else if(A.media(f.name))all.push({file:f,path:f.name,loose:true,size:f.size});}
-  if(token!==archiveToken)return;rows=all;search();renderCatalog();note('Índice listo. Los recursos numéricos también se pueden explorar con Todos los recursos gráficos.');
+  const all=[];for(const f of $('archives').files){note('Indexando '+f.name+'…');if(A.ext(f.name)==='zip')all.push(...await A.unzip(f));else all.push({file:f,path:f.name,loose:true,size:f.size});}
+  if(token!==archiveToken)return;archiveRows=all;rows=all.filter(e=>A.media(e.path));metadata=null;search();renderCatalog();note('Índice listo. Los recursos numéricos también se pueden explorar con Todos los recursos gráficos.');
  }catch(e){if(token===archiveToken)note(e.message);}};
  function search(all=false){const query=$('query').value.trim();matched=(all||!query)?rows:rows.map(e=>({e,score:A.score(e.path,query)})).filter(x=>x.score>0).sort((a,b)=>b.score-a.score).map(x=>x.e);page=0;renderMatches();}
  function renderMatches(){
@@ -37,7 +37,7 @@
   for(const r of matched.slice(start,end))$('candidates').append(btn(r.file.name+' / '+r.path,()=>openResource(r)));
   $('prev').disabled=page===0;$('next').disabled=end>=matched.length;
  }
- $('search').onclick=()=>search();$('all').onclick=()=>search(true);$('query').onkeydown=e=>{if(e.key==='Enter')search();};
+ $('search').onclick=()=>search();$('all').onclick=()=>search(true);$('numbered').onclick=()=>{matched=rows.filter(e=>A.numberedShip(e.path)).sort((a,b)=>Number(A.numberedShip(a.path))-Number(A.numberedShip(b.path)));page=0;renderMatches();};$('query').onkeydown=e=>{if(e.key==='Enter')search();};
  $('prev').onclick=()=>{if(page>0){page--;renderMatches();}};$('next').onclick=()=>{if((page+1)*PAGE<matched.length){page++;renderMatches();}};
  $('filter').oninput=renderCatalog;$('missing').onchange=renderCatalog;
  function selectImage(c,source){
@@ -75,9 +75,14 @@
   }catch(e){note(e.message);}
  };
  function download(data,name,type){const url=URL.createObjectURL(new Blob([data],{type})),a=document.createElement('a');a.href=url;a.download=name;a.click();setTimeout(()=>URL.revokeObjectURL(url),10000);}
- $('export').onclick=()=>{try{download(JSON.stringify(A.mergePack(pack,[...edits.values()])),'GOLD_GAMING_Clasico_RC127.ggmod','application/json');note('MOD exportado. Impórtalo desde el juego. Tu archivo anterior no se ha modificado.');}catch(e){note(e.message);}};
+ $('export').onclick=()=>{try{download(JSON.stringify(A.mergePack(pack,[...edits.values()])),'GOLD_GAMING_Clasico_RC128.ggmod','application/json');note('MOD exportado. Impórtalo desde el juego. Tu archivo anterior no se ha modificado.');}catch(e){note(e.message);}};
  $('undo').onclick=()=>{edits.clear();renderCatalog();note('Cambios preparados descartados.');};
- $('report').onclick=()=>{const set=assets();download(JSON.stringify({catalog:catalog.map(e=>({...e,present:pack?set.has(e.key):null,candidates:rows.map(r=>({archive:r.file.name,path:r.path,score:A.score(r.path,e.name)})).filter(r=>r.score>0).sort((a,b)=>b.score-a.score).slice(0,30)})),files:rows.map(r=>({archive:r.file.name,path:r.path,size:r.size}))},null,2),'GOLD_GAMING_Informe_Texturas.json','application/json');};
+ $('report').onclick=()=>{const set=assets();download(JSON.stringify({metadata,packSources:pack?.assets.map(({key,source,frames,columns,mode,heading,width,height})=>({key,source,frames,columns,mode,heading,width,height})),catalog:catalog.map(e=>({...e,present:pack?set.has(e.key):null,candidates:rows.map(r=>({archive:r.file.name,path:r.path,score:A.score(r.path,e.name)})).filter(r=>r.score>0).sort((a,b)=>b.score-a.score).slice(0,30)})),files:rows.map(r=>({archive:r.file.name,path:r.path,size:r.size}))},null,2),'GOLD_GAMING_Informe_Texturas.json','application/json');};
+
+ $('scan').onclick=async()=>{if(!archiveRows.length){note('Selecciona los ZIP originales primero.');return;}const token=archiveToken;$('scan').disabled=true;try{const result=await A.scanMetadata(archiveRows,catalog,(i,total,path)=>{if(token===archiveToken)note('Buscando referencias '+i+'/'+total+' · '+path);});if(token!==archiveToken)return;metadata=result;note('Referencias: '+result.results.length+' coincidencias en '+result.scanned+' archivos. Descarga el informe ampliado.');}catch(e){note(e.message);}finally{$('scan').disabled=false;}};
+ $('gallery').onclick=async()=>{const token=++resourceToken;$('settings').hidden=true;chosen=null;$('previews').replaceChildren();const unique=new Map();for(const r of rows){const id=A.numberedShip(r.path);if(id&&!unique.has(id))unique.set(id,r);}const ordered=[...unique.entries()].sort((a,b)=>Number(a[0])-Number(b[0]));$('resource').textContent='Galería numerada · '+ordered.length+' archivos (primer bitmap compatible de mayor área por SWF; identidad pendiente de confirmar).';
+ for(const [id,r] of ordered){if(token!==resourceToken)return;const b=btn('ship'+id+'.swf',()=>openResource(r));$('previews').append(b);try{const tags=await A.swf(await A.extract(r));let best=null;for(const tag of tags.slice(0,12)){try{const c=await A.bitmap(tag);if(!best||c.width*c.height>best.width*best.height)best=c;}catch{}}if(token!==resourceToken)return;if(best){const thumb=document.createElement('canvas');thumb.width=120;thumb.height=90;const k=Math.min(116/best.width,86/best.height);thumb.getContext('2d').drawImage(best,(120-best.width*k)/2,(90-best.height*k)/2,best.width*k,best.height*k);b.prepend(thumb);}else b.append(document.createTextNode(' · sin bitmap compatible'));}catch{b.append(document.createTextNode(' · no compatible'));}}
+ };
  try{const r=await fetch('texture-audit-catalog.json',{cache:'no-store'});if(!r.ok)throw Error('Catálogo no disponible');catalog=await r.json();renderCatalog();try{const data=await readStore();if(data)setPack(data);}catch{}}
  catch(e){note(e.message);}
 })();
