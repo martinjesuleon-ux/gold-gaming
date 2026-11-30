@@ -305,7 +305,7 @@
   chosen={c,source};const p=$('preview');p.width=c.width;p.height=c.height;p.getContext('2d').drawImage(c,0,0);
   $('settings').hidden=false;$('dimensions').textContent=c.width+' × '+c.height+' píxeles · '+source;
   $('mode').value='static';$('frames').value=$('columns').value=1;$('heading').value=0;
-  const size=selected?.kind==='ship'?100:100,scale=size/Math.max(c.width,c.height);
+  const prev=selected&&assets().get(selected.key),size=prev?Math.max(prev.width||1,prev.height||1):selected?.key?.startsWith('loot:')?32:100,scale=size/Math.max(c.width,c.height);
   $('width').value=Math.max(1,Math.round(c.width*scale));$('height').value=Math.max(1,Math.round(c.height*scale));
  }
  async function openResource(r){
