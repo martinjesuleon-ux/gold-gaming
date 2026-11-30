@@ -9,7 +9,7 @@
  async function write(before,assets){const db=await open();try{return await new Promise((resolve,reject)=>{const tx=db.transaction('packs','readwrite'),s=tx.objectStore('packs'),r=s.get('classic');let next,err;
   r.onsuccess=()=>{try{const old=r.result;if(!old?.assets||keys.some(k=>old.assets.find(x=>x.key===k)?.data!==before.assets.find(x=>x.key===k)?.data))throw Error('El MOD cambió durante la búsqueda; recarga el juego.');
    next=A.mergePack(old,assets);root.ggLocalPack.validate(next);
-   for(const e of assets){const backup={asset:old.assets.find(x=>x.key===e.key)||null,at:new Date().toISOString()};s.put(backup,'manual-backup:'+e.key);s.put(backup,'rc138-backup:'+e.key);}
+   for(const e of assets){const backup={asset:old.assets.find(x=>x.key===e.key)||null,at:new Date().toISOString()};s.put(backup,'manual-backup:'+e.key);s.put(backup,(e.source.includes('RC139 orientación USA')?'rc139-heading-backup:':'rc138-backup:')+e.key);}
    s.put(next,'classic');
   }catch(e){err=e;tx.abort();}};
   tx.oncomplete=()=>resolve(next);tx.onabort=tx.onerror=()=>reject(err||tx.error||Error('No se guardó el MOD'));});}finally{db.close();}}
@@ -21,6 +21,16 @@
   if(started||!A||!root.ggLocalPack?.count()||root.ggVisualTheme?.current()!=='classic')return;started=true;
   try{
    const revision=root.ggLocalPack.revision(),old=await read();if(!old?.assets||keys.some(k=>!old.assets.some(x=>x.key===k)))return status('USA: falta el MOD completo');
+   const flight=old.assets.find(x=>x.key===keys[0]),calibration=' · RC139 orientación USA -90°';
+   if(flight.source.includes(calibration))return status('USA: orientación corregida -90° · prueba visual');
+   // Only migrate the two ship57 variants already observed in the local test.
+   if(/ship57\.swf/i.test(flight.source)&&((flight.mode==='directional'&&flight.frames===32&&/bitmaps impares 1–63/.test(flight.source)&&flight.heading===180)||(flight.mode==='static'&&flight.frames===1&&/bitmap 49 confirmado/.test(flight.source)&&flight.heading===0))){
+    const replacement={...flight,heading:flight.heading-90,source:flight.source+calibration};
+    if(root.ggLocalPack.revision()!==revision||root.ggVisualTheme?.current()!=='classic')throw Error('MOD cambió; recarga');
+    const next=await write(old,[replacement]);if(root.ggLocalPack.revision()!==revision||root.ggVisualTheme?.current()!=='classic')return status('USA orientación guardada; recarga');
+    const raw=JSON.stringify(next);if(!await root.ggLocalPack.load({size:raw.length,text:async()=>raw},false))return status('USA orientación guardada; recarga');
+    return status('USA: orientación corregida -90° · prueba visual');
+   }
    if(keys.every(k=>old.assets.find(x=>x.key===k)?.source?.startsWith(marker)))return status('USA: textura automática cargada');
    status('USA: buscando textura original en los ZIP locales…');const r=await fetch('/api/local/champion-usa',{cache:'no-store'});if(!r.ok)throw Error('Biblioteca local no disponible');
    const result=await r.json();if(result.ambiguous||result.candidates.length>1)return status('USA: varios originales posibles; no se modificó');
