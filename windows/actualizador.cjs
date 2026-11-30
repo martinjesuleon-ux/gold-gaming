@@ -98,7 +98,13 @@ async function main(){
  async function start(dir){if(!await portFree())throw new Error('Puerto ocupado');child=fork(path.join(__dirname,'servidor.cjs'),[dir],{cwd:dir,env:serverEnv,stdio:['ignore','inherit','inherit','ipc']});let p=child;for(let i=0;i<60;i++){if(p.exitCode!==null||p.signalCode!==null)throw new Error('El juego no pudo iniciar');const h=await health();if(h?.ok===true&&h?.database===true)return;await sleep(1000);}throw new Error('El servidor no paso /health');}
  async function apply(sha){const dir=await prepare(sha);if(exiting)return;await stop();const dump=await backup();await fsp.writeFile(blocked,'Version '+sha+'\nRespaldo '+dump+'\n');try{await start(dir);await fsp.writeFile(pointer,sha);await fsp.rm(blocked);current=sha;console.log('Version activa '+sha.slice(0,8)+'. Refresca el navegador: '+URL);}catch(e){await stop().catch(()=>{});throw e;}}
  let target;try{target=await latest();}catch(e){console.log('No se pudo consultar GitHub: '+e.message);target=current||BASE;}
- if(!current||target!==current)await apply(target);else {await start(await prepare(current));console.log('Version activa '+current.slice(0,8)+'. Refresca el navegador: '+URL);}
+ if(!current||target!==current){
+  try{await apply(target);}catch(e){
+   if(!current||fs.existsSync(blocked)||child)throw e;
+   console.error('No se pudo instalar la nueva version: '+e.message+'. Iniciando la version local anterior.');
+   await start(await prepare(current));console.log('Version activa '+current.slice(0,8)+'. Refresca el navegador: '+URL);
+  }
+ }else {await start(await prepare(current));console.log('Version activa '+current.slice(0,8)+'. Refresca el navegador: '+URL);}
  console.log('Juego disponible en '+URL+' | Actualizaciones cada 5 minutos (Git directo; API de reserva). Escribe actualizar para aplicar ahora o salir para cerrar.');
  spawn('cmd.exe',['/d','/c','start','',URL],{env:cleanEnv,stdio:'ignore',windowsHide:true}).on('error',()=>{});
  async function check(){if(busy||exiting)return;busy=true;try{const next=await latest();if(next===current){force=false;return;}const h=await health();if(!shouldUpdate(current,next,h,force)){if(informed!==next){console.log('Version nueva disponible. Cierra la pestana o escribe actualizar para reiniciar ahora.');informed=next;}return;}force=false;await apply(next);informed=null;}catch(e){console.error('Actualizacion:',e.message);if(!fs.existsSync(blocked)&&!child&&current&&!exiting){try{await start(await prepare(current));}catch(err){console.error(err.message);}}if(fs.existsSync(blocked)){exiting=true;console.error('Se requiere revisar el respaldo antes de reintentar.');process.exitCode=1;clearInterval(timer);rl.close();}}finally{busy=false;}}
