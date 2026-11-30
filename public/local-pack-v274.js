@@ -87,7 +87,10 @@
   if(i.state==='loading'&&callback&&i.callbacks.length<64)i.callbacks.push(callback);return i.state==='ready'?{e,img:i.img,drawable:i.drawable||i.img}:null;
  }
  function draw(c,key,o={}){const item=get(key,o.callback);if(!item)return false;const {e,img,drawable}=item,a=Number.isFinite(o.angle)?o.angle:0,t=Number.isFinite(o.time)?o.time:0,wrap=n=>((n%e.frames)+e.frames)%e.frames,frame=e.mode==='directional'?wrap(Math.round((a+(e.heading+shipHeading(key))*Math.PI/180)*e.frames/(2*Math.PI))):e.mode==='animated'?wrap(Math.floor(t*e.fps/1000)):0,sw=img.naturalWidth/e.columns,sh=img.naturalHeight/Math.ceil(e.frames/e.columns),w=o.width??e.width,h=o.height??e.height;c.save();if(o.rotated&&e.mode==='directional')c.rotate(-a);else if(o.rotated&&shipHeading(key))c.rotate(shipHeading(key)*Math.PI/180);c.drawImage(drawable,frame%e.columns*sw,Math.floor(frame/e.columns)*sh,sw,sh,-w/2,-h/2,w,h);c.restore();return true;}
- pack.draw=function(c,key,o={}){return draw(c,key,o)||original.draw.call(pack,c,key,o);};
+ // RC129: known classic families share the original ship resource in do_es.sql.
+ const sharedFamilies=new Set(['streuner','lordakia','saimon','mordon','devolarium','sibelon','sibelonit','lordakium','kristallin','kristallon']);
+ function sharedNpcKey(key){const m=/^npc:(?:boss|uber)-(.+)$/.exec(key);return m&&sharedFamilies.has(m[1])?'npc:'+m[1]:null;}
+ pack.draw=function(c,key,o={}){if(draw(c,key,o))return true;const base=sharedNpcKey(key);if(!entries.has(key)&&base&&draw(c,base,o))return true;return original.draw.call(pack,c,key,o);};
  function paintArt(c,key,w,h){const paint=()=>{const i=get(key,paint);if(!i)return false;const cw=c.canvas?.width||w,ch=c.canvas?.height||h,scale=Math.min(cw/i.img.naturalWidth,ch/i.img.naturalHeight);c.save();c.setTransform(1,0,0,1,0,0);c.clearRect(0,0,cw,ch);c.translate(cw/2,ch/2);draw(c,key,{width:i.img.naturalWidth*scale,height:i.img.naturalHeight*scale});c.restore();return true;};return paint();}
  // Champion cards can reuse the exact local flight sprite when no dedicated icon exists.
  pack.shop=function(c,category,id,w,h){
