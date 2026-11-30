@@ -23,17 +23,19 @@
     try{
      let asset=null,inspection=null;
      try{inspection=await A.inspectShip(r);}catch(err){log.push(e.name+': '+err.message);}
-     const seq=inspection?.sequence;
+     const sib=inspection?.images||[];
+     const sibCycle=e.key==='npc:sibelonit'&&inspection?.tags===10&&inspection.errors.length===0&&sib.length===10&&sib.every((x,i)=>x.w===82&&x.h===61&&x.id===1+i*2);
+     const seq=sibCycle?{items:sib,reason:'10 poses originales verificadas en la vista previa',animated:true}:inspection?.sequence;
      recoveryDetails.push({key:e.key,path:r.path,tagCount:inspection?.tags,bitmaps:inspection?.images.map(({id,w,h})=>({id,w,h})),errors:inspection?.errors,sequence:seq?.reason});
      if(seq){
       const group=seq.items,w=Math.max(...group.map(x=>x.w)),h=Math.max(...group.map(x=>x.h));
-      const sheet=document.createElement('canvas');sheet.width=w*8;sheet.height=h*4;
+      const count=group.length,columns=seq.animated?5:8;const sheet=document.createElement('canvas');sheet.width=w*columns;sheet.height=h*Math.ceil(count/columns);
       if(sheet.width*sheet.height>16000000)throw Error('atlas demasiado grande');
-      const ctx=sheet.getContext('2d');group.forEach((x,i)=>ctx.drawImage(x.c,(i%8)*w+Math.floor((w-x.w)/2),Math.floor(i/8)*h+Math.floor((h-x.h)/2)));
+      const ctx=sheet.getContext('2d');group.forEach((x,i)=>ctx.drawImage(x.c,(i%columns)*w+Math.floor((w-x.w)/2),Math.floor(i/columns)*h+Math.floor((h-x.h)/2)));
       const data=sheet.toDataURL('image/png');if(data.length>12*1024*1024)throw Error('atlas supera 12 MB');
       const scale=Math.min(e.kind==='ship'?100:110,Math.max(w,h)/1.04)/Math.max(w,h);
-      asset={key:e.key,data,source:r.path+' · '+seq.reason+'; orden por ID, giro pendiente de revisión',frames:32,columns:8,mode:'directional',heading:0,width:w*scale,height:h*scale,fps:12};
-      log.push(e.name+': '+seq.reason+'; verificar giro.');
+      asset={key:e.key,data,source:r.path+' · '+seq.reason+'; orden por ID, giro pendiente de revisión',frames:count,columns,mode:seq.animated?'animated':'directional',heading:0,width:w*scale,height:h*scale,fps:seq.animated?10:12};
+      log.push(e.name+': '+seq.reason+(seq.animated?'; ciclo animado preparado.':'; verificar giro.'));
      }else if(e.key==='sprite:classic-ship-goliath'){
       const top=rows.find(x=>x.path==='darkorbit-cms-master/do_img/global/items/ship/goliath_top.png')||rows.find(x=>x.path==='DarkOrbit-master/WEBCODE/do_es/do_img/global/items/ship/goliath_top.png');
       if(!top)throw Error('No se encontró la vista superior original');
@@ -126,7 +128,7 @@
   }catch(e){note(e.message);}
  };
  function download(data,name,type){const url=URL.createObjectURL(new Blob([data],{type})),a=document.createElement('a');a.href=url;a.download=name;a.click();setTimeout(()=>URL.revokeObjectURL(url),10000);}
- $('export').onclick=()=>{try{download(JSON.stringify(A.mergePack(pack,[...edits.values()])),'GOLD_GAMING_Clasico_RC130.ggmod','application/json');note('MOD exportado. Impórtalo desde el juego. Tu archivo anterior no se ha modificado.');}catch(e){note(e.message);}};
+ $('export').onclick=()=>{try{download(JSON.stringify(A.mergePack(pack,[...edits.values()])),'GOLD_GAMING_Clasico_RC131.ggmod','application/json');note('MOD exportado. Impórtalo desde el juego. Tu archivo anterior no se ha modificado.');}catch(e){note(e.message);}};
  $('undo').onclick=()=>{edits.clear();renderCatalog();note('Cambios preparados descartados.');};
  $('report').onclick=()=>{const set=assets();download(JSON.stringify({metadata,recoveryDetails,packSources:pack?.assets.map(({key,source,frames,columns,mode,heading,width,height})=>({key,source,frames,columns,mode,heading,width,height})),catalog:catalog.map(e=>({...e,present:pack?set.has(e.key):null,shared:pack&&!set.has(e.key)&&set.has(sharedKey(e.key))?sharedKey(e.key):null,knownPaths:knownRows(e).map(r=>r.path),candidates:rows.map(r=>({archive:r.file.name,path:r.path,score:A.score(r.path,e.name)})).filter(r=>r.score>0).sort((a,b)=>b.score-a.score).slice(0,30)})),files:rows.map(r=>({archive:r.file.name,path:r.path,size:r.size}))},null,2),'GOLD_GAMING_Informe_Texturas.json','application/json');};
 
