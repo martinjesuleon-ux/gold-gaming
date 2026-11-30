@@ -498,9 +498,18 @@ function drawBase(t){
  ctx.fillStyle=b.color;ctx.beginPath();ctx.arc(0,0,36+Math.sin(t/500)*3,0,Math.PI*2);ctx.fill();ctx.shadowBlur=0;ctx.fillStyle='#fff';ctx.font='bold 20px system-ui';ctx.textAlign='center';ctx.fillText(b.name,0,7);ctx.font='bold 13px system-ui';ctx.fillText('BASE '+b.name+' · ZONA SEGURA',0,125);ctx.restore();
 }
 function drawPortals(t){
- const list=visiblePortals(),near=nearestPortal(list);for(const portal of list){const q=screen(portal.x,portal.y);if(q.x<-100||q.x>W+100||q.y<-100||q.y>H+100)continue;
- ctx.save();ctx.translate(q.x,q.y);const color=portal.kind==='exit'?'#6df3b4':portal.kind==='galaxy'?'#eac66d':'#5fd9ff';window.ggGraphics161.portal(ctx,color,t,portal.kind);ctx.restore();
- ctx.save();ctx.font='bold 12px system-ui';ctx.fillStyle='#b7eaff';ctx.textAlign='center';ctx.fillText(portal.kind==='exit'?'SALIDA · '+Math.max(0,Math.ceil((gateState.localUntil-performance.now())/1000))+' s':(portal.kind==='galaxy'?'GG ':'PORTAL ')+portal.to,q.x,q.y+66);if(near?.id===portal.id)ctx.fillText('[J] SALTAR',q.x,q.y+82);ctx.restore();
+ const list=visiblePortals(),near=nearestPortal(list),pilot=state.players?.find(p=>p.id===meId),shelter=pilot?.portalSafety;
+ for(const portal of list){
+  const q=screen(portal.x,portal.y),exit=portal.kind==='exit',scale=exit?1:1.6,localShelter=!exit&&shelter?.id===portal.id?shelter:null;
+  const margin=localShelter?270:165;if(q.x<-margin||q.x>W+margin||q.y<-margin||q.y>H+margin)continue;
+  ctx.save();ctx.translate(q.x,q.y);
+  if(localShelter){const color=localShelter.active?'#57e3a3':'#efc46c';ctx.beginPath();ctx.arc(0,0,250,0,Math.PI*2);ctx.fillStyle=localShelter.active?'rgba(66,217,157,.035)':'rgba(239,196,108,.025)';ctx.fill();ctx.strokeStyle=color;ctx.globalAlpha=.65;ctx.lineWidth=1.6;ctx.setLineDash([9,8]);ctx.stroke();ctx.setLineDash([]);ctx.globalAlpha=1;}
+  ctx.scale(scale,scale);const color=exit?'#6df3b4':portal.kind==='galaxy'?'#eac66d':'#5fd9ff';window.ggGraphics161.portal(ctx,color,t,portal.kind);ctx.restore();
+  ctx.save();ctx.font='bold 12px system-ui';ctx.fillStyle='#b7eaff';ctx.textAlign='center';ctx.shadowColor='#020610';ctx.shadowBlur=5;const labelY=q.y+Math.round(66*scale);
+  ctx.fillText(exit?'SALIDA · '+Math.max(0,Math.ceil((gateState.localUntil-performance.now())/1000))+' s':(portal.kind==='galaxy'?'GG ':'PORTAL ')+portal.to,q.x,labelY);
+  if(near?.id===portal.id)ctx.fillText('[J] SALTAR',q.x,labelY+16);
+  if(localShelter){ctx.fillStyle=localShelter.active?'#69f0b1':'#f5d18a';ctx.fillText(localShelter.active?'ZONA DE NO ATAQUE':'PROTECCIÓN EN '+localShelter.remaining+' s',q.x,labelY+34);}
+  ctx.restore();
  }
 }
 let mineEffects=[];
