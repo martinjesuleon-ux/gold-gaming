@@ -6,13 +6,48 @@
  const note=t=>{$('status').textContent=t;};
  const btn=(label,fn,cls='item')=>{const b=document.createElement('button');b.textContent=label;b.className=cls;b.onclick=fn;return b;};
  const assets=()=>new Map([...(pack?.assets||[]).map(e=>[e.key,e]),...edits]);
- const missing=()=>{const set=assets();return catalog.filter(e=>!set.has(e.key));};
+ const missing=()=>{const set=assets();return catalog.filter(e=>!set.has(e.key)&&!set.has(sharedKey(e.key)));};
+
+ const classicIds={streuner:84,lordakia:71,saimon:75,mordon:73,devolarium:72,sibelon:74,sibelonit:76,lordakium:77,kristallin:78,kristallon:79,cubikon:80};
+ const sharedKey=key=>{const m=/^npc:(?:boss|uber)-(.+)$/.exec(key);return m&&Object.hasOwn(classicIds,m[1])&&m[1]!=='cubikon'?'npc:'+m[1]:null;};
+ function knownRows(e){const base=sharedKey(e.key)||e.key;const n=base.startsWith('npc:')?classicIds[base.slice(4)]:base==='sprite:classic-ship-goliath'?10:null;return n?rows.filter(r=>A.numberedShip(r.path)===String(n)&&r.path.startsWith('DarkOrbit-master/')):[];}
+ $('recover').onclick=async()=>{
+  if(!pack||!rows.length){note('Lee el MOD y carga los dos ZIP primero.');return;}
+  const token=archiveToken,oldPack=pack;const pending=new Map(edits),log=[];$('recover').disabled=true;
+  const targets=catalog.filter(e=>['npc:saimon','npc:sibelonit','sprite:classic-ship-goliath'].includes(e.key)&&!assets().has(e.key));
+  try{
+   for(const e of targets){
+    if(token!==archiveToken||pack!==oldPack)return;
+    const r=knownRows(e)[0];if(!r){log.push(e.name+': falta SWF de origen');continue;}
+    note('Recuperando '+e.name+' desde '+r.path+'…');
+    try{
+     const tags=await A.swf(await A.extract(r));if(tags.length>160)throw Error('demasiados bitmaps; revisión manual');
+     const groups=new Map();
+     for(const t of tags){try{const c=await A.bitmap(t);if(c.width<16||c.height<16||c.width>512||c.height>512)continue;const k=c.width+'x'+c.height;if(!groups.has(k))groups.set(k,[]);groups.get(k).push({c,id:t.id});}catch{}}
+     const candidates=[...groups.values()].filter(g=>g.length===32);if(candidates.length!==1)throw Error('secuencia de 32 poses no inequívoca; abrir SWF para revisar');
+     const group=candidates[0].sort((a,b)=>a.id-b.id),w=group[0].c.width,h=group[0].c.height;
+     const sheet=document.createElement('canvas');sheet.width=w*8;sheet.height=h*4;
+     if(sheet.width*sheet.height>16000000)throw Error('atlas demasiado grande');
+     const ctx=sheet.getContext('2d');group.forEach((x,i)=>ctx.drawImage(x.c,(i%8)*w,Math.floor(i/8)*h));
+     const data=sheet.toDataURL('image/png');if(data.length>12*1024*1024)throw Error('atlas supera 12 MB');
+     const scale=Math.min(e.kind==='ship'?100:110,Math.max(w,h)/1.04)/Math.max(w,h);
+     const asset={key:e.key,data,source:r.path+' · 32 bitmaps por ID ascendente (orientación pendiente de prueba)',frames:32,columns:8,mode:'directional',heading:0,width:w*scale,height:h*scale,fps:12};
+     const next=new Map(pending);next.set(e.key,asset);A.mergePack(oldPack,[...next.values()]);pending.set(e.key,asset);
+     log.push(e.name+': atlas preparado; verificar giro y tamaño');
+    }catch(err){log.push(e.name+': '+err.message);}
+   }
+   if(token!==archiveToken||pack!==oldPack)return;
+   for(const [key,e] of pending)if(!edits.has(key))edits.set(key,e);
+   renderCatalog();$('recovery-result').textContent=log.join('\n')||'No hay nuevas texturas de este lote; las existentes se conservan.';
+   note('Recuperación preparada. Revisa el resultado y exporta el MOD si hay cambios.');
+  }finally{$('recover').disabled=false;}
+ };
  function renderCatalog(){
   const set=assets(),q=$('filter').value.toLowerCase(),only=$('missing').checked&&!!pack;
   $('catalog').replaceChildren();
-  for(const e of catalog){const has=set.has(e.key);if(only&&has||q&&!e.name.toLowerCase().includes(q))continue;
-   $('catalog').append(btn(e.name+' · '+(has?'incluida':pack?'faltante':'sin comprobar'),()=>{selected=e;$('target').textContent=e.name+' · '+e.key;$('query').value=e.name;search();renderCatalog();},'item '+(has?'present':'missing')+(selected===e?' chosen':'')));}
-  $('summary').textContent=(pack?catalog.length-missing().length+' de '+catalog.length+' nombres cubiertos por el MOD · '+missing().length+' sin clave exacta':'MOD no leído')+' · '+rows.length+' recursos de archivos';
+  for(const e of catalog){const has=set.has(e.key),shared=!has&&set.has(sharedKey(e.key));if(only&&(has||shared)||q&&!e.name.toLowerCase().includes(q))continue;
+   $('catalog').append(btn(e.name+' · '+(has?'incluida':shared?'recurso de familia compartido':pack?'faltante':'sin comprobar'),()=>{selected=e;$('target').textContent=e.name+' · '+e.key;$('query').value=e.name;search();const known=knownRows(e);if(known.length){matched=known;page=0;renderMatches();}renderCatalog();},'item '+(has||shared?'present':'missing')+(selected===e?' chosen':'')));}
+  $('summary').textContent=(pack?catalog.length-missing().length+' de '+catalog.length+' nombres cubiertos por el MOD · '+missing().length+' sin recurso conocido':'MOD no leído')+' · '+rows.length+' recursos de archivos';
   $('pending').textContent=edits.size+' cambios preparados.';$('export').disabled=!pack||!edits.size;
  }
  function readStore(){
@@ -75,9 +110,9 @@
   }catch(e){note(e.message);}
  };
  function download(data,name,type){const url=URL.createObjectURL(new Blob([data],{type})),a=document.createElement('a');a.href=url;a.download=name;a.click();setTimeout(()=>URL.revokeObjectURL(url),10000);}
- $('export').onclick=()=>{try{download(JSON.stringify(A.mergePack(pack,[...edits.values()])),'GOLD_GAMING_Clasico_RC128.ggmod','application/json');note('MOD exportado. Impórtalo desde el juego. Tu archivo anterior no se ha modificado.');}catch(e){note(e.message);}};
+ $('export').onclick=()=>{try{download(JSON.stringify(A.mergePack(pack,[...edits.values()])),'GOLD_GAMING_Clasico_RC129.ggmod','application/json');note('MOD exportado. Impórtalo desde el juego. Tu archivo anterior no se ha modificado.');}catch(e){note(e.message);}};
  $('undo').onclick=()=>{edits.clear();renderCatalog();note('Cambios preparados descartados.');};
- $('report').onclick=()=>{const set=assets();download(JSON.stringify({metadata,packSources:pack?.assets.map(({key,source,frames,columns,mode,heading,width,height})=>({key,source,frames,columns,mode,heading,width,height})),catalog:catalog.map(e=>({...e,present:pack?set.has(e.key):null,candidates:rows.map(r=>({archive:r.file.name,path:r.path,score:A.score(r.path,e.name)})).filter(r=>r.score>0).sort((a,b)=>b.score-a.score).slice(0,30)})),files:rows.map(r=>({archive:r.file.name,path:r.path,size:r.size}))},null,2),'GOLD_GAMING_Informe_Texturas.json','application/json');};
+ $('report').onclick=()=>{const set=assets();download(JSON.stringify({metadata,packSources:pack?.assets.map(({key,source,frames,columns,mode,heading,width,height})=>({key,source,frames,columns,mode,heading,width,height})),catalog:catalog.map(e=>({...e,present:pack?set.has(e.key):null,shared:pack&&!set.has(e.key)&&set.has(sharedKey(e.key))?sharedKey(e.key):null,knownPaths:knownRows(e).map(r=>r.path),candidates:rows.map(r=>({archive:r.file.name,path:r.path,score:A.score(r.path,e.name)})).filter(r=>r.score>0).sort((a,b)=>b.score-a.score).slice(0,30)})),files:rows.map(r=>({archive:r.file.name,path:r.path,size:r.size}))},null,2),'GOLD_GAMING_Informe_Texturas.json','application/json');};
 
  $('scan').onclick=async()=>{if(!archiveRows.length){note('Selecciona los ZIP originales primero.');return;}const token=archiveToken;$('scan').disabled=true;try{const result=await A.scanMetadata(archiveRows,catalog,(i,total,path)=>{if(token===archiveToken)note('Buscando referencias '+i+'/'+total+' · '+path);});if(token!==archiveToken)return;metadata=result;note('Referencias: '+result.results.length+' coincidencias en '+result.scanned+' archivos. Descarga el informe ampliado.');}catch(e){note(e.message);}finally{$('scan').disabled=false;}};
  $('gallery').onclick=async()=>{const token=++resourceToken;$('settings').hidden=true;chosen=null;$('previews').replaceChildren();const unique=new Map();for(const r of rows){const id=A.numberedShip(r.path);if(id&&!unique.has(id))unique.set(id,r);}const ordered=[...unique.entries()].sort((a,b)=>Number(a[0])-Number(b[0]));$('resource').textContent='Galería numerada · '+ordered.length+' archivos (primer bitmap compatible de mayor área por SWF; identidad pendiente de confirmar).';
