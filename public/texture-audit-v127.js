@@ -97,6 +97,38 @@
   if(next.assets.length>500||new Blob([JSON.stringify(next)]).size>64*1024*1024)throw Error('El MOD supera el límite actual de 64 MB. Reduce o divide las texturas.');
   return next;
  }
- const api={media,ext,unzip,extract,swf,swfTags,decode,bitmap,score,mergePack};
+
+ function metadataFile(e){
+  const p=e.path.toLowerCase();
+  return e.size>0&&e.size<=8000000&&/\.(xml|json|sql|as|cs|php|ini|txt|csv|js)$/.test(p)&&
+   !/(node_modules|vendor|jquery|bootstrap|\/lang\/|\/locale\/|\/logs?\/)/.test(p)&&
+   /npc|alien|ship|asset|resource|catalog|config|database|dump|\.sql$|\/xml\/|translation/.test(p);
+ }
+ function numberedShip(path){return /\/graphics\/ships\/ship(\d+)\.swf$/i.exec(path)?.[1]||null;}
+ function clues(text,entries){
+  const out=[],lines=String(text).split(/\r?\n/);
+  const names=entries.map(e=>({key:e.key,name:e.name,regex:new RegExp('(?:^|[^a-z0-9])'+e.name.replace(/[.*+?^$\u007b\u007d()|[\]\\]/g,'\\ const api={media,ext,unzip,extract,swf,swfTags,decode,bitmap,score,mergePack};').replace(/[- ]/g,'[- _]')+'(?:$|[^a-z0-9])','i')}));
+  for(let i=0;i<lines.length&&out.length<250;i++){
+   const line=lines[i];if(!line||line.length>250000)continue;
+   for(const e of names){const m=e.regex.exec(line);if(!m)continue;
+    const start=Math.max(0,m.index-250),end=Math.min(line.length,m.index+m[0].length+300);
+    const excerpt=(line.length<600?lines.slice(Math.max(0,i-1),i+2).join('\n'):line.slice(start,end)).slice(0,1000);
+    const numbers=[...excerpt.matchAll(/(?:ship(\d+)\.swf|(?:gfx|graphic(?:Id)?|asset(?:Id)?|ship(?:Id|Type)|sprite(?:Id)?|resource(?:Id)?)["']?\s*[:=]\s*["']?(\d+))/gi)].map(v=>v[1]||v[2]);
+    out.push({key:e.key,name:e.name,line:i+1,excerpt,shipNumbers:[...new Set(numbers)]});if(out.length>=250)break;
+   }
+  }return out;
+ }
+ async function scanMetadata(rows,entries,progress=()=>{}){
+  const todo=rows.filter(metadataFile).sort((a,b)=>Number(!/\.sql$|npc|alien|ship|resource|asset/.test(a.path.toLowerCase()))-Number(!/\.sql$|npc|alien|ship|resource|asset/.test(b.path.toLowerCase()))||a.size-b.size);
+  const results=[],errors=[];let total=0,scanned=0;
+  for(const e of todo.slice(0,700)){
+   if(total+e.size>80000000)continue;total+=e.size;progress(scanned+1,todo.length,e.path);
+   try{const data=e.loose?new Uint8Array(await e.file.arrayBuffer()):await extract(e);
+    for(const m of clues(new TextDecoder().decode(data),entries))if(results.length<5000)results.push({...m,archive:e.file.name,path:e.path});
+   }catch(err){if(errors.length<30)errors.push({path:e.path,error:err.message});}
+   scanned++;
+  }return {scanned,eligible:todo.length,totalBytes:total,results,errors};
+ }
+ const api={media,ext,unzip,extract,swf,swfTags,decode,bitmap,score,mergePack,metadataFile,numberedShip,clues,scanMetadata};
  if(typeof module!=='undefined'&&module.exports)module.exports=api;else root.GGTextureAudit=api;
 })(typeof globalThis!=='undefined'?globalThis:this);
