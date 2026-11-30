@@ -155,7 +155,7 @@ function createGame({password=process.env.ADMIN_PASSWORD||'',npcCount=42,boxCoun
   for(const m of mines.values()){
    const owner=m.owner?players.get(m.owner):null;
    if(now>=m.expires||(m.owner&&(!owner||owner.zone!==m.zone))){mines.delete(m.id);continue;}
-   if(now<m.armedAt)continue;
+   if(now<m.armedAt||(owner&&portalProtected(owner)))continue;
    const candidates=(pilotsByZone.get(m.zone)||[]).filter(v=>v.zone===m.zone&&!v.deadUntil&&!v.gatePending&&v.hp>0&&!safeZone(v)&&!(v.protectedUntil>now)&&(!owner||v!==owner&&(canPvp(owner,v)||(m.code==='EMPM-01'&&v.cloaked&&eligible(owner,{...v,safe:safeZone(v)})&&!safeZone(owner)&&!abilityActive(v,'ultimate-cloak',now)))));
    if(owner){npcsByZone??=groupByZone(npcs.values(),n=>n.zone);for(const n of npcsByZone.get(m.zone)||[])if(npcs.get(n.id)===n&&n.zone===m.zone&&!n.gateShielded&&n.hp>0)candidates.push(n);}
    if(!candidates.some(v=>distance(m,v)<=MR.triggerRadius))continue;
@@ -675,7 +675,7 @@ function createGame({password=process.env.ADMIN_PASSWORD||'',npcCount=42,boxCoun
   const requestId=crypto.randomUUID();
   p.lastShot=now;p.shotPending=true;p.cbsBusy=true;p.attack=false;p.target=null;p.protectedUntil=0;breakCloak(p);
   const job=p.writes.catch(()=>{}).then(()=>{
-   if(players.get(p.id)!==p||p.deadUntil||p.zone!==a.map||distance(p,a)>600)throw Object.assign(Error('Fuera de alcance'),{status:400});
+   if(players.get(p.id)!==p||p.deadUntil||portalProtected(p)||p.zone!==a.map||distance(p,a)>600)throw Object.assign(Error('Fuera de alcance'),{status:400});
    return accounts.stationHit(p.accountId,{asteroidId,slot,damage,requestId},{x:p.x,y:p.y,zone:p.zone},{code,count});
   });p.writes=job;pending.add(job);
   job.then(r=>{io.to(p.id).emit('v13:ammoStock',{code,quantity:r.stock});if(players.get(p.id)===p){p.angle=Math.atan2(a.y-p.y,a.x-p.x);laser(p,a);}ack({ok:true,...r});}).catch(e=>ack({ok:false,error:e.status?e.message:'No se pudo guardar el disparo'})).finally(()=>{p.shotPending=false;p.cbsBusy=false;pending.delete(job);});
