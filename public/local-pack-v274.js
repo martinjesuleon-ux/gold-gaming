@@ -42,6 +42,14 @@
  function shipHeading(key){return shipOffsets.get(shipId(key))||0;}
  function setShipHeading(id,degrees){if(typeof id!=='string'||!shipIds.includes(id)||![0,90,180,270].includes(degrees))throw Error('Orientación inválida.');shipOffsets.set(id,degrees);changed();}
  const shipIds=['phoenix','yamato','defcom','liberator','piranha','nostromo','bigboy','leonov','vengeance','goliath','spearhead','aegis','citadel'];
+ const calibrationKey='gg.rc131.goliath.calibration';
+ let calibration={angle:0,reverse:false};try{const x=JSON.parse(root.localStorage?.getItem(calibrationKey)||'null');if(x&&Number.isFinite(x.angle)&&Math.abs(x.angle)<=360)calibration={angle:x.angle,reverse:x.reverse===true};}catch{}
+ function setGoliathCalibration(angle,reverse){if(!Number.isFinite(angle)||Math.abs(angle)>360)throw Error('Ángulo inválido');calibration={angle,reverse:!!reverse};try{root.localStorage?.setItem(calibrationKey,JSON.stringify(calibration));}catch{}changed();}
+ function frameIndex(e,key,a,t){
+  const wrap=n=>((n%e.frames)+e.frames)%e.frames;
+  const g=key==='sprite:classic-ship-goliath',off=(e.heading+shipHeading(key)+(g?calibration.angle:0))*Math.PI/180;
+  return e.mode==='directional'?wrap(Math.round(((g&&calibration.reverse?-a:a)+off)*e.frames/(2*Math.PI))):e.mode==='animated'?wrap(Math.floor(t*e.fps/1000)):0;
+ }
  function headingControls(doc){
   const row=doc.createElement('div'),label=doc.createElement('small'),pick=doc.createElement('select'),angle=doc.createElement('select');
   label.textContent='Orientación visual del MOD (ajuste por sesión)';
@@ -49,7 +57,14 @@
   for(const n of [0,90,180,270]){const option=doc.createElement('option');option.value=String(n);option.textContent=n+'°';angle.append(option);}
   pick.setAttribute('aria-label','Nave para corregir');angle.setAttribute('aria-label','Corrección de orientación');
   const sync=()=>{angle.value=String(shipOffsets.get(pick.value)||0);};
-  pick.onchange=sync;angle.onchange=()=>setShipHeading(pick.value,Number(angle.value));pick.value='nostromo';sync();row.append(label,pick,angle);return row;
+  pick.onchange=sync;angle.onchange=()=>setShipHeading(pick.value,Number(angle.value));pick.value='nostromo';sync();row.append(label,pick,angle);
+  const detail=doc.createElement('details'),title=doc.createElement('summary'),info=doc.createElement('p'),preview=doc.createElement('canvas'),offset=doc.createElement('input'),reverse=doc.createElement('input'),revLabel=doc.createElement('label'),reset=doc.createElement('button'),direction=doc.createElement('select');
+  title.textContent='Calibrar Goliath clásica (solo nave base)';info.textContent='La punta debe coincidir con la flecha. Ajusta el ángulo y, si gira al revés, invierte los fotogramas. Se guarda en este navegador.';preview.width=240;preview.height=180;
+  offset.type='range';offset.min=-180;offset.max=180;offset.step=11.25;offset.value=String(calibration.angle);offset.setAttribute('aria-label','Desfase Goliath');
+  const value=doc.createElement('span');reverse.type='checkbox';reverse.checked=calibration.reverse;revLabel.append(reverse,doc.createTextNode(' Invertir sentido de giro'));
+  for(const n of [0,45,90,135,180,225,270,315]){const o=doc.createElement('option');o.value=String(n);o.textContent='Dirección '+n+'°';direction.append(o);}
+  function paint(){const ctx=preview.getContext('2d'),a=Number(direction.value)*Math.PI/180;ctx.clearRect(0,0,240,180);ctx.save();ctx.translate(120,90);ctx.rotate(a);ctx.strokeStyle='#e8c578';ctx.lineWidth=2;ctx.beginPath();ctx.moveTo(0,0);ctx.lineTo(90,0);ctx.lineTo(80,-6);ctx.moveTo(90,0);ctx.lineTo(80,6);ctx.stroke();draw(ctx,'sprite:classic-ship-goliath',{angle:a,rotated:true,callback:paint});ctx.restore();value.textContent=calibration.angle+'°';}
+  offset.oninput=()=>{setGoliathCalibration(Number(offset.value),reverse.checked);paint();};reverse.onchange=()=>{setGoliathCalibration(Number(offset.value),reverse.checked);paint();};direction.onchange=paint;reset.textContent='Restaurar ajuste Goliath';reset.onclick=()=>{setGoliathCalibration(0,false);offset.value='0';reverse.checked=false;paint();};detail.ontoggle=()=>{if(detail.open)paint();};detail.append(title,info,preview,direction,offset,value,revLabel,reset);row.append(detail);return row;
  }
  function validate(data){
   if(!data||data.version!==1||!Array.isArray(data.assets)||!data.assets.length||data.assets.length>500)throw Error('MOD inválido.');
@@ -86,7 +101,7 @@
    const img=new root.Image();i={img,state:'loading',callbacks:[]};images.set(key,i);const rows=Math.ceil(e.frames/e.columns);img.onload=()=>{i.state=img.naturalWidth<=8192&&img.naturalHeight<=8192&&img.naturalWidth*img.naturalHeight<=16000000&&img.naturalWidth%e.columns===0&&img.naturalHeight%rows===0?'ready':'failed';if(i.state==='ready'){try{i.drawable=warmLootImage(img,key);}catch{ i.state='failed'; }}for(const cb of i.callbacks.splice(0))if(i.state==='ready')cb();};img.onerror=()=>{i.state='failed';i.callbacks.length=0;};img.src=e.data;}
   if(i.state==='loading'&&callback&&i.callbacks.length<64)i.callbacks.push(callback);return i.state==='ready'?{e,img:i.img,drawable:i.drawable||i.img}:null;
  }
- function draw(c,key,o={}){const item=get(key,o.callback);if(!item)return false;const {e,img,drawable}=item,a=Number.isFinite(o.angle)?o.angle:0,t=Number.isFinite(o.time)?o.time:0,wrap=n=>((n%e.frames)+e.frames)%e.frames,frame=e.mode==='directional'?wrap(Math.round((a+(e.heading+shipHeading(key))*Math.PI/180)*e.frames/(2*Math.PI))):e.mode==='animated'?wrap(Math.floor(t*e.fps/1000)):0,sw=img.naturalWidth/e.columns,sh=img.naturalHeight/Math.ceil(e.frames/e.columns),w=o.width??e.width,h=o.height??e.height;c.save();if(o.rotated&&e.mode==='directional')c.rotate(-a);else if(o.rotated&&shipHeading(key))c.rotate(shipHeading(key)*Math.PI/180);c.drawImage(drawable,frame%e.columns*sw,Math.floor(frame/e.columns)*sh,sw,sh,-w/2,-h/2,w,h);c.restore();return true;}
+ function draw(c,key,o={}){const item=get(key,o.callback);if(!item)return false;const {e,img,drawable}=item,a=Number.isFinite(o.angle)?o.angle:0,t=Number.isFinite(o.time)?o.time:0,frame=frameIndex(e,key,a,t),sw=img.naturalWidth/e.columns,sh=img.naturalHeight/Math.ceil(e.frames/e.columns),w=o.width??e.width,h=o.height??e.height;c.save();if(o.rotated&&e.mode==='directional')c.rotate(-a);else if(o.rotated&&(shipHeading(key)||(key==='sprite:classic-ship-goliath'&&calibration.angle)))c.rotate((shipHeading(key)+(key==='sprite:classic-ship-goliath'?calibration.angle:0))*Math.PI/180);c.drawImage(drawable,frame%e.columns*sw,Math.floor(frame/e.columns)*sh,sw,sh,-w/2,-h/2,w,h);c.restore();return true;}
  // RC129: known classic families share the original ship resource in do_es.sql.
  const sharedFamilies=new Set(['streuner','lordakia','saimon','mordon','devolarium','sibelon','sibelonit','lordakium','kristallin','kristallon']);
  function sharedNpcKey(key){const m=/^npc:(?:boss|uber)-(.+)$/.exec(key);return m&&sharedFamilies.has(m[1])?'npc:'+m[1]:null;}
