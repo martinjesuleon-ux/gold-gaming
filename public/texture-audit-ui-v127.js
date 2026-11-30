@@ -60,8 +60,57 @@
    note(edits.size?'Recuperación preparada. Exporta el MOD si hay cambios.':'Sin cambios nuevos. Revisa las miniaturas de recuperación.');
   }finally{$('recover').disabled=false;}
  };
+
+ const championPrefix='sprite:classic-ship-goliath:';
+ const championKey=k=>/^sprite:classic-ship-goliath:Champion(?:-[a-z-]+)?$/.test(k);
+ const legendPath='darkorbit-cms-master/do_img/global/items/ship/g-champion/design/g-champion-legend_';
+ function championList(){
+  const select=$('champion-design'),previous=select.value;select.replaceChildren();
+  for(const e of (pack?.assets||[]).filter(x=>championKey(x.key))){
+   const id=e.key.slice(championPrefix.length),o=document.createElement('option');o.value=id;o.textContent=id;select.append(o);
+  }
+  if([...select.options].some(o=>o.value===previous))select.value=previous;
+  const id=select.value,found=rows.filter(r=>r.path.startsWith(legendPath));
+  $('champion-status').textContent=select.options.length+' diseños existentes · '+found.length+' archivos de Legend identificados (no se asignan a otro diseño).';
+  $('champion-target').disabled=!id;$('champion-shop').disabled=!id;
+ }
+ function chooseChampion(shop){
+  const id=$('champion-design').value;if(!id)return;
+  selected={name:id+(shop?' · tienda':' · vuelo'),kind:'ship',key:shop?'shop:designs:'+id:championPrefix+id};
+  $('target').textContent=selected.name+' · '+selected.key;
+  note('Destino preparado: '+selected.name+'. Selecciona el recurso correcto y confirma la asignación.');
+ }
+ $('champion-target').onclick=()=>chooseChampion(false);
+ $('champion-shop').onclick=()=>chooseChampion(true);
+ $('champion-legend').onclick=()=>{
+  matched=rows.filter(r=>r.path.startsWith(legendPath));page=0;renderMatches();selected=null;chosen=null;$('settings').hidden=true;$('target').textContent='Legend: solo inspección; diseño nuevo aún no creado.';
+  note(matched.length?'Selecciona las imágenes originales de Legend. No reemplazan las Champion nacionales.':'Carga el ZIP darkorbit-cms-master primero.');
+ };
+ $('champion-gallery').onclick=async()=>{
+  if(!rows.length){note('Carga los ZIP primero.');return;}
+  const token=++resourceToken,archive=archiveToken;chosen=null;$('settings').hidden=true;$('previews').replaceChildren();
+  const candidates=rows.filter(r=>A.numberedShip(r.path)&&/\/graphics\/ships\//i.test(r.path));
+  // Do not collapse equal numeric IDs from different archives: their images can differ.
+  const ordered=candidates.sort((a,b)=>Number(A.numberedShip(a.path))-Number(A.numberedShip(b.path))||a.path.localeCompare(b.path));
+  $('resource').textContent='Reconocimiento Champion · '+ordered.length+' SWF de ambas bibliotecas. Una miniatura no confirma identidad. Selecciona el archivo si reconoces el diseño.';
+  $('champion-gallery').disabled=true;
+  try{
+   for(const r of ordered){
+    if(token!==resourceToken||archive!==archiveToken)return;
+    const label='ship'+A.numberedShip(r.path)+' · '+r.file.name;
+    const button=btn(label,()=>{openResource(r);});$('previews').append(button);
+    try{
+     const tags=await A.swf(await A.extract(r));let best=null;
+     for(const t of tags.slice(0,16)){try{const c=await A.bitmap(t);if(c.width>=24&&c.height>=24&&(!best||c.width*c.height>best.width*best.height))best=c;}catch{}}
+     if(token!==resourceToken||archive!==archiveToken)return;
+     if(best){const thumb=document.createElement('canvas');thumb.width=140;thumb.height=100;const k=Math.min(136/best.width,96/best.height);thumb.getContext('2d').drawImage(best,(140-best.width*k)/2,(100-best.height*k)/2,best.width*k,best.height*k);button.prepend(thumb);}else button.append(document.createTextNode(' · sin imagen compatible'));
+    }catch{button.append(document.createTextNode(' · no compatible'));}
+   }
+   note('Galería lista. Reconoce los diseños por su bandera y selecciona destino de vuelo o tienda. Si no aparece, falta el archivo original.');
+  }finally{$('champion-gallery').disabled=false;}
+ };
  function renderCatalog(){
-  const set=assets(),q=$('filter').value.toLowerCase(),only=$('missing').checked&&!!pack;
+  championList();const set=assets(),q=$('filter').value.toLowerCase(),only=$('missing').checked&&!!pack;
   $('catalog').replaceChildren();
   for(const e of catalog){const has=set.has(e.key),shared=!has&&set.has(sharedKey(e.key));if(only&&(has||shared)||q&&!e.name.toLowerCase().includes(q))continue;
    $('catalog').append(btn(e.name+' · '+(has?'incluida':shared?'recurso de familia compartido':pack?'faltante':'sin comprobar'),()=>{selected=e;$('target').textContent=e.name+' · '+e.key;$('query').value=e.name;search();const known=knownRows(e);if(known.length){matched=known;page=0;renderMatches();}renderCatalog();},'item '+(has||shared?'present':'missing')+(selected===e?' chosen':'')));}
@@ -128,7 +177,7 @@
   }catch(e){note(e.message);}
  };
  function download(data,name,type){const url=URL.createObjectURL(new Blob([data],{type})),a=document.createElement('a');a.href=url;a.download=name;a.click();setTimeout(()=>URL.revokeObjectURL(url),10000);}
- $('export').onclick=()=>{try{download(JSON.stringify(A.mergePack(pack,[...edits.values()])),'GOLD_GAMING_Clasico_RC131.ggmod','application/json');note('MOD exportado. Impórtalo desde el juego. Tu archivo anterior no se ha modificado.');}catch(e){note(e.message);}};
+ $('export').onclick=()=>{try{download(JSON.stringify(A.mergePack(pack,[...edits.values()])),'GOLD_GAMING_Clasico_RC132.ggmod','application/json');note('MOD exportado. Impórtalo desde el juego. Tu archivo anterior no se ha modificado.');}catch(e){note(e.message);}};
  $('undo').onclick=()=>{edits.clear();renderCatalog();note('Cambios preparados descartados.');};
  $('report').onclick=()=>{const set=assets();download(JSON.stringify({metadata,recoveryDetails,packSources:pack?.assets.map(({key,source,frames,columns,mode,heading,width,height})=>({key,source,frames,columns,mode,heading,width,height})),catalog:catalog.map(e=>({...e,present:pack?set.has(e.key):null,shared:pack&&!set.has(e.key)&&set.has(sharedKey(e.key))?sharedKey(e.key):null,knownPaths:knownRows(e).map(r=>r.path),candidates:rows.map(r=>({archive:r.file.name,path:r.path,score:A.score(r.path,e.name)})).filter(r=>r.score>0).sort((a,b)=>b.score-a.score).slice(0,30)})),files:rows.map(r=>({archive:r.file.name,path:r.path,size:r.size}))},null,2),'GOLD_GAMING_Informe_Texturas.json','application/json');};
 
