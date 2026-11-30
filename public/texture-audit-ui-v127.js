@@ -114,6 +114,27 @@
    setPack(next);note('Champion USA actualizada en vuelo y tienda. Respaldo de las dos texturas anteriores guardado. Vuelve al juego y pulsa Ctrl + F5. Las demás siguen intactas.');
   }catch(e){note(e.message);}finally{$('champion-usa').disabled=false;}
  };
+
+ $('bonus-compare').onclick=async()=>{
+  if(!rows.length){note('Carga ambos ZIP para comparar las cajas originales.');return;}
+  const token=++resourceToken,archive=archiveToken;chosen=null;$('settings').hidden=true;$('previews').replaceChildren();
+  const candidates=rows.filter(r=>/\/collectables\/(?:box[012]|bonus-box-sun|bonusBoxSun)\.swf$/i.test(r.path));
+  $('resource').textContent='Comparación de cajas originales · '+candidates.length+' archivos. Identifica la Bonus Box por su aspecto. No se cambia el MOD automáticamente.';
+  $('bonus-compare').disabled=true;
+  try{
+   for(const r of candidates){
+    if(token!==resourceToken||archive!==archiveToken)return;
+    const label=r.file.name+' / '+r.path.split('/').pop(),button=btn(label,()=>{selected={name:'Bonus Box · textura',kind:'loot',key:'loot:bonus'};$('target').textContent=selected.name;openResource(r);});$('previews').append(button);
+    try{
+     const tags=await A.swf(await A.extract(r));let best=null;
+     for(const t of tags.slice(0,32)){try{const c=await A.bitmap(t);if(c.width>=8&&c.height>=8&&(!best||c.width*c.height>best.width*best.height))best=c;}catch{}}
+     if(token!==resourceToken||archive!==archiveToken)return;
+     if(best){const thumb=document.createElement('canvas');thumb.width=140;thumb.height=100;const k=Math.min(120/best.width,80/best.height);thumb.getContext('2d').drawImage(best,(140-best.width*k)/2,(100-best.height*k)/2,best.width*k,best.height*k);button.prepend(thumb);}else button.append(document.createTextNode(' · sin bitmap compatible'));
+    }catch{button.append(document.createTextNode(' · no compatible'));}
+   }
+   note('Comparación lista. Envía una captura para confirmar la Bonus Box; el recurso actual no se ha modificado.');
+  }finally{$('bonus-compare').disabled=false;}
+ };
  function chooseChampion(shop){
   const id=$('champion-design').value;if(!id)return;
   selected={name:id+(shop?' · tienda':' · vuelo'),kind:'ship',key:shop?'shop:designs:'+id:championPrefix+id};
@@ -217,7 +238,7 @@
   }catch(e){note(e.message);}
  };
  function download(data,name,type){const url=URL.createObjectURL(new Blob([data],{type})),a=document.createElement('a');a.href=url;a.download=name;a.click();setTimeout(()=>URL.revokeObjectURL(url),10000);}
- $('export').onclick=()=>{try{download(JSON.stringify(A.mergePack(pack,[...edits.values()])),'GOLD_GAMING_Clasico_RC133.ggmod','application/json');note('MOD exportado. Impórtalo desde el juego. Tu archivo anterior no se ha modificado.');}catch(e){note(e.message);}};
+ $('export').onclick=()=>{try{download(JSON.stringify(A.mergePack(pack,[...edits.values()])),'GOLD_GAMING_Clasico_RC134.ggmod','application/json');note('MOD exportado. Impórtalo desde el juego. Tu archivo anterior no se ha modificado.');}catch(e){note(e.message);}};
  $('undo').onclick=()=>{edits.clear();renderCatalog();note('Cambios preparados descartados.');};
  $('report').onclick=()=>{const set=assets();download(JSON.stringify({metadata,recoveryDetails,packSources:pack?.assets.map(({key,source,frames,columns,mode,heading,width,height})=>({key,source,frames,columns,mode,heading,width,height})),catalog:catalog.map(e=>({...e,present:pack?set.has(e.key):null,shared:pack&&!set.has(e.key)&&set.has(sharedKey(e.key))?sharedKey(e.key):null,knownPaths:knownRows(e).map(r=>r.path),candidates:rows.map(r=>({archive:r.file.name,path:r.path,score:A.score(r.path,e.name)})).filter(r=>r.score>0).sort((a,b)=>b.score-a.score).slice(0,30)})),files:rows.map(r=>({archive:r.file.name,path:r.path,size:r.size}))},null,2),'GOLD_GAMING_Informe_Texturas.json','application/json');};
 
