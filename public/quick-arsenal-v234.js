@@ -93,6 +93,8 @@
   root.addEventListener('gg13:inventory',e=>{const id=e.detail?.accountId;if(id!==account){account=id||null;lastRocket.normal=lastRocket.launcher=null;slots=load(root.localStorage,account);chosen=null;end();}inventory=Object.fromEntries((e.detail?.ammo||[]).map(a=>[a.code,a.quantity]));refresh();});
   root.addEventListener('gg126:rocketFired',e=>{const {ammo,launcher}=e.detail||{};if(!items.has(ammo))return;lastRocket[launcher?'launcher':'normal']=ammo;refresh();});
   root.addEventListener('gg:visualTheme',refresh);root.addEventListener('gg:localPack',refresh);root.addEventListener('gg18:abilityState',refresh);
+  // Keep technology countdowns current even while the pilot is idle.
+  setInterval(()=>{if(d.hidden||!root.ggArsenalCanUse?.())return;for(let i=0;i<20;i++)if(items.get(slots[i])?.[2]==='technology')paint(buttons[i],slots[i]);if(open&&groups[group][0]==='tech')for(const [id,b] of trayButtons)if(items.get(id)?.[2]==='technology')paint(b,id);},500);
   refresh();root.ggArsenalKeys?.decorate();
  }
  if(d.readyState==='loading')d.addEventListener('DOMContentLoaded',init);else init();
