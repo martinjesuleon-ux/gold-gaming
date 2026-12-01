@@ -936,6 +936,33 @@ function shipLink171(c,a,b,t,code,level,alpha){
  for(let i=0;i<n;i++){const u=(t/1000+i/n)%1,p=point(u),q=point(Math.max(0,u-.065)),f=Math.sin(Math.PI*u);c.beginPath();c.moveTo(q.x,q.y);c.lineTo(p.x,p.y);c.globalAlpha=alpha*f*.60;c.lineWidth=4;c.stroke();c.beginPath();c.arc(p.x,p.y,1.5+f*1.8,0,Math.PI*2);c.globalAlpha=alpha*f*.9;c.fillStyle='#f4fff5';c.fill();}
  }finally{c.restore();}
 }
+function offense172(c,R,t,code,level,alpha,phase){
+ const tau=Math.PI*2,n=level===2?18:level===1?10:5,[base,bright]=shipFx168[code];
+ const cycle=phase===null?(t/1100)%1:Math.max(0,Math.min(1,phase));
+ c.save();try{
+ function stroke(color,w,f){c.globalAlpha=Math.max(0,Math.min(1,alpha*f));c.strokeStyle=color;c.lineWidth=w;c.stroke();}
+ function point(x,y,r,f){c.globalAlpha=alpha*f;c.fillStyle=bright;c.beginPath();c.arc(x,y,r,0,tau);c.fill();}
+ function path(points,width,f){c.beginPath();points.forEach((p,i)=>i?c.lineTo(p.x,p.y):c.moveTo(p.x,p.y));if(level)stroke(base,width*4,.14*f);stroke(bright,width,.85*f);}
+ if(code==='singularity'){
+  const arms=level===2?5:3;
+  for(let i=0;i<arms;i++){const a=i*tau/arms-t*.0018,pts=[];for(let j=0;j<=24;j++){const u=j/24,rr=R*(.32+u*1.15),q=a+u*2.8;pts.push({x:Math.cos(q)*rr,y:Math.sin(q)*rr*.88});}path(pts,2.4,.8);for(let j=0;j<4;j++){const u=(t/900+j/4+i*.16)%1,k=Math.floor((1-u)*24),p=pts[k];point(p.x,p.y,1.5+u*2,Math.sin(Math.PI*u));}}
+  const pulse=Math.pow(1-cycle,3);c.beginPath();c.arc(0,0,R*(.48+cycle*.65),0,tau);stroke(base,8,pulse*.25);stroke('#f3baff',1.8,pulse*.85);
+ }else if(code==='weaken'){
+  for(let i=0;i<8;i++){const a=i*tau/8+t*.00025,u=(t/1300+i*.14)%1,rr=R*(.8+.4*u),x=Math.cos(a)*rr,y=Math.sin(a)*rr;
+   c.save();c.translate(x,y);c.rotate(a+Math.PI/2);path([{x:-9,y:3},{x:-3,y:-6},{x:3,y:5},{x:10,y:-3}],2.6,.8*(1-u));c.restore();
+   const p={x:Math.cos(a)*rr*1.3,y:Math.sin(a)*rr*1.3};path([{x,y},p],1.7,(1-u)*.75);point(p.x,p.y,2,(1-u)*.8);}
+ }else if(code==='jam'){
+  for(let i=0;i<3;i++){const u=(cycle+i/3)%1,rr=R*(.55+u*1.4);c.beginPath();for(let j=0;j<=32;j++){const a=j*tau/32,r=rr+Math.sin(j*8.3+Math.floor(t/65))*3;j?c.lineTo(Math.cos(a)*r,Math.sin(a)*r):c.moveTo(Math.cos(a)*r,Math.sin(a)*r);}if(level)stroke(base,8,(1-u)*.22);stroke(bright,2,(1-u)*.78);}
+  for(let i=0;i<n;i++){const a=i*tau/n,u=(t/1050+i/n)%1,rr=R*(.65+u),x=Math.cos(a)*rr,y=Math.sin(a)*rr;path([{x:x*.65,y:y*.65},{x:x*.8-Math.sin(a)*7,y:y*.8+Math.cos(a)*7},{x,y}],1.8,(1-u)*.7);point(x,y,2,1-u);}
+ }else if(code==='mark'||code==='recon'||code==='draw-fire'){
+  const scan=code==='recon',taunt=code==='draw-fire',a=t*(scan?.0012:.0003);
+  if(scan){const g=c.createConicGradient?.(a,0,0);if(g){g.addColorStop(0,bright+'00');g.addColorStop(.82,bright+'00');g.addColorStop(1,bright+'55');c.globalAlpha=alpha*.65;c.fillStyle=g;c.beginPath();c.arc(0,0,R*1.45,0,tau);c.fill();}path([{x:0,y:0},{x:Math.cos(a)*R*1.45,y:Math.sin(a)*R*1.45}],2,.85);}
+  for(let i=0;i<(taunt?8:4);i++){const u=i*tau/(taunt?8:4)+(taunt?0:a),rr=R*(taunt?1.15:1);c.save();c.rotate(u);if(taunt){const x=rr*(.9+cycle*.3);path([{x:x+13,y:-7},{x,y:0},{x:x+13,y:7}],2.3,(1-cycle)*.85);}else{path([{x:rr-9,y:-11},{x:rr+6,y:-11},{x:rr+6,y:11},{x:rr-9,y:11}],2.1,.8);}c.restore();}
+  c.beginPath();c.arc(0,0,R*(.8+cycle*.65),0,tau);stroke(base,5,(1-cycle)*.18);stroke(bright,1.4,(1-cycle)*.7);
+ }
+ }finally{c.restore();}
+}
+const offensiveCodes172=new Set(['singularity','weaken','jam','mark','recon','draw-fire']);
 function shipFxDraw168(c,p,r,t,code,level,alpha=1,heading=0,phase=null){
  const d=shipFx168[code];if(!d||![p.x,p.y,r,t,alpha].every(Number.isFinite)||r<=0||alpha<=0)return;
  const [base,bright,kind]=d,R=Math.max(20,r),tau=Math.PI*2,n=level===2?18:level===1?10:4;
@@ -943,7 +970,8 @@ function shipFxDraw168(c,p,r,t,code,level,alpha=1,heading=0,phase=null){
  function stroke(color,w,f){c.globalAlpha=Math.min(1,alpha*f);c.strokeStyle=color;c.lineWidth=w;c.stroke();}
  function dot(x,y,rr,f){c.globalAlpha=Math.min(1,alpha*f);c.fillStyle=bright;c.beginPath();c.arc(x,y,rr,0,tau);c.fill();}
  function arc(rr,a,b,w,f){c.beginPath();c.arc(0,0,rr,a,b);if(level)stroke(base,w*3,f*.16);stroke(bright,w,f);}
- if(kind==='heal'||kind==='pod'){
+ if(offensiveCodes172.has(code)){offense172(c,R,t,code,level,alpha,phase);
+ }else if(kind==='heal'||kind==='pod'){
   for(let i=0;i<n;i++){const u=phase===null?(t/1400+i/n)%1:phase,a=i*2.39996+t*.0007,q=orbit163(a,R*(.65+.35*u),.58,.4),y=q.y-u*R*.7,fade=Math.sin(Math.PI*u),r=3+q.depth*2;
    c.beginPath();c.moveTo(q.x-r,y);c.lineTo(q.x+r,y);c.moveTo(q.x,y-r);c.lineTo(q.x,y+r);if(level)stroke(base,7,fade*.22);stroke(bright,2.1,fade*.88);dot(q.x,y+9,1.3,fade*.65);}
   if(kind==='pod'){c.beginPath();c.ellipse(0,0,R,R*.58,.15,0,tau);stroke(base,8,.12);stroke(bright,1.5,.7);arc(R*.35,0,tau,2,.72);}
@@ -974,15 +1002,16 @@ function drawShipAbilities168(t){
   const active=Object.entries(o.abilities||{}).filter(([code,a])=>shipFx168[code]&&a.until>now).slice(0,4);
   for(const [code,a] of active){const kind=shipFx168[code][2],alpha=Math.min(1,Math.max(0,(a.until-now)/450))*.78/Math.sqrt(active.length);
    let q=p;if(code==='repair-pod')continue;else if(code==='singularity'||code==='weaken'||code==='mark'){const target=entities.get('n'+a.target)||entities.get('p'+a.target);if(target&&(target.data?.ship?visibleShip168(target.data,target.data.id===meId,now):!target.data?.deadUntil))q=screen(target.x,target.y);else continue;}
+   if(code==='singularity'&&segmentIntersectsViewport(p,q,W,H,60))shipLink171(ctx,p,q,t,code,level,alpha*.52);
    const ids=shipGroupMembers171(groupState,o.id);
    if(code==='repair-hp'||code==='repair-shield'){const ally=entities.get('p'+a.target);if(shipAlly171(o,ally?.data,ids,now)){q=screen(ally.x,ally.y);if(segmentIntersectsViewport(p,q,W,H,60))shipLink171(ctx,p,q,t,code,level,alpha);}}
    if(code==='protect'&&ids.size){for(const ally of state.players.filter(other=>shipAlly171(o,other,ids,now)).slice(0,level===2?5:3)){const av=entities.get('p'+ally.id);if(!av)continue;const z=screen(av.x,av.y);if(segmentIntersectsViewport(p,z,W,H,60))shipLink171(ctx,p,z,t,code,level,alpha*.6);}}
-   if(intersectsViewport(q,170))shipFxDraw168(ctx,q,kind==='speed'?38:['armor','shield','prism','link'].includes(kind)?53:46,t,code,level,alpha,v.a);
+   if(intersectsViewport(q,170))shipFxDraw168(ctx,q,kind==='speed'?38:['armor','shield','prism','link'].includes(kind)?53:offensiveCodes172.has(code)?60:46,t,code,level,alpha,v.a);
    if(level&&['speed','heal','shield'].includes(kind)&&intersectsViewport(p,100)){const key=JSON.stringify([o.id,code]);seen.add(key);shipTrails168.set(key,trailSample163(shipTrails168.get(key)||[],v.x,v.y,t,true));}
   }
  }
  for(const [key,h] of shipTrails168){const [id,code]=JSON.parse(key),v=entities.get('p'+id);if(!visibleShip168(v?.data,id===meId,now)){shipTrails168.delete(key);continue;}const a=seen.has(key)?h:trailSample163(h,0,0,t,false);if(!a.length){shipTrails168.delete(key);continue;}shipTrails168.set(key,a);ctx.save();try{ctx.globalCompositeOperation='lighter';for(const e of a){const f=1-(t-e.t)/1750,q=screen(e.x,e.y);if(!intersectsViewport(q,30))continue;ctx.globalAlpha=f*.48;ctx.fillStyle=shipFx168[code][1];ctx.beginPath();ctx.arc(q.x,q.y-(1-f)*16,1+f*2,0,Math.PI*2);ctx.fill();}}finally{ctx.restore();}}
- pruneEffects(shipBursts168,t,1450);for(const e of shipBursts168){if(e.code==='repair-pod')continue;const v=entities.get('p'+e.id);if(!visibleShip168(v?.data,e.id===meId,now))continue;const f=(t-e.born)/1450,q=screen(v.x,v.y);if(intersectsViewport(q,150))shipFxDraw168(ctx,q,28+f*45,t,e.code,level,(1-f)*.55,v.a,f);}
+ pruneEffects(shipBursts168,t,1450);for(const e of shipBursts168){if(e.code==='repair-pod')continue;const v=entities.get('p'+e.id);if(!visibleShip168(v?.data,e.id===meId,now))continue;const f=(t-e.born)/1450;let q=screen(v.x,v.y);if(['singularity','weaken','mark'].includes(e.code)){const id=v.data.abilities?.[e.code]?.target,target=entities.get('n'+id)||entities.get('p'+id);if(!target||target.data?.deadUntil||target.data?.ship&&!visibleShip168(target.data,target.data.id===meId,now))continue;q=screen(target.x,target.y);}if(intersectsViewport(q,150))shipFxDraw168(ctx,q,28+f*45,t,e.code,level,(1-f)*.55,v.a,f);}
 }
 function drawTech153(t){
  pruneEffects(techEffects153,t,1800);const detail=quality==='low'?0:Math.min(combatDetail143(),techEffects153.length>9?.4:1),count=detail>.6?36:12;
