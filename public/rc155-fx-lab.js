@@ -8,6 +8,7 @@
  const fragment=`precision highp float;
  uniform vec2 uRes;uniform float uTime,uMode,uFx,uQuality,uBurst,uMotion;
  const float PI=3.14159265359;
+ float sq(float x){return x*x;}
  float hash(vec2 p){return fract(sin(dot(p,vec2(127.1,311.7)))*43758.5453);}
  mat2 rot(float a){float c=cos(a),s=sin(a);return mat2(c,-s,s,c);}
  float box(vec3 p,vec3 b){vec3 q=abs(p)-b;return length(max(q,0.))+min(max(q.x,max(q.y,q.z)),0.);}
@@ -28,9 +29,9 @@
   float strand=sin(theta*7.+z*10.+uTime*2.6+sin(theta*3.-uTime)*1.7);
   float fine=sin(theta*17.-z*19.-uTime*3.1);
   float filament=pow(max(0.,strand),7.)*.85+pow(max(0.,fine),12.)*.45;
-  float shell=exp(-pow((rr-.53)*15.,2.));
-  if(uFx<.5)return shell*(.15+filament*1.7)+exp(-pow((rr-.70)*10.,2.))*.11;
-  if(uFx<1.5){float radius=.28+.43*clamp(uBurst/1.8,0.,1.);return exp(-pow((rr-radius)*24.,2.))*(.35+filament)*max(0.,1.-uBurst/1.8);}
+  float shell=exp(-sq((rr-.53)*15.));
+  if(uFx<.5)return shell*(.15+filament*1.7)+exp(-sq((rr-.70)*10.))*.11;
+  if(uFx<1.5){float radius=.28+.43*clamp(uBurst/1.8,0.,1.);return exp(-sq((rr-radius)*24.))*(.35+filament)*max(0.,1.-uBurst/1.8);}
   if(uFx<2.5)return shell*(.25+pow(.5+.5*sin(z*24.-uTime*5.),8.)*1.6);
   return shell*(.14+pow(max(0.,sin(theta*8.+uTime*1.5)),15.)*.9);
  }
@@ -40,8 +41,12 @@
   vec3 bg=vec3(.016,.025,.050)+vec3(.05,.018,.09)*exp(-length(uv+vec2(.5,.1))*1.4)+star*vec3(.29,.38,.56);
   vec3 right=vec3(1.,0.,0.),up=normalize(vec3(0.,.89,-.46)),forward=normalize(vec3(0.,-.46,-.89));
   vec3 ro=right*uv.x+up*uv.y-forward*2.8,rd=forward;
-  float t=0.,hit=0.;
-  for(int i=0;i<48;i++){vec3 p=local(ro+rd*t);float d=hull(p);if(d<.0015){hit=1.;break;}t+=max(.009,d*.8);if(t>5.)break;}
+  vec3 oc=ro-center();float b=dot(oc,rd),c=dot(oc,oc)-.82*.82,disc=b*b-c;
+  float hullDisc=b*b-dot(oc,oc)+.45*.45,t=0.,hit=0.;
+  if(hullDisc>0.){
+   t=max(0.,-b-sqrt(hullDisc));float endHull=-b+sqrt(hullDisc);
+   for(int i=0;i<48;i++){vec3 p=local(ro+rd*t);float d=hull(p);if(d<.0015){hit=1.;break;}t+=max(.004,d*.8);if(t>endHull)break;}
+  }
   vec3 col=bg;
   if(hit>.5){
    vec3 p=local(ro+rd*t);vec2 e=vec2(.002,0.);
@@ -50,15 +55,14 @@
    col=vec3(.13,.19,.28)+vec3(.43,.53,.68)*lit+vec3(.82,.9,1.)*spec*.7;
    float strip=step(abs(p.x),.027)*step(abs(p.y),.19);
    col+=strip*vec3(.12,.42,.65)*(1.1+sin(uTime*2.)*.25);
-   col+=vec3(.07,.3,.68)*exp(-pow((abs(p.x)-.12)*35.,2.)-pow((p.y+.28)*25.,2.))*1.8;
+   col+=vec3(.07,.3,.68)*exp(-sq((abs(p.x)-.12)*35.)-sq((p.y+.28)*25.))*1.8;
   }
   // Integrate luminous density through an actual 3D sphere, clipped by the ship.
-  vec3 oc=ro-center();float b=dot(oc,rd),c=dot(oc,oc)-.82*.82,disc=b*b-c;
   if(disc>0.){
-   float near=max(0.,-b-sqrt(disc)),far=-b+sqrt(disc);if(hit>.5)far=min(far,t);
-   if(far>near){
-    float samples=uQuality<.5?12.:24.,stepLen=(far-near)/samples;vec3 glow=vec3(0.);float opacity=0.;
-    for(int i=0;i<24;i++){if(float(i)>=samples)break;vec3 p=ro+rd*(near+(float(i)+.5)*stepLen)-center();
+   float entry=max(0.,-b-sqrt(disc)),exitT=-b+sqrt(disc);if(hit>.5)exitT=min(exitT,t);
+   if(exitT>entry){
+    float samples=uQuality<.5?12.:24.,stepLen=(exitT-entry)/samples;vec3 glow=vec3(0.);float opacity=0.;
+    for(int i=0;i<24;i++){if(float(i)>=samples)break;vec3 p=ro+rd*(entry+(float(i)+.5)*stepLen)-center();
      float d=field(p)*stepLen*(uMode<.5?2.:uMode<1.5?3.5:5.);
      vec3 hue=mix(color(),vec3(.35,1.,1.),.22+.20*sin(p.z*12.+uTime*2.));
      glow+=hue*d*(1.-opacity*.6);opacity=clamp(opacity+d*.24,0.,.82);
