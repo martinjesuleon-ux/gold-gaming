@@ -1276,7 +1276,7 @@
       "price": 500,
       "currency": "uridium",
       "cooldown": 35000,
-      "duration": 3000
+      "duration": 5000
     }
   ],
   "resources": [
@@ -1291,6 +1291,13 @@
       "id": "seprom",
       "name": "Seprom",
       "price": 50000,
+      "packSize": 1000,
+      "currency": "uridium"
+    },
+    {
+      "id": "xenomit",
+      "name": "Xenomita (pruebas)",
+      "price": 1000,
       "packSize": 1000,
       "currency": "uridium"
     }
