@@ -536,7 +536,7 @@
   const metals={hull:'#262a30',dark:'#101318',rim:'#c6a057',gold:'#b58c40',paint:'#353a40',glass:'#233f4a',engine:'#a7e5ed',panel:'#99773a',bronze:'#71552c',ceramic:'#4a4b4b',rubber:'#090c10',copper:'#ad8141',white:'#c5b99a',graphite:'#20252b',titanium:'#454d57',bevel:'#646a70',goldEdge:'#bc934e',optic:'#60b9c9',recess:'#0b1016'};
   const sub=(a,b)=>a.map((x,i)=>x-b[i]),dot=(a,b)=>a.reduce((n,x,i)=>n+x*b[i],0),cross=(a,b)=>[a[1]*b[2]-a[2]*b[1],a[2]*b[0]-a[0]*b[2],a[0]*b[1]-a[1]*b[0]];
   const avg=vs=>vs.reduce((a,v)=>a.map((x,i)=>x+v[i]/vs.length),[0,0,0]);
-  const view=portrait?[.40,.58,1]:[.14,.31,1],light=[.38,-.52,.76],ca=Math.cos(heading),sa=Math.sin(heading);
+  const view=portrait?[.40,.58,1]:[.14,.31,1],light=[.38,-.52,.86],ca=Math.cos(heading),sa=Math.sin(heading);
   // RC194: taper only the aft body, engines and fins; leave the claws untouched.
   const rearWidth194=x=>1-.20*Math.max(0,Math.min(1,(-x-30)/40));
   const rotate=v=>{const x=v[0],y=v[1]*rearWidth194(x);return [x*ca-y*sa,x*sa+y*ca,v[2]];};
@@ -607,9 +607,11 @@
    // Subtle rear bloom stays underneath the geometry.
    for(const side of [-1,1]){const [x,y]=project(rotate([-77,side*12,5])),g=c.createRadialGradient(x,y,0,x,y,9);g.addColorStop(0,'#d9ffff88');g.addColorStop(.28,'#5ceeff48');g.addColorStop(1,'#32bfff00');c.fillStyle=g;c.fillRect(x-9,y-9,18,18);}
    faces.sort((a,b)=>a.depth-b.depth);
-   for(const f of faces){const p=f.vs.map(project),base=metals[f.material]||metals.hull,lum=Math.max(.37,Math.min(1.55,.70+Math.max(0,dot(f.n,light))*.83)),glowing=f.material==='engine'||f.material==='glass'||f.material==='optic';
+   for(const f of faces){const p=f.vs.map(project),base=metals[f.material]||metals.hull,lum=Math.max(.43,Math.min(1.68,.78+Math.max(0,dot(f.n,light))*.94)),glowing=f.material==='engine'||f.material==='glass'||f.material==='optic';
     const g=c.createLinearGradient(p[0][0],p[0][1],p[2][0],p[2][1]);const gilded=['panel','rim','gold','copper','goldEdge'].includes(f.material);g.addColorStop(0,shade(base,glowing?1.22:gilded?lum*1.46:lum*1.26));g.addColorStop(.30,shade(base,gilded?lum*1.18:lum));g.addColorStop(.64,shade(base,glowing?.95:lum*.86));g.addColorStop(1,shade(base,glowing?.65:lum*.52));path(c,p,g,glowing?'#8ed3dd':gilded?'#634a26':f.material==='bevel'?'#707881':'#090c12',gilded?.35:.42);
     const center=project(f.mid);
+    // RC199: restrained cool specular reflection on titanium, without recoloring the gold trim.
+    if(!glowing&&!gilded&&f.material!=='recess'&&f.material!=='rubber'&&f.vs.length===4){const spec=Math.pow(Math.max(0,dot(f.n,light)),4);if(spec>.08){const e=p[0],q=p[3];c.beginPath();c.moveTo(e[0]*.94+center[0]*.06,e[1]*.94+center[1]*.06);c.lineTo(q[0]*.94+center[0]*.06,q[1]*.94+center[1]*.06);c.strokeStyle='rgba(154,200,220,'+Math.min(.55,spec*.42)+')';c.lineWidth=.45;c.stroke();}}
     if(!glowing&&f.vs.length===4){const e0=p[0],e1=p[1];c.beginPath();c.moveTo(e0[0]*.87+center[0]*.13,e0[1]*.87+center[1]*.13);c.lineTo(e1[0]*.87+center[0]*.13,e1[1]*.87+center[1]*.13);c.strokeStyle=shade(base,Math.min(1.6,lum*1.45));c.lineWidth=.45;c.stroke();}
     if(f.material==='paint'||f.material==='panel'){c.save();c.beginPath();p.forEach(([x,y],i)=>i?c.lineTo(x,y):c.moveTo(x,y));c.closePath();c.clip();c.fillStyle='rgba(215,231,242,.13)';for(let j=0;j<7;j++)c.fillRect(center[0]-5+j*1.7,center[1]-3+(j%3)*2,.9,.5);c.restore();}
    }
