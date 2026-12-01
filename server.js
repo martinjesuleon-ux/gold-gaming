@@ -564,13 +564,15 @@ function createGame({password=process.env.ADMIN_PASSWORD||'',npcCount=42,boxCoun
  });
  socket.on('v19:technology',(code,ack)=>{
   if(typeof ack!=='function'||!allowed())return;
-  const p=players.get(socket.id);if(!p||!Object.hasOwn(TECH,code)||p.deadUntil||p.gatePending||p.gateWaiting||p.upgradePending||p.shotPending)return ack({ok:false,error:'Tecnología no disponible ahora'});
+  const p=players.get(socket.id);if(!p||!Object.hasOwn(TECH,code))return ack({ok:false,error:'Tecnología no disponible'});
+  manualCombat.enqueue(p,'tech:'+code,ack,ack=>{
   p.upgradePending=true;const job=p.writes.catch(()=>{}).then(()=>accounts.activateTechnology(p.accountId,code));p.writes=job;pending.add(job);
   job.then(r=>{if(players.get(p.id)!==p)return;p.technologies=r.active;
    if(code==='backup-shields'&&!p.deadUntil)heal(p,'shield',75000);
    if(!p.deadUntil)io.to(zoneOf(p)).emit('gg153:techFx',{code,id:p.id,x:p.x,y:p.y});
    io.to(p.id).emit('v13:ammoStock',{code,quantity:r.stock});ack({ok:true,...r});io.to(p.id).emit('notice',TECH[code].name+' activada');
   }).catch(e=>ack({ok:false,error:e.status?e.message:'No se pudo activar tecnología'})).finally(()=>{p.upgradePending=false;pending.delete(job);});
+  });
  });
  socket.on('v18:advancedJump',(destination,ack)=>{
   if(typeof ack!=='function'||!allowed())return;
