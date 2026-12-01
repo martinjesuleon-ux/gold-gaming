@@ -581,7 +581,7 @@ function ship(v,isMe,npc,dt=0){
  ctx.restore();
 }
 function drawFormation(o,offsets,heading=0,stamp=0){
- const graphics=window.ggGraphics161;offsets.forEach(({x,y},i)=>{const phase=stamp*.002+i*2.399963;ctx.save();ctx.translate(x+Math.cos(phase)*1.1,y+Math.sin(phase)*1.4);const drone=o.droneVisuals?.[i],appearance=graphics.droneAppearance(drone?.code,drone?.rank,drone?.design),color=appearance.color;if(!(window.ggLocalGoliath?.drone(ctx,drone?.code,drone?.rank,drone?.design,heading,true)))graphics.draw(ctx,appearance.kind,color,0,appearance.assetKey);if(appearance.rankLabel!==null){ctx.fillStyle=color;ctx.font='8px system-ui';ctx.fillText(appearance.rankLabel,-2,10);}ctx.restore();});
+ const graphics=window.ggGraphics161;offsets.forEach(({x,y},i)=>{const phase=stamp*.002+i*2.399963;ctx.save();ctx.translate(x+Math.cos(phase)*1.1,y+Math.sin(phase)*1.4);const drone=o.droneVisuals?.[i],appearance=graphics.droneAppearance(drone?.code,drone?.rank,drone?.design),color=appearance.color;if(!graphics.drawVant204?.(ctx,appearance.kind,color)&&!(window.ggLocalGoliath?.drone(ctx,drone?.code,drone?.rank,drone?.design,heading,true)))graphics.draw(ctx,appearance.kind,color,0,appearance.assetKey);if(appearance.rankLabel!==null){ctx.fillStyle=color;ctx.font='8px system-ui';ctx.fillText(appearance.rankLabel,-2,10);}ctx.restore();});
 }
 // Visual-only interpolation: server positions remain authoritative for combat and rewards.
 function smoothPetPosition(previous,pet,alpha){
