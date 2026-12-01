@@ -911,7 +911,7 @@ function drawShipAbilities168(t){
  for(const o of visible){const v=entities.get('p'+o.id);if(!v)continue;const p=screen(v.x,v.y);
   const active=Object.entries(o.abilities||{}).filter(([code,a])=>shipFx168[code]&&a.until>now).slice(0,4);
   for(const [code,a] of active){const kind=shipFx168[code][2],alpha=Math.min(1,Math.max(0,(a.until-now)/450))*.78/Math.sqrt(active.length);
-   let q=p;if(code==='repair-pod'){if(a.zone!==state.map||!Number.isFinite(a.x)||!Number.isFinite(a.y))continue;q=screen(a.x,a.y);}else if(code==='singularity'||code==='weaken'||code==='mark'){const target=entities.get('n'+a.target)||entities.get('p'+a.target);if(target&&!target.data?.cloaked&&!target.data?.deadUntil)q=screen(target.x,target.y);else if(code==='singularity')continue;}
+   let q=p;if(code==='repair-pod'){if(a.zone!==state.map||!Number.isFinite(a.x)||!Number.isFinite(a.y))continue;q=screen(a.x,a.y);}else if(code==='singularity'||code==='weaken'||code==='mark'){const target=entities.get('n'+a.target)||entities.get('p'+a.target);if(target&&(target.data?.ship?visibleShip168(target.data,target.data.id===meId,now):!target.data?.deadUntil))q=screen(target.x,target.y);else continue;}
    if(intersectsViewport(q,170))shipFxDraw168(ctx,q,kind==='pod'?100:kind==='speed'?38:46,t,code,level,alpha,v.a);
    if(level&&['speed','heal','shield'].includes(kind)&&intersectsViewport(p,100)){const key=JSON.stringify([o.id,code]);seen.add(key);shipTrails168.set(key,trailSample163(shipTrails168.get(key)||[],v.x,v.y,t,true));}
   }
