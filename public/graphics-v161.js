@@ -703,6 +703,34 @@
   const offsets=!n?[]:circular?Array.from({length:n},(_,i)=>{const a=2*Math.PI*i/n;return {x:Math.cos(a)*radius,y:Math.sin(a)*radius};}):shape.slice(0,n).map(([x,y])=>({x:-y*19,y:x*19}));
   const frozen=Object.freeze(offsets.map(Object.freeze));formationCache.set(key,frozen);return frozen;
  }
+ // RC205: screen-aligned fleet initials and geometric formation emblem.
+ const vantInitials205=Object.freeze({flax:'F',iris:'I',apis:'A',zeus:'Z'});
+ const vantHudCache205=new Map();
+ function vantHudData205(o){
+  const n=Math.max(0,Math.min(10,Math.floor(Number(o.droneCount)||0))),d=Array.isArray(o.droneVisuals)?o.droneVisuals:[],formation=Object.hasOwn(formationShapes,o.formation)?o.formation:'normal';
+  const tokens=Array.from({length:n},(_,i)=>{const v=d[i]||{};return {letter: vantInitials205[v.code]||'?',color:Object.hasOwn(droneColors,v.design)?droneColors[v.design]:'#ffffff'};});
+  return {formation,tokens};
+ }
+ function vantHud205(c,o,x,y){
+  if(!o||!Number.isFinite(x)||!Number.isFinite(y))return;
+  const d=vantHudData205(o);if(!d.tokens.length)return;
+  const key=d.formation+':'+d.tokens.map(v=>v.letter+v.color).join(','),w=28+d.tokens.length*9,h=22;
+  let art=vantHudCache205.get(key);
+  if(!art){
+   art=root.document.createElement('canvas');art.width=w*2;art.height=h*2;const a=art.getContext('2d');if(!a)return;
+   a.scale(2,2);a.translate(11,11);
+   const pts=formationOffsets(10,d.formation),r=Math.max(1,...pts.map(p=>Math.hypot(p.x,p.y))),z=8/r;
+   if(d.formation==='ring'){a.beginPath();a.arc(0,0,8.7,0,Math.PI*2);a.strokeStyle='#bda36b';a.lineWidth=.6;a.stroke();}
+   a.fillStyle='#f0d18c';a.strokeStyle='#10131b';a.lineWidth=.7;
+   for(const p of pts){a.beginPath();a.arc(p.x*z,p.y*z,1.45,0,Math.PI*2);a.fill();a.stroke();}
+   a.beginPath();a.moveTo(0,-2.7);a.lineTo(2.4,2);a.lineTo(-2.4,2);a.closePath();a.fillStyle='#78e5ed';a.fill();
+   a.translate(15,0);a.font='bold 10px system-ui, sans-serif';a.textAlign='center';a.textBaseline='middle';a.lineJoin='round';a.lineWidth=2.3;a.strokeStyle='#080b12';
+   d.tokens.forEach((v,i)=>{const x=4.5+i*9;a.fillStyle=v.color;a.strokeText(v.letter,x,.5);a.fillText(v.letter,x,.5);});
+   if(vantHudCache205.size>=128)vantHudCache205.delete(vantHudCache205.keys().next().value);vantHudCache205.set(key,art);
+  }
+  // Caller passes the same unrotated screen anchor as the vitals/name.
+  c.drawImage(art,Math.round(x-d.tokens.length*9/2-26),Math.round(y-h/2),w,h);
+ }
  function labelLayout(o,visual,npc,scale=1,angle=0,offsets=[]){
   const kind=visual.kind,base=kind==='crystal-elite'?44:/^classic-(sibelon|lordakium|deadly-battleray|annihilator)/.test(kind)?46:kind.startsWith('classic-kristallon')?47:kind.startsWith('classic-kristallin')?40:kind.startsWith('classic-devolarium')?45:kind.startsWith('classic-mordon')?40:kind.startsWith('classic-cubikon')?47:kind==='cube'?35:(kind.startsWith('ship-')||kind.startsWith('classic-ship-'))?46:36;
   let above=Math.max(base,goliathKey201(kind)?84:base)*scale,below=above;
@@ -720,5 +748,5 @@
  }
  function nameWidth(ctx,cache,name){const font=ctx.font;if(cache.name!==name||cache.font!==font||!Number.isFinite(cache.width)){cache.name=name;cache.font=font;cache.width=ctx.measureText(name).width;}return cache.width;}
  function safeRatio(value,max){return Number.isFinite(value)&&Number.isFinite(max)&&max>0?Math.max(0,Math.min(1,value/max)):0;}
- root.ggGraphics161={draw,drawVant204,vantTextureUrl204,goliathTextureUrl201,goliathImage201,goliathPortrait188:(c,color)=>goliathMesh188(c,color,true),nostromoPortrait183:(c,color)=>nostromoDetail184(c,color,true),portal,droneColor,droneKind,droneAppearance,npcStyle,playerStyle,formationOffsets,labelLayout,cachedLabelLayout,nameWidth,safeRatio,sky};
+ root.ggGraphics161={draw,vantHud205,vantHudData205,drawVant204,vantTextureUrl204,goliathTextureUrl201,goliathImage201,goliathPortrait188:(c,color)=>goliathMesh188(c,color,true),nostromoPortrait183:(c,color)=>nostromoDetail184(c,color,true),portal,droneColor,droneKind,droneAppearance,npcStyle,playerStyle,formationOffsets,labelLayout,cachedLabelLayout,nameWidth,safeRatio,sky};
 })(window);
