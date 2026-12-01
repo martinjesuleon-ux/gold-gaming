@@ -209,3 +209,14 @@
 .gg13 .gg-hg-actions207 button:disabled{color:#78d8a3;opacity:1;background:#172d28;border-color:#41675c}
 @media(max-width:800px){.gg13 .gg-hangar-gallery207{grid-template-columns:minmax(0,1fr) minmax(230px,1fr);gap:6px}.gg13 .gg-hg-grid207{grid-template-columns:repeat(auto-fill,minmax(88px,1fr))}.gg13 .gg-hg-card207{grid-template-rows:64px auto auto;min-height:106px}.gg13 .gg-hg-card207 .gg-item-art{height:64px;max-height:64px}}
 @media(max-width:570px){.gg13 .gg-hangar-gallery207{display:flex;flex-direction:column;height:auto;min-height:0}.gg13 .gg-hg-grid207{max-height:280px}.gg13 .gg-hg-right207{overflow:visible}.gg13 .gg-hg-portrait207{height:180px}}
+
+
+/* RC208: constrain the actual artwork box, not only the surrounding panel. */
+.gg13 .gg-hg-portrait207{display:flex;align-items:center;justify-content:center;min-width:0;min-height:0;padding:10px;box-sizing:border-box}
+.gg13 .gg-hg-portrait207>.gg-item-art{display:block;flex:0 1 auto;width:auto!important;height:auto!important;max-width:100%!important;max-height:100%!important;min-width:0;min-height:0;object-fit:contain!important;object-position:center;aspect-ratio:auto;box-sizing:border-box}
+.gg13 .gg-vant-card[data-selected=true]{border-color:#dcb86a;box-shadow:inset 0 0 0 1px #dcb86a55}
+.gg13 .gg-vant-card>h3{display:flex;align-items:center;justify-content:space-between;gap:5px}
+.gg13 .gg-vant-pick208{font-size:10px;line-height:1.2;padding:4px 8px;letter-spacing:.02em}
+.gg13 .gg-vant-pick208[aria-pressed=true]{background:linear-gradient(#594520,#241d11);border-color:#d9b963;color:#ffe1a0}
+.gg13 .gg-vant-target208{display:block;margin:3px 0 8px;padding:7px 8px;border:1px solid #8d7546;background:#2c281c;color:#ffe2a2;font-size:11px;letter-spacing:.04em}
+.gg13 .gg-vant-card:not(.gg-vant-locked) .gg-vant-portrait{cursor:pointer}
