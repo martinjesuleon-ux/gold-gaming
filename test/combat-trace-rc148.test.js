@@ -1,0 +1,6 @@
+'use strict';
+const test=require('node:test'),assert=require('node:assert/strict');
+const {start,sample,mark,report}=require('../combat-trace-rc148');
+test('trace measures intervals and database time without changing combat',()=>{const p={hp:100,attack:true,v13:true,lastShot:1000,combatTrace:start(1000)};mark(p,'shots',1100);mark(p,'shots',2100);mark(p,'dbMs',2100,32);mark(p,'attempts',2000);mark(p,'damage',2100);const r=report(p.combatTrace,23000);assert.deepEqual(r.intervals,[1000]);assert.deepEqual(r.dbMs,[32]);assert.equal(r.damage,1);assert.equal(r.attempts,1);assert.equal(p.attack,true);});
+test('trace identifies range and transaction blockers, samples at most five per second',()=>{const p={hp:100,attack:true,v13:true,lastShot:1000,combatTrace:start(1000)};sample(p,{},1000,1000,false,650);sample(p,{},1100,1000,false,650);p.shotPending=true;sample(p,{},1200,1000,false,300);p.shotPending=false;sample(p,{},1400,1000,true,300);assert.deepEqual(p.combatTrace.reasons,{'fuera de alcance':1,'transaccion disparo':1,'cola manual':1});});
+test('trace expires and limits recorded events',()=>{const p={combatTrace:start(0)};for(let i=0;i<150;i++)mark(p,'shots',i);mark(p,'damage',23000);assert.equal(p.combatTrace.shots.length,100);assert.equal(p.combatTrace.damage,0);assert.equal(report(p.combatTrace,24000).duration,22000);});
