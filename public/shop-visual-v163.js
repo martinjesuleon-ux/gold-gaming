@@ -71,7 +71,12 @@ function stats(p){const result=[];for(const [k,label] of Object.entries(names)){
   c.fillStyle='#dbe8ef';c.font='9px system-ui';c.textAlign='center';c.fillText(id,0,42);return true;
  }
 
-function art(category,p){const canvas=document.createElement('canvas');canvas.width=144;canvas.height=96;canvas.className='gg-item-art';canvas.setAttribute('role','img');canvas.setAttribute('aria-label','Ilustración de '+(p.name||p.id));const c=canvas.getContext('2d');if(!c)return canvas;
+function art(category,p,textureFallback=false){
+ if(!textureFallback&&window.ggVisualTheme?.current()!=='classic'&&['ships','designs'].includes(category)){
+  const g=window.ggGraphics161,model=g?.playerStyle(category==='ships'?p.id:p.ship,category==='designs'?p.id:null,true),url=model&&g.goliathTextureUrl201?.(model.kind);
+  if(url){const img=document.createElement('img');img.className='gg-item-art';img.alt='Ilustración de '+(p.name||p.id);img.width=288;img.height=192;img.style.objectFit='contain';img.style.background='radial-gradient(ellipse at center,#253644,#080e18)';img.decoding='async';img.onerror=()=>{img.onerror=null;img.replaceWith(art(category,p,true));};img.src=url;return img;}
+ }
+ const canvas=document.createElement('canvas');canvas.width=144;canvas.height=96;canvas.className='gg-item-art';canvas.setAttribute('role','img');canvas.setAttribute('aria-label','Ilustración de '+(p.name||p.id));const c=canvas.getContext('2d');if(!c)return canvas;
 if(window.ggClassicPack?.shop(c,category,String(p.id),144,96))return canvas;
 if(category==='ships'&&String(p.id).toLowerCase()==='goliath'&&window.ggVisualTheme?.current()==='classic'&&window.ggClassicArt?.goliathPortrait){canvas.width=288;canvas.height=192;window.ggClassicArt.goliathPortrait(c,288,192);return canvas;}
 if(['ships','designs'].includes(category)&&window.ggVisualTheme?.current()!=='classic'){canvas.width=288;canvas.height=192;c.scale(2,2);}
