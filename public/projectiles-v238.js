@@ -35,7 +35,7 @@
   const a=usable(source,shot.x,shot.y)?source:{x:shot.x,y:shot.y};
   const b=usable(target,shot.tx,shot.ty)?target:{x:shot.tx,y:shot.ty};
   const dx=b.x-a.x,dy=b.y-a.y,d=Math.hypot(dx,dy),ux=d>0?dx/d:1,uy=d>0?dy/d:0;
-  const ship=shot.ship||source?.data?.ship,forward=Math.min(d*.28,({spearhead:34,goliath:27,citadel:25,vengeance:28,phoenix:20})[ship]||24);
+  const ship=shot.ship||source?.data?.ship,forward=Math.min(d*.28,({spearhead:34,goliath:27,citadel:25,vengeance:28,phoenix:20,leonov:49})[ship]||24);
   const spread=ship==='citadel'?15:ship==='spearhead'?8:11;
   const edge=Math.min(d*.18,target?.data?.type==='boss'?30:13);
   const tip={x:a.x+ux*forward,y:a.y+uy*forward};
