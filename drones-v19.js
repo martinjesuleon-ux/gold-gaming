@@ -3,7 +3,7 @@ const {rank}=require('./formations-v19');
 const SHIPS=['phoenix','yamato','leonov','defcom','liberator','piranha','nostromo','vengeance','bigboy','goliath'];
 const ALIENS={Kristallon:[75,70,65,60,55,50,40,30,24,18],Lordakium:[60,55,50,45,40,35,30,25,20,15],Sibelon:[50,45,40,35,30,25,22,19,17,12],Devolarium:[40,35,30,25,20,15,10,9,8,7],Kristallin:[30,25,20,18,16,14,12,10,7,4],Sibelonit:[20,18,16,14,12,10,8,6,4,3],Mordon:[16,14,12,10,8,6,4,2,1,1],StreuneR:[15,13,11,9,7,5,4,3,2,1],Saimon:[10,9,8,7,6,5,4,3,2,1],Lordakia:[6,5,4,3,2,1,0,0,0,0],Streuner:[4,3,2,1,0,0,0,0,0,0]};
 const PVP=[[10,8,6,4,2,1,0,0,0,0],[10,10,8,6,4,2,1,0,0,0],[10,10,10,8,6,4,2,1,0,0],[10,10,10,10,8,6,4,2,1,0],[10,10,10,10,10,8,6,4,2,1],[10,10,10,10,10,10,8,6,4,2],[10,10,10,10,10,10,10,8,6,4],[20,20,20,20,20,20,20,20,8,6],[20,20,20,20,20,20,20,20,20,8],[25,25,25,25,25,25,25,25,25,25]];
-const index=ship=>SHIPS.includes(ship)?SHIPS.indexOf(ship):['aegis','citadel','spearhead'].includes(ship)?9:-1;
+const index=ship=>SHIPS.includes(ship)?SHIPS.indexOf(ship):['aegis','citadel','spearhead','nave-chile'].includes(ship)?9:-1;
 function points(ship,target,pvp=false){const i=index(ship);if(i<0)return 0;if(pvp)return PVP[index(target)]?.[i]||0;const name=String(target).replace(/^(?:(?:Boss|Uber|Emperor|Saturn)[ -]+)+/i,'');return ALIENS[name]?.[i]||0;}
 function rankBonus(drones){const mean=drones.length?drones.reduce((n,d)=>n+rank(Number(d.points)||0),0)/drones.length:1;return {mean,damage:1+(mean-1)*.02,shield:1+(mean-1)*.04};}
 function designBonus(design){return {damage:design==='Havoc'||design==='Spartan'?1.1:1,shield:design==='Hercules'||design==='Spartan'?1.1:1};}
