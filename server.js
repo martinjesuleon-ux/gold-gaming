@@ -187,7 +187,7 @@ function createGame({password=process.env.ADMIN_PASSWORD||'',npcCount=42,boxCoun
  function canPvp(a,b,area=false){return !!b&&(area||!empBlocked(a,b))&&!abilityActive(b,'ultimate-cloak',Date.now())&&!b.cloaked&&eligible(a,{...b,safe:safeZone(b)})&&!safeZone(a)&&!(a.hadesPending||b.hadesPending);}
  function groupMates(p,radius){return (groups.status(p.id)?.members||[]).map(id=>players.get(id)).filter(q=>q&&q!==p&&!q.deadUntil&&!q.gatePending&&q.hp>0&&sameZone(q,p)&&distance(p,q)<=radius);}
  function protectDamage(v,amount){if(!v.group||!amount)return amount;const protector=groupMates(v,700).find(q=>!portalProtected(q)&&abilityActive(q,'protect',Date.now()));if(!protector)return amount;const redirected=Math.min(protector.shield,amount*.25);if(!protector.godMode){protector.shield-=redirected;protector.lastHit=Date.now();}return amount-redirected;}
- function technologyLeech(p,n,before){if(techActive(p.technologies,'energy-leech',Date.now())){const hp=p.hp;heal(p,'hp',leechAmount(before,n));if(p.hp>hp&&sameZone(p,n))io.to(zoneOf(p)).emit('gg153:techFx',{code:'energy-leech',id:p.id,x:p.x,y:p.y,tx:n.x,ty:n.y});}}
+ function technologyLeech(p,n,before){if(techActive(p.technologies,'energy-leech',Date.now())){const hp=p.hp;heal(p,'hp',leechAmount(before,n));if(p.hp>hp&&sameZone(p,n))io.to(p.cloaked?p.id:zoneOf(p)).emit('gg153:techFx',{code:'energy-leech',id:p.id,x:p.x,y:p.y,tx:n.x,ty:n.y});}}
  function markFactor(p,n,now){return n.markUntil>now&&n.markGroup&&n.markGroup===p.group?1.05:1;}
  function abilityTick(p,now,dt){
   const a=p.abilities||{};
@@ -567,9 +567,9 @@ function createGame({password=process.env.ADMIN_PASSWORD||'',npcCount=42,boxCoun
   const p=players.get(socket.id);if(!p||!Object.hasOwn(TECH,code))return ack({ok:false,error:'Tecnología no disponible'});
   manualCombat.enqueue(p,'tech:'+code,ack,ack=>{
   p.upgradePending=true;const job=p.writes.catch(()=>{}).then(()=>accounts.activateTechnology(p.accountId,code));p.writes=job;pending.add(job);
-  job.then(r=>{if(players.get(p.id)!==p)return;p.technologies=r.active;
+  job.then(r=>{if(players.get(p.id)!==p)return ack({ok:false,error:'Sesión desconectada'});p.technologies=r.active;
    if(code==='backup-shields'&&!p.deadUntil)heal(p,'shield',75000);
-   if(!p.deadUntil)io.to(zoneOf(p)).emit('gg153:techFx',{code,id:p.id,x:p.x,y:p.y});
+   if(!p.deadUntil)io.to(p.cloaked?p.id:zoneOf(p)).emit('gg153:techFx',{code,id:p.id,x:p.x,y:p.y});
    io.to(p.id).emit('v13:ammoStock',{code,quantity:r.stock});ack({ok:true,...r});io.to(p.id).emit('notice',TECH[code].name+' activada');
   }).catch(e=>ack({ok:false,error:e.status?e.message:'No se pudo activar tecnología'})).finally(()=>{p.upgradePending=false;pending.delete(job);});
   });
