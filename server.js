@@ -17,7 +17,7 @@ function createGame({password=process.env.ADMIN_PASSWORD||'',npcCount=42,boxCoun
  const ice=require('./ice-v146'),iceEnabled=()=>process.env.GG_ICE_ENABLED==='1';let iceRun=null;
  const iceTarget=id=>typeof id==='string'&&id.startsWith('ice:');
  function iceUnit(id){const e=iceRun;if(!e||!iceTarget(id))return null;const key=id.slice(4);return key===e.boss.id?e.boss:e.icy.get(key);}
- function icePilot(p,e=iceRun){return !!p&&!!e&&iceEnabled()&&e.phase==='active'&&p.zone===e.map&&p.hp>0&&!p.deadUntil&&!p.gate&&!p.gatePending&&!p.ubaReturn&&!p.invasionReturn&&!p.godMode&&!safeZone(p);}
+ function icePilot(p,e=iceRun,allowTransit=false){return !!p&&!!e&&iceEnabled()&&e.phase==='active'&&p.zone===e.map&&p.hp>0&&!p.deadUntil&&!p.gate&&(!p.gatePending||(allowTransit&&!!p.portalJump239))&&!p.ubaReturn&&!p.invasionReturn&&!p.godMode&&!safeZone(p);}
  function iceView(zone){return iceEnabled()&&iceRun?.map===zone?ice.view(iceRun):null;}
  function syncProgress(p){if(!p||!accounts.progressRead||closing||p.progressSyncPending)return Promise.resolve();p.progressSyncPending=true;
  const job=p.writes.catch(()=>{}).then(async()=>{const r=await accounts.progressRead(p.accountId);if(!r||players.get(p.id)!==p)return;const values={credits:Number(r.credits),experience:Number(r.experience),level:Number(r.level),honor:Number(r.honor),uridium:Number(r.uridium)};if(!Object.values(values).every(Number.isSafeInteger))throw Error('Progreso fuera de rango');Object.assign(p,values);}).finally(()=>{p.progressSyncPending=false;pending.delete(job);});p.writes=job;pending.add(job);return job;}
@@ -32,7 +32,7 @@ function createGame({password=process.env.ADMIN_PASSWORD||'',npcCount=42,boxCoun
  if(e.phase==='defeated'&&!e.settled&&!e.settling&&now>=(e.nextSettlement||0)&&process.env.GG_ICE_REWARDS_ENABLED==='1')settleIce(e);if(e.phase==='expired'||(e.phase==='defeated'&&!e.boxes.size&&!e.settling&&(e.settled||process.env.GG_ICE_REWARDS_ENABLED!=='1'))){iceRun=null;return;}if(e.phase!=='active')return;
  if(signals.notice)io.emit('notice','ICE METEOROID en el mapa '+e.map+', posición '+Math.round(e.boss.x)+'/'+Math.round(e.boss.y));
  if(signals.ping)io.to(e.map).emit('v147:icePing',signals.ping);
- const ps=[...players.values()].filter(p=>icePilot(p,e)&&!safeZone(p)&&!p.cloaked&&!abilityActive(p,'ultimate-cloak',now)&&!(p.protectedUntil>now));
+ const ps=[...players.values()].filter(p=>icePilot(p,e,true)&&!safeZone(p)&&!p.cloaked&&!abilityActive(p,'ultimate-cloak',now)&&!(p.protectedUntil>now));
  for(const u of [e.boss,...e.icy.values()]){let target=null,best=1000;for(const p of ps){const d=distance(u,p);if(d<best&&p.hp>0&&!p.deadUntil){target=p;best=d;}}if(!target)continue;
  if(best>450)move(u,target,dt);if(distance(u,target)>450||now-(u.lastShot||0)<1100)continue;u.lastShot=now;laser({...u,zone:e.map,type:u===e.boss?'boss':'drone'},target);damage(target,u.damage);
  if(target.hp<=0&&!target.deadUntil){recordRankDeath(target);target.deadUntil=now+4000;target.attack=false;target.target=null;target.dest=null;setPetMode(target,'off');io.to(target.id).emit('notice','Nave destruida por Meteorito de Hielo');}}
@@ -44,12 +44,12 @@ function createGame({password=process.env.ADMIN_PASSWORD||'',npcCount=42,boxCoun
  const hitacTarget=id=>typeof id==='string'&&id.startsWith('hitac:');
  function hitacUnit(id){return hitacTarget(id)?hitacRun?.units.get(id.slice(6)):null;}
  function hitacView(zone){return hitacEnabled()&&hitacRun?.phase==='active'&&hitacRun.map===zone?hitac.view(hitacRun):null;}
- function hitacPilot(p,c=hitacRun){return !!p&&!!c&&hitacEnabled()&&c.phase==='active'&&p.zone===c.map&&p.hp>0&&!p.deadUntil&&!p.gate&&!p.gatePending&&!p.ubaReturn&&!p.invasionReturn&&!p.godMode&&!safeZone(p);}
+ function hitacPilot(p,c=hitacRun,allowTransit=false){return !!p&&!!c&&hitacEnabled()&&c.phase==='active'&&p.zone===c.map&&p.hp>0&&!p.deadUntil&&!p.gate&&(!p.gatePending||(allowTransit&&!!p.portalJump239))&&!p.ubaReturn&&!p.invasionReturn&&!p.godMode&&!safeZone(p);}
  function hitacDeath(p,now){if(p.hp>0||p.deadUntil)return;recordRankDeath(p);p.deadUntil=now+4000;p.attack=false;p.target=null;p.dest=null;setPetMode(p,'off');io.to(p.id).emit('notice','Nave destruida por Hitac');}
- function tickHitac(now){const c=hitacRun;if(!c||!hitacEnabled())return;const ps=[...players.values()].filter(p=>hitacPilot(p,c)&&!safeZone(p)&&!p.cloaked&&!abilityActive(p,'ultimate-cloak',now)&&!(p.protectedUntil>now)),old=c.map,e=hitac.effects(c,ps,now);
+ function tickHitac(now){const c=hitacRun;if(!c||!hitacEnabled())return;const ps=[...players.values()].filter(p=>hitacPilot(p,c,true)&&!safeZone(p)&&!p.cloaked&&!abilityActive(p,'ultimate-cloak',now)&&!(p.protectedUntil>now)),old=c.map,e=hitac.effects(c,ps,now);
  if(c.phase!=='active'){io.emit('notice','Hitac: '+(c.phase==='defeated'?'nodriza destruida':'convoy retirado'));hitacRun=null;return;}if(old!==c.map)io.emit('notice','Hitac ha llegado a '+c.map);
- for(const q of e.slows){const p=players.get(q.pilotId);if(p&&hitacPilot(p,c)&&!immune(p))p.slowUntil=Math.max(p.slowUntil||0,q.until);}
- for(const q of e.targets){const u=c.units.get(q.unitId),p=players.get(q.pilotId);if(!u||!hitacPilot(p,c)||now-(u.lastShot||0)<1100||distance(u,p)>hitac.RULES.attackRange)continue;u.lastShot=now;laser({...u,zone:c.map,type:u.boss?'boss':'drone'},p);damage(p,q.damage);hitacDeath(p,now);}
+ for(const q of e.slows){const p=players.get(q.pilotId);if(p&&hitacPilot(p,c,true)&&!immune(p))p.slowUntil=Math.max(p.slowUntil||0,q.until);}
+ for(const q of e.targets){const u=c.units.get(q.unitId),p=players.get(q.pilotId);if(!u||!hitacPilot(p,c,true)||now-(u.lastShot||0)<1100||distance(u,p)>hitac.RULES.attackRange)continue;u.lastShot=now;laser({...u,zone:c.map,type:u.boss?'boss':'drone'},p);damage(p,q.damage);hitacDeath(p,now);}
  if(e.ping)io.emit('v142:hitacPing',e.ping);
  }
  function shootHitac(p,now){const c=hitacRun,u=hitacUnit(p.target),code=p.ammo,count=p.lasers,a=catalogV13.ammo.find(a=>a.id===code);if(!hitacPilot(p,c)||!u||!p.attack||!a||a.shieldOnly||manualCombat.has(p)||p.shotPending||p.reloadPending||p.reloadRequested||p.upgradePending||!Number.isInteger(count)||count<1||count>100||!laserReady164(p,now,a.intervalMs))return;
@@ -164,7 +164,7 @@ function createGame({password=process.env.ADMIN_PASSWORD||'',npcCount=42,boxCoun
    const owner=m.owner?players.get(m.owner):null;
    if(now>=m.expires||(m.owner&&(!owner||owner.zone!==m.zone))){mines.delete(m.id);continue;}
    if(now<m.armedAt||(owner&&portalProtected(owner)))continue;
-   const candidates=(pilotsByZone.get(m.zone)||[]).filter(v=>v.zone===m.zone&&!v.deadUntil&&!v.gatePending&&v.hp>0&&!safeZone(v)&&!(v.protectedUntil>now)&&(!owner||v!==owner&&(canPvp(owner,v,true)||(m.code==='EMPM-01'&&v.cloaked&&eligible(owner,{...v,safe:safeZone(v)})&&!safeZone(owner)&&!abilityActive(v,'ultimate-cloak',now)))));
+   const candidates=(pilotsByZone.get(m.zone)||[]).filter(v=>v.zone===m.zone&&!v.deadUntil&&(!v.gatePending||!!v.portalJump239)&&v.hp>0&&!safeZone(v)&&!(v.protectedUntil>now)&&(!owner||v!==owner&&(canPvp(owner,v,true)||(m.code==='EMPM-01'&&v.cloaked&&eligible(owner,{...v,safe:safeZone(v)})&&!safeZone(owner)&&!abilityActive(v,'ultimate-cloak',now)))));
    if(owner){npcsByZone??=groupByZone(npcs.values(),n=>n.zone);for(const n of npcsByZone.get(m.zone)||[])if(npcs.get(n.id)===n&&n.zone===m.zone&&!n.gateShielded&&n.hp>0)candidates.push(n);}
    if(!candidates.some(v=>distance(m,v)<=MR.triggerRadius))continue;
    mines.delete(m.id);const spec=MINES.find(x=>x.id===m.code);
