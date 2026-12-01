@@ -550,9 +550,9 @@
   function fin(x,y,side){const pts=[[-22,y,5],[-12,y,6],[0,y,20],[-8,y,25],[-25,y,9]];solid([pts.map(v=>[v[0],v[1]-side*1.4,v[2]]),pts.map(v=>[v[0],v[1]+side*1.4,v[2]])],'paint');}
   // RC190: slim rear fuselage and two elongated, open forward claws.
   const section=(x,w,z0,z1)=>[[x,-w*.72,z0],[x,-w,z0+1],[x,-w*.78,z1-1],[x,0,z1],[x,w*.78,z1-1],[x,w,z0+1],[x,w*.72,z0],[x,0,z0-.6]];
-  solid([section(-70,2.6,1,5.5),section(-64,4,1,7),section(-55,6,0,9),section(-47,7.5,0,10),section(-40,8,0,11),section(-32,9,0,12),section(-20,10,0,15),section(-9,8,1,13),section(3,5,2,9),section(15,1.4,3,5)],'dark',(i,j)=>j===2||j===3?'hull':j===1||j===4?'paint':'dark');
+  solid([section(-81,2.6,1,5.5),section(-74,4,1,7),section(-65,5,0,8),section(-55,6,0,9),section(-47,7.5,0,10),section(-40,8,0,11),section(-32,9,0,12),section(-20,10,0,15),section(-9,8,1,13),section(3,5,2,9),section(15,1.4,3,5)],'dark',(i,j)=>j===2||j===3?'hull':j===1||j===4?'paint':'dark');
   solid([section(-28,3.6,11,15),section(-21,4.6,13,18),section(-12,3.5,12,15),section(-3,1.5,9,11)],'glass',(i,j)=>j===2||j===3?'glass':'hull');
-  const dorsal=[[-62,0,6],[-48,0,9],[-36,0,11],[-29,0,24],[-20,0,15],[-12,0,11]];
+  const dorsal=[[-72,0,6],[-48,0,9],[-36,0,11],[-29,0,24],[-20,0,15],[-12,0,11]];
   solid([dorsal.map(v=>[v[0],v[1]-1,v[2]]),dorsal.map(v=>[v[0],v[1]+1,v[2]])],'hull');
   // Cross sections perpendicular to the actual curved arm, rather than to global X.
   const spine190=[[-27,8,5,5,4],[-20,16,5,5,4],[-12,24,4.6,4.2,3.5],[-1,29,4.5,3.8,3.4],[12,31,4.5,3.6,3.1],[25,30,4.2,3.1,2.7],[38,27,3.4,2.8,2.2],[49,22,2.2,2.3,1.4],[58,15,.35,1.6,.4]];
@@ -570,12 +570,12 @@
   for(const side of [-1,1]){
    claw190(side);
    // Rear auxiliary fins and short outriggers keep the center compact.
-   prism([[-61,side*3],[-64,side*12],[-48,side*16],[-38,side*17],[-30,side*16],[-16,side*10]],2,5,'hull');
-   const blade=[[-58,side*10,4],[-64,side*19,3],[-39,side*18,8],[-21,side*12,6]];
+   prism([[-71,side*3],[-74,side*12],[-48,side*16],[-38,side*17],[-30,side*16],[-16,side*10]],2,5,'hull');
+   const blade=[[-68,side*10,4],[-74,side*19,3],[-39,side*18,8],[-21,side*12,6]];
    solid([blade,blade.map(v=>[v[0],v[1],v[2]+1])],'dark');
    const y=side*12;
-   hull([[-64,y,5,2.6,3],[-55,y,6,3.7,3.5],[-44,y,6,4,3.8],[-31,y,6,4.4,4.1],[-22,y,6,3.4,3.2]],'dark',(i,j)=>i===2&&j===1?'rim':j===1||j===2?'hull':'dark');
-   hull([[-67,y,5,2.5,2.6],[-64,y,5,3.1,3.1]],'engine');
+   hull([[-74,y,5,2.6,3],[-64,y,6,3.2,3.4],[-55,y,6,3.7,3.5],[-44,y,6,4,3.8],[-31,y,6,4.4,4.1],[-22,y,6,3.4,3.2]],'dark',(i,j)=>i===2&&j===1?'rim':j===1||j===2?'hull':'dark');
+   hull([[-77,y,5,2.5,2.6],[-74,y,5,3.1,3.1]],'engine');
    prism([[-59,side*2.5],[-49,side*3.7],[-43,side*4.1],[-51,side*2]],7,7.7,'panel');
    prism([[-44,side*3],[-36,side*4],[-30,side*5],[-37,side*2]],8,9,'panel');
    // Forward weapon rails run along the claw instead of thickening the hull.
@@ -584,9 +584,9 @@
    for(let i=0;i<3;i++){const x=-28+i*3;prism([[x,side*7],[x+1,side*7],[x+1,side*10],[x,side*10]],11,11.8,'rubber');}
   }
   c.save();try{
-   if(portrait){c.rotate(.38);c.scale(.80,.80);}
+   if(portrait){c.rotate(.38);c.scale(.73,.73);}
    // Subtle rear bloom stays underneath the geometry.
-   for(const side of [-1,1]){const [x,y]=project(rotate([-67,side*12,5])),g=c.createRadialGradient(x,y,0,x,y,9);g.addColorStop(0,'#d9ffff88');g.addColorStop(.28,'#5ceeff48');g.addColorStop(1,'#32bfff00');c.fillStyle=g;c.fillRect(x-9,y-9,18,18);}
+   for(const side of [-1,1]){const [x,y]=project(rotate([-77,side*12,5])),g=c.createRadialGradient(x,y,0,x,y,9);g.addColorStop(0,'#d9ffff88');g.addColorStop(.28,'#5ceeff48');g.addColorStop(1,'#32bfff00');c.fillStyle=g;c.fillRect(x-9,y-9,18,18);}
    faces.sort((a,b)=>a.depth-b.depth);
    for(const f of faces){const p=f.vs.map(project),base=metals[f.material]||metals.hull,lum=Math.max(.37,Math.min(1.55,.70+Math.max(0,dot(f.n,light))*.83)),glowing=f.material==='engine'||f.material==='glass';
     const g=c.createLinearGradient(p[0][0],p[0][1],p[2][0],p[2][1]);const gilded=['panel','rim','gold','copper'].includes(f.material);g.addColorStop(0,shade(base,glowing?1.22:gilded?lum*1.46:lum*1.26));g.addColorStop(.30,shade(base,gilded?lum*1.18:lum));g.addColorStop(.64,shade(base,glowing?.95:lum*.86));g.addColorStop(1,shade(base,glowing?.65:lum*.52));path(c,p,g,glowing?'#8ed3dd':gilded?'#44341b':'#090c12',.45);
@@ -596,7 +596,7 @@
    }
   }finally{c.restore();}
  }
-  function sprite(kind,color,angle=0){const dpr=Math.min(2,Math.max(1,root.devicePixelRatio||1)),theme=root.ggVisualTheme?.current()||'gold',directional=theme==='classic'&&kind==='classic-ship-goliath'&&!!root.ggClassicArt?.directionalGoliath,nostromoDirectional=theme!=='classic'&&(kind==='ship-nostromo'||kind==='ship-goliath-basic188'),view=directional||nostromoDirectional?(Math.round((Number.isFinite(angle)?angle:0)*32/(2*Math.PI))%32+32)%32:0,key=theme+':'+kind+':'+color+':'+dpr+(directional||nostromoDirectional?':view'+view:'');if(cache.has(key)){const hit=cache.get(key);cache.delete(key);cache.set(key,hit);return hit;}const size=kind.startsWith('drone')?52:kind==='pet'?62:kind==='ship-goliath-basic188'?168:nostromoDirectional?132:112,canvas=root.document.createElement('canvas');canvas.width=canvas.height=size*dpr;const c=canvas.getContext('2d');c.scale(dpr,dpr);c.translate(size/2,size/2);if(directional)root.ggClassicArt.directionalGoliath(c,color,view*2*Math.PI/32);else if(theme==='classic'&&kind.startsWith('classic-ship-')&&root.ggClassicArt?.pilot)root.ggClassicArt.pilot(c,kind,color,industrialRemaster);else if(theme==='classic'&&kind==='streuner-original'&&root.ggClassicArt?.streuner)root.ggClassicArt.streuner(c,color);else if(theme==='classic'&&kind==='ship-goliath'&&root.ggClassicArt?.goliath)root.ggClassicArt.goliath(c,color);else if(theme==='classic'&&/^classic-(lordakia|saimon)(-|$)/.test(kind)&&root.ggClassicArt?.alien)root.ggClassicArt.alien(c,kind,color);else if(theme==='classic'&&/^classic-(kristallin|kristallon|mordon|devolarium|cubikon)(-|$)/.test(kind)&&root.ggClassicArt?.largeAlien)root.ggClassicArt.largeAlien(c,kind,color);else if(theme==='classic'&&/^classic-(sibelonit|sibelon|lordakium|interceptor|vagrant|marauder|barracuda|saboteur|annihilator|deadly-battleray)(-|$)/.test(kind)&&root.ggClassicArt?.raider)root.ggClassicArt.raider(c,kind,color);else if(theme==='classic'&&kind.startsWith('drone')&&root.ggClassicArt?.vant)root.ggClassicArt.vant(c,kind,color);else if(theme!=='classic'&&/^drone-iris(?::[1-6])?$/.test(kind))iris189(c,color,Number(kind.split(':')[1])||6);else if(kind.startsWith('drone'))drone(c,color,kind);else if(theme==='classic'&&kind==='pet'&&root.ggClassicArt?.pet)root.ggClassicArt.pet(c,color);else if(kind==='pet')pet(c,color);else if(kind==='streuner-original')streunerHull(c,color);else if(['crystal','crystal-elite','scout-npc','claw','wing','armor','cube','pirate'].includes(kind))npcHull(c,kind,color);else if(kind==='ship-goliath-basic188')goliathMesh188(c,color,false,view*2*Math.PI/32);else if(kind.startsWith('ship-')&&Object.hasOwn(shipProfiles,kind.slice(5))){const id=kind.slice(5);if(theme==='classic')industrialHull(c,id,color);else if(id==='nostromo')nostromoDetail184(c,color,false,view*2*Math.PI/32);else luxuryHull179(c,id,color);}else vessel(c,kind,color);if(theme==='classic'&&!directional)root.ggClassicArt?.finish(c,kind,color,size);const value={canvas,size};if(cache.size>=128)cache.delete(cache.keys().next().value);cache.set(key,value);return value;}
+  function sprite(kind,color,angle=0){const dpr=Math.min(2,Math.max(1,root.devicePixelRatio||1)),theme=root.ggVisualTheme?.current()||'gold',directional=theme==='classic'&&kind==='classic-ship-goliath'&&!!root.ggClassicArt?.directionalGoliath,nostromoDirectional=theme!=='classic'&&(kind==='ship-nostromo'||kind==='ship-goliath-basic188'),view=directional||nostromoDirectional?(Math.round((Number.isFinite(angle)?angle:0)*32/(2*Math.PI))%32+32)%32:0,key=theme+':'+kind+':'+color+':'+dpr+(directional||nostromoDirectional?':view'+view:'');if(cache.has(key)){const hit=cache.get(key);cache.delete(key);cache.set(key,hit);return hit;}const size=kind.startsWith('drone')?52:kind==='pet'?62:kind==='ship-goliath-basic188'?192:nostromoDirectional?132:112,canvas=root.document.createElement('canvas');canvas.width=canvas.height=size*dpr;const c=canvas.getContext('2d');c.scale(dpr,dpr);c.translate(size/2,size/2);if(directional)root.ggClassicArt.directionalGoliath(c,color,view*2*Math.PI/32);else if(theme==='classic'&&kind.startsWith('classic-ship-')&&root.ggClassicArt?.pilot)root.ggClassicArt.pilot(c,kind,color,industrialRemaster);else if(theme==='classic'&&kind==='streuner-original'&&root.ggClassicArt?.streuner)root.ggClassicArt.streuner(c,color);else if(theme==='classic'&&kind==='ship-goliath'&&root.ggClassicArt?.goliath)root.ggClassicArt.goliath(c,color);else if(theme==='classic'&&/^classic-(lordakia|saimon)(-|$)/.test(kind)&&root.ggClassicArt?.alien)root.ggClassicArt.alien(c,kind,color);else if(theme==='classic'&&/^classic-(kristallin|kristallon|mordon|devolarium|cubikon)(-|$)/.test(kind)&&root.ggClassicArt?.largeAlien)root.ggClassicArt.largeAlien(c,kind,color);else if(theme==='classic'&&/^classic-(sibelonit|sibelon|lordakium|interceptor|vagrant|marauder|barracuda|saboteur|annihilator|deadly-battleray)(-|$)/.test(kind)&&root.ggClassicArt?.raider)root.ggClassicArt.raider(c,kind,color);else if(theme==='classic'&&kind.startsWith('drone')&&root.ggClassicArt?.vant)root.ggClassicArt.vant(c,kind,color);else if(theme!=='classic'&&/^drone-iris(?::[1-6])?$/.test(kind))iris189(c,color,Number(kind.split(':')[1])||6);else if(kind.startsWith('drone'))drone(c,color,kind);else if(theme==='classic'&&kind==='pet'&&root.ggClassicArt?.pet)root.ggClassicArt.pet(c,color);else if(kind==='pet')pet(c,color);else if(kind==='streuner-original')streunerHull(c,color);else if(['crystal','crystal-elite','scout-npc','claw','wing','armor','cube','pirate'].includes(kind))npcHull(c,kind,color);else if(kind==='ship-goliath-basic188')goliathMesh188(c,color,false,view*2*Math.PI/32);else if(kind.startsWith('ship-')&&Object.hasOwn(shipProfiles,kind.slice(5))){const id=kind.slice(5);if(theme==='classic')industrialHull(c,id,color);else if(id==='nostromo')nostromoDetail184(c,color,false,view*2*Math.PI/32);else luxuryHull179(c,id,color);}else vessel(c,kind,color);if(theme==='classic'&&!directional)root.ggClassicArt?.finish(c,kind,color,size);const value={canvas,size};if(cache.size>=128)cache.delete(cache.keys().next().value);cache.set(key,value);return value;}
  function draw(c,kind,color,angle=0,assetKey){if(root.ggClassicPack?.draw(c,assetKey||'sprite:'+kind,{angle,rotated:true,time:performance.now()})||(assetKey&&root.ggClassicPack?.draw(c,'sprite:'+kind,{angle,rotated:true,time:performance.now()})))return;const s=sprite(kind,color,angle),undo=((kind==='classic-ship-goliath'&&root.ggVisualTheme?.current()==='classic'&&!!root.ggClassicArt?.directionalGoliath)||((kind==='ship-nostromo'||kind==='ship-goliath-basic188')&&root.ggVisualTheme?.current()!=='classic'))&&Number.isFinite(angle)&&angle!==0;// RC187: retain the residual rotation between directional sprite frames.
  if(undo){c.save();c.rotate(-Math.round(angle*32/(2*Math.PI))*2*Math.PI/32);}c.drawImage(s.canvas,-s.size/2,-s.size/2,s.size,s.size);if(undo)c.restore();}
  function portal(c,color,t,kind){
@@ -665,15 +665,15 @@
   x:[[-5,-5],[5,-5],[-3,-3],[3,-3],[-1.8,-1.8],[1.8,1.8],[-3,3],[3,3],[-5,5],[5,5]],
   wave:[[-6,-3],[6,3],[-4.5,-4.5],[4.5,4.5],[-3,-3],[3,3],[-2.4,0],[2.4,0],[-3,3],[3,-3]]
  };
- function formationOffsets(count,formation){
+ function formationOffsets(count,formation,kind){
   const n=Math.min(10,Math.max(0,Math.floor(Number(count)||0))),f=Object.hasOwn(formationShapes,formation)?formation:'normal';
-  const key=f+':'+n;if(formationCache.has(key))return formationCache.get(key);
-  const shape=formationShapes[f];const offsets=!n?[]:shape?shape.slice(0,n).map(([x,y])=>({x:-y*19,y:x*19})):Array.from({length:n},(_,i)=>{const a=2*Math.PI*i/n;return {x:Math.cos(a)*68,y:Math.sin(a)*53};});
+  const wide=kind==='ship-goliath-basic188',key=f+':'+n+(f==='normal'&&wide?':wide193':'');if(formationCache.has(key))return formationCache.get(key);
+  const shape=formationShapes[f];const offsets=!n?[]:shape?shape.slice(0,n).map(([x,y])=>({x:-y*19,y:x*19})):Array.from({length:n},(_,i)=>{const a=2*Math.PI*i/n;return {x:Math.cos(a)*(wide?108:82),y:Math.sin(a)*(wide?76:65)};});
   const frozen=Object.freeze(offsets.map(Object.freeze));formationCache.set(key,frozen);return frozen;
  }
  function labelLayout(o,visual,npc,scale=1,angle=0,offsets=[]){
   const kind=visual.kind,base=kind==='crystal-elite'?44:/^classic-(sibelon|lordakium|deadly-battleray|annihilator)/.test(kind)?46:kind.startsWith('classic-kristallon')?47:kind.startsWith('classic-kristallin')?40:kind.startsWith('classic-devolarium')?45:kind.startsWith('classic-mordon')?40:kind.startsWith('classic-cubikon')?47:kind==='cube'?35:(kind.startsWith('ship-')||kind.startsWith('classic-ship-'))?46:36;
-  let above=base*scale,below=above;
+  let above=Math.max(base,kind==='ship-goliath-basic188'?84:base)*scale,below=above;
   // Use the full rotational envelope, not the current angle, for stable labels.
   if(!npc)for(const {x,y} of offsets){const r=Math.hypot(x,y)*scale;above=Math.max(above,r+15*scale);below=Math.max(below,r+19*scale);}
   return {top:Math.ceil(above+14),name:Math.ceil(below+15),width:o.type==='boss'?90:58,ring:Math.ceil(base*scale+4)};
