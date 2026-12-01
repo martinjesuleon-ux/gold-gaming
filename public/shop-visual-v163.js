@@ -77,7 +77,7 @@ function art(category,p,textureFallback=false){
   if(url){const img=document.createElement('img');img.className='gg-item-art';img.alt='Ilustración de '+(p.name||p.id);img.width=288;img.height=192;img.style.objectFit='contain';img.style.background='radial-gradient(ellipse at center,#253644,#080e18)';img.decoding='async';img.onerror=()=>{img.onerror=null;img.replaceWith(art(category,p,true));};img.src=url;return img;}
  }
  if(!textureFallback&&window.ggVisualTheme?.current()!=='classic'&&['ships','designs'].includes(category)){
-  const g=window.ggGraphics161,model=g?.playerStyle(category==='ships'?p.id:p.ship,category==='designs'?p.id:null,true),url=model&&(g.leonovTextureUrl217?.(model.kind)||g.goliathTextureUrl201?.(model.kind));
+  const g=window.ggGraphics161,model=g?.playerStyle(category==='ships'?p.id:p.ship,category==='designs'?p.id:null,true),url=model&&(g.phoenixTextureUrl219?.(model.kind)||g.leonovTextureUrl217?.(model.kind)||g.goliathTextureUrl201?.(model.kind));
   if(url){const img=document.createElement('img');img.className='gg-item-art';img.alt='Ilustración de '+(p.name||p.id);img.width=288;img.height=192;img.style.objectFit='contain';img.style.background='radial-gradient(ellipse at center,#253644,#080e18)';img.decoding='async';img.onerror=()=>{img.onerror=null;img.replaceWith(art(category,p,true));};img.src=url;return img;}
  }
  const canvas=document.createElement('canvas');canvas.width=144;canvas.height=96;canvas.className='gg-item-art';canvas.setAttribute('role','img');canvas.setAttribute('aria-label','Ilustración de '+(p.name||p.id));const c=canvas.getContext('2d');if(!c)return canvas;
