@@ -550,9 +550,9 @@
   function fin(x,y,side){const pts=[[-22,y,5],[-12,y,6],[0,y,20],[-8,y,25],[-25,y,9]];solid([pts.map(v=>[v[0],v[1]-side*1.4,v[2]]),pts.map(v=>[v[0],v[1]+side*1.4,v[2]])],'paint');}
   // RC190: slim rear fuselage and two elongated, open forward claws.
   const section=(x,w,z0,z1)=>[[x,-w*.72,z0],[x,-w,z0+1],[x,-w*.78,z1-1],[x,0,z1],[x,w*.78,z1-1],[x,w,z0+1],[x,w*.72,z0],[x,0,z0-.6]];
-  solid([section(-40,5,1,7),section(-32,9,0,12),section(-20,10,0,15),section(-9,8,1,13),section(3,5,2,9),section(15,1.4,3,5)],'dark',(i,j)=>j===2||j===3?'hull':j===1||j===4?'paint':'dark');
+  solid([section(-53,3,1,6),section(-47,5,1,8),section(-40,8,0,11),section(-32,9,0,12),section(-20,10,0,15),section(-9,8,1,13),section(3,5,2,9),section(15,1.4,3,5)],'dark',(i,j)=>j===2||j===3?'hull':j===1||j===4?'paint':'dark');
   solid([section(-28,3.6,11,15),section(-21,4.6,13,18),section(-12,3.5,12,15),section(-3,1.5,9,11)],'glass',(i,j)=>j===2||j===3?'glass':'hull');
-  const dorsal=[[-36,0,8],[-29,0,24],[-20,0,15],[-12,0,11]];
+  const dorsal=[[-46,0,7],[-36,0,11],[-29,0,24],[-20,0,15],[-12,0,11]];
   solid([dorsal.map(v=>[v[0],v[1]-1,v[2]]),dorsal.map(v=>[v[0],v[1]+1,v[2]])],'hull');
   // Cross sections perpendicular to the actual curved arm, rather than to global X.
   const spine190=[[-27,8,5,5,4],[-20,16,5,5,4],[-12,24,4.6,4.2,3.5],[-1,29,4.5,3.8,3.4],[12,31,4.5,3.6,3.1],[25,30,4.2,3.1,2.7],[38,27,3.4,2.8,2.2],[49,22,2.2,2.3,1.4],[58,15,.35,1.6,.4]];
@@ -570,12 +570,13 @@
   for(const side of [-1,1]){
    claw190(side);
    // Rear auxiliary fins and short outriggers keep the center compact.
-   prism([[-33,side*5],[-39,side*17],[-30,side*16],[-16,side*10]],2,5,'hull');
-   const blade=[[-35,side*13,4],[-39,side*23,3],[-29,side*18,8],[-21,side*12,6]];
+   prism([[-45,side*4],[-47,side*13],[-38,side*17],[-30,side*16],[-16,side*10]],2,5,'hull');
+   const blade=[[-43,side*11,4],[-47,side*21,3],[-29,side*18,8],[-21,side*12,6]];
    solid([blade,blade.map(v=>[v[0],v[1],v[2]+1])],'dark');
    const y=side*12;
-   hull([[-40,y,5,2.7,3.1],[-31,y,6,4.4,4.1],[-22,y,6,3.4,3.2]],'dark',(i,j)=>j===1?'rim':j===2?'hull':'dark');
-   hull([[-43,y,5,2.5,2.6],[-40,y,5,3.1,3.1]],'engine');
+   hull([[-48,y,5,2.7,3.1],[-41,y,6,4,3.8],[-31,y,6,4.4,4.1],[-22,y,6,3.4,3.2]],'dark',(i,j)=>i===2&&j===1?'rim':j===1||j===2?'hull':'dark');
+   hull([[-51,y,5,2.5,2.6],[-48,y,5,3.1,3.1]],'engine');
+   prism([[-44,side*3],[-36,side*4],[-30,side*5],[-37,side*2]],8,9,'panel');
    // Forward weapon rails run along the claw instead of thickening the hull.
    hull([[10,side*30,7,1.5,1.6],[18,side*30,6.7,1.35,1.4],[31,side*28,5.5,1,1]],'hull');
    hull([[31,side*28,5.5,.95,.95],[37,side*27,5,.6,.6]],'rim');
@@ -584,7 +585,7 @@
   c.save();try{
    if(portrait){c.rotate(.38);c.scale(.94,.94);}
    // Subtle rear bloom stays underneath the geometry.
-   for(const side of [-1,1]){const [x,y]=project(rotate([-43,side*12,5])),g=c.createRadialGradient(x,y,0,x,y,9);g.addColorStop(0,'#d9ffff88');g.addColorStop(.28,'#5ceeff48');g.addColorStop(1,'#32bfff00');c.fillStyle=g;c.fillRect(x-9,y-9,18,18);}
+   for(const side of [-1,1]){const [x,y]=project(rotate([-51,side*12,5])),g=c.createRadialGradient(x,y,0,x,y,9);g.addColorStop(0,'#d9ffff88');g.addColorStop(.28,'#5ceeff48');g.addColorStop(1,'#32bfff00');c.fillStyle=g;c.fillRect(x-9,y-9,18,18);}
    faces.sort((a,b)=>a.depth-b.depth);
    for(const f of faces){const p=f.vs.map(project),base=metals[f.material]||metals.hull,lum=Math.max(.37,Math.min(1.55,.70+Math.max(0,dot(f.n,light))*.83)),glowing=f.material==='engine'||f.material==='glass';
     const g=c.createLinearGradient(p[0][0],p[0][1],p[2][0],p[2][1]);const gilded=['panel','rim','gold','copper'].includes(f.material);g.addColorStop(0,shade(base,glowing?1.22:gilded?lum*1.46:lum*1.26));g.addColorStop(.30,shade(base,gilded?lum*1.18:lum));g.addColorStop(.64,shade(base,glowing?.95:lum*.86));g.addColorStop(1,shade(base,glowing?.65:lum*.52));path(c,p,g,glowing?'#8ed3dd':gilded?'#44341b':'#090c12',.45);
