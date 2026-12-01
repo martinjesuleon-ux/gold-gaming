@@ -6,7 +6,7 @@ function gatePilotEligible(n,p){
  return !!g&&!g.closed&&!g.completed&&!g.countdownPending&&!g.transition&&!p.gatePending&&!p.gateWaiting&&!p.deadUntil&&p.hp>0&&g.launchedWave===g.wave;
 }
 function npcPilotEligible(n,p,{now,sameZone,safeZone,cloaked}){
- return !!p&&p.hp>0&&!p.deadUntil&&!p.gatePending&&!p.cloaked&&!cloaked(p,now)&&sameZone(n,p)&&!safeZone(p)&&gatePilotEligible(n,p);
+ return !!p&&p.hp>0&&!p.deadUntil&&(!p.gatePending||!!p.portalJump239)&&!p.cloaked&&!cloaked(p,now)&&sameZone(n,p)&&!safeZone(p)&&gatePilotEligible(n,p);
 }
 // Normal-map pursuit cap is per pilot, not per zone. Gate waves remain unlimited.
 const NORMAL_PURSUIT_LIMIT=4;
