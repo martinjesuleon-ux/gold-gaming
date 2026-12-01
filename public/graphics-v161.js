@@ -620,7 +620,70 @@
    }
   }finally{c.restore();}
  }
-  function sprite(kind,color,angle=0){const dpr=Math.min(2,Math.max(1,root.devicePixelRatio||1)),theme=root.ggVisualTheme?.current()||'gold',directional=theme==='classic'&&kind==='classic-ship-goliath'&&!!root.ggClassicArt?.directionalGoliath,nostromoDirectional=theme!=='classic'&&(kind==='ship-nostromo'||!!goliathKey201(kind)),view=directional||nostromoDirectional?(Math.round((Number.isFinite(angle)?angle:0)*32/(2*Math.PI))%32+32)%32:0,key=theme+':'+kind+':'+color+':'+dpr+(directional||nostromoDirectional?':view'+view:'');if(cache.has(key)){const hit=cache.get(key);cache.delete(key);cache.set(key,hit);return hit;}const size=kind.startsWith('drone')?52:kind==='pet'?62:goliathKey201(kind)?192:nostromoDirectional?132:112,canvas=root.document.createElement('canvas');canvas.width=canvas.height=size*dpr;const c=canvas.getContext('2d');c.scale(dpr,dpr);c.translate(size/2,size/2);if(directional)root.ggClassicArt.directionalGoliath(c,color,view*2*Math.PI/32);else if(theme==='classic'&&kind.startsWith('classic-ship-')&&root.ggClassicArt?.pilot)root.ggClassicArt.pilot(c,kind,color,industrialRemaster);else if(theme==='classic'&&kind==='streuner-original'&&root.ggClassicArt?.streuner)root.ggClassicArt.streuner(c,color);else if(theme==='classic'&&kind==='ship-goliath'&&root.ggClassicArt?.goliath)root.ggClassicArt.goliath(c,color);else if(theme==='classic'&&/^classic-(lordakia|saimon)(-|$)/.test(kind)&&root.ggClassicArt?.alien)root.ggClassicArt.alien(c,kind,color);else if(theme==='classic'&&/^classic-(kristallin|kristallon|mordon|devolarium|cubikon)(-|$)/.test(kind)&&root.ggClassicArt?.largeAlien)root.ggClassicArt.largeAlien(c,kind,color);else if(theme==='classic'&&/^classic-(sibelonit|sibelon|lordakium|interceptor|vagrant|marauder|barracuda|saboteur|annihilator|deadly-battleray)(-|$)/.test(kind)&&root.ggClassicArt?.raider)root.ggClassicArt.raider(c,kind,color);else if(theme==='classic'&&kind.startsWith('drone')&&root.ggClassicArt?.vant)root.ggClassicArt.vant(c,kind,color);else if(theme!=='classic'&&/^drone-iris(?::[1-6])?$/.test(kind))iris189(c,color,Number(kind.split(':')[1])||6);else if(kind.startsWith('drone'))drone(c,color,kind);else if(theme==='classic'&&kind==='pet'&&root.ggClassicArt?.pet)root.ggClassicArt.pet(c,color);else if(kind==='pet')pet(c,color);else if(kind==='streuner-original')streunerHull(c,color);else if(['crystal','crystal-elite','scout-npc','claw','wing','armor','cube','pirate'].includes(kind))npcHull(c,kind,color);else if(goliathKey201(kind))goliathMesh188(c,color,false,view*2*Math.PI/32);else if(kind.startsWith('ship-')&&Object.hasOwn(shipProfiles,kind.slice(5))){const id=kind.slice(5);if(theme==='classic')industrialHull(c,id,color);else if(id==='nostromo')nostromoDetail184(c,color,false,view*2*Math.PI/32);else luxuryHull179(c,id,color);}else vessel(c,kind,color);if(theme==='classic'&&!directional)root.ggClassicArt?.finish(c,kind,color,size);const value={canvas,size};if(cache.size>=128)cache.delete(cache.keys().next().value);cache.set(key,value);return value;}
+
+ // RC216: compact original capsule and crescent-wing fighter. +X is forward.
+ function starterHull216(c,id,color,classic=false){
+  const egg=id==='phoenix',accent=/^#[0-9a-f]{6}$/i.test(color)?color:(egg?'#ab3038':'#abb8c6'),tau=2*Math.PI;
+  const grad=(x,y,X,Y,stops)=>{const g=c.createLinearGradient(x,y,X,Y);for(const [k,v] of stops)g.addColorStop(k,v);return g;};
+  const metal=grad(-28,-26,30,26,[[0,'#e5edf3'],[.18,'#8293a2'],[.34,'#354451'],[.52,'#15202b'],[.68,'#adbcc9'],[.84,'#536374'],[1,'#202a34']]);
+  const dark=grad(-24,-22,22,23,[[0,'#6d7b88'],[.29,'#303b48'],[.55,'#0c141e'],[.79,'#354453'],[1,'#090f16']]);
+  const paint=grad(-22,-20,24,24,[[0,egg?'#ffb6ac':'#edf8ff'],[.23,accent],[.5,egg?'#54121b':'#40515f'],[.72,accent],[1,'#17222c']]);
+  const glass=grad(-7,-12,19,13,[[0,'#f4fdff'],[.15,'#9bbccc'],[.30,'#334c61'],[.54,'#101b29'],[.73,'#30516c'],[1,'#080d16']]);
+  function shape(d,fill,stroke='#101720',w=1){const p=new Path2D(d);c.fillStyle=fill;c.fill(p);if(stroke){c.lineWidth=w;c.strokeStyle=stroke;c.stroke(p);}return p;}
+  function line(d,col,w=1){c.lineWidth=w;c.strokeStyle=col;c.stroke(new Path2D(d));}
+  function ellipse(x,y,rx,ry,fill,stroke,w=1){c.beginPath();c.ellipse(x,y,rx,ry,0,0,tau);c.fillStyle=fill;c.fill();if(stroke){c.lineWidth=w;c.strokeStyle=stroke;c.stroke();}}
+  function lamp(x,y,l=4,w=1.4){c.save();c.shadowColor='#55cfff';c.shadowBlur=classic?1:3;c.fillStyle='#60d9ff';c.fillRect(x,y-w/2,l,w);c.shadowBlur=0;c.fillStyle='#e6ffff';c.fillRect(x+.5,y-.3,Math.max(1,l-1),.6);c.restore();}
+  function rivet(x,y){ellipse(x,y,.7,.7,'#17212a','#b1bec9',.35);}
+  function vents(x,y,n){for(let j=0;j<n;j++){c.fillStyle='#080e16';c.fillRect(x+j*2.6,y,1.7,4);c.fillStyle='#71808c';c.fillRect(x+j*2.6,y,1.7,.5);}}
+  function enginePod(x,y,len,width){shape('M'+(x-len)+' '+(y-width)+' L'+(x+len-3)+' '+(y-width)+' L'+(x+len)+' '+y+' L'+(x+len-3)+' '+(y+width)+' L'+(x-len)+' '+(y+width)+'Z',metal);c.fillStyle='#101720';c.fillRect(x-len,y-width+1,4,2*width-2);lamp(x-len+.6,y,2,width*.85);line('M'+(x-len+5)+' '+(y-width+1)+' V'+(y+width-1),'#141b24',1.2);}
+  c.save();try{
+  if(egg){
+   for(const side of [-1,1]){c.save();c.scale(1,side);
+    shape('M6 8 Q5 14 -2 20 L-16 20 Q-21 19 -20 14 L-12 8Z',metal);
+    shape('M-2 15 L-3 19 -14 19 -16 15Z',paint);
+    line('M-12 9 L-12 16 -5 16','#cbd6df',.9);rivet(-17,17);
+    enginePod(13,10,9,3.3);lamp(18,10,3,1.4);c.restore();}
+   shape('M-20 -9 L-28 -8 -30 -4 -30 4 -28 8 -20 9Z',metal);
+   for(let j=0;j<3;j++)line('M'+(-27+j*2)+' -7 V7','#25313d',.85);
+   lamp(-29,-3,3,2);lamp(-29,3,3,2);
+   shape('M29 0 C29 -9 17 -17 1 -17 C-14 -17 -24 -10 -25 0 C-24 10 -14 17 1 17 C17 17 29 9 29 0Z',paint,'#0b1119',1.6);
+   shape('M-23 -8 Q-17 -15 -6 -15 L-2 -12 -9 -8 -9 8 -2 12 -6 15 Q-17 15 -23 8Z',dark);
+   for(const side of [-1,1]){c.save();c.scale(1,side);
+    shape('M-1 12 Q10 14 20 8 L24 5 26 7 Q16 16 2 16Z',metal);
+    line('M-19 9 Q-11 15 -4 13','#d3b4aa',.75);vents(-17,4,3);rivet(-5,14);rivet(13,12);lamp(20,6,4);c.restore();}
+   shape('M23 0 C21 -9 11 -12 3 -11 C-6 -10 -10 -6 -10 0 C-10 6 -6 10 3 11 C11 12 21 9 23 0Z',metal,'#0a111c',1);
+   shape('M20 0 C18 -7 10 -9 3 -9 C-4 -8 -7 -5 -7 0 C-7 5 -4 8 3 9 C10 9 18 7 20 0Z',glass,'#101c27',.85);
+   line('M-3 -6 Q7 -11 16 -4','#e0f6ff',.8);line('M20 -6 L24 -3 26 0','#dfe7ed',.7);
+  }else{
+   for(const side of [-1,1]){c.save();c.scale(1,side);
+    shape('M19 6 C20 12 28 21 35 29 L30 32 Q5 35 -15 25 L-27 18 -32 11 -18 7Z',dark,'#0a1018',1.6);
+    shape('M16 9 L29 25 33 29 Q11 31 -10 23 L-24 15 -17 11Z',metal);
+    shape('M20 12 L29 25 31 28 12 27 -5 22 -12 16Z',paint);
+    shape('M-10 17 L-4 25 -16 24 -26 18 -28 13 -20 12Z',dark);
+    line('M-23 15 L-11 22 11 28 29 29','#d0dfeb',.9);
+    line('M4 18 L11 23 24 26','#6ce6ff',1.3);line('M23 17 L29 26','#e2f9ff',.65);
+    enginePod(-18,10,13,5.3);enginePod(-18,19,10,4.4);
+    vents(-15,17,4);rivet(15,25);rivet(-8,24);lamp(7,23,6);lamp(25,28,4);c.restore();}
+   shape('M41 0 L27 -6 17 -11 -7 -13 -25 -9 -33 -5 -34 5 -25 9 -7 13 17 11 27 6Z',metal,'#080e17',1.5);
+   shape('M36 0 L23 -4 13 -8 -8 -9 -23 -6 -28 -3 -28 3 -23 6 -8 9 13 8 23 4Z',dark);
+   for(const side of [-1,1]){c.save();c.scale(1,side);
+    shape('M36 1 L24 5 13 9 -9 11 -21 8 -15 6 5 7 22 4Z',paint);
+    line('M30 2 L16 6 0 8','#dce9f3',.85);lamp(24,4,5);lamp(-12,7,6);vents(-22,2,4);rivet(-4,10);rivet(14,8);c.restore();}
+   shape('M24 0 L17 -6 -1 -6 -7 0 -1 6 17 6Z',metal);
+   shape('M20 0 L15 -4.6 0 -4.6 -4 0 0 4.6 15 4.6Z',glass,'#111b27',.75);
+   line('M1 -3 L14 -3 17 -1','#def8ff',.85);lamp(31,0,5,1.6);
+  }
+  }finally{c.restore();}
+ }
+ let leonovHalo216=null;
+ function drawLeonovAura216(c,t,detail=1){
+  if(!leonovHalo216){const a=root.document.createElement('canvas');a.width=a.height=160;const x=a.getContext('2d');if(!x)return;const gr=x.createRadialGradient(80,80,12,80,80,79);[[0,'rgba(37,126,255,0)'],[.35,'rgba(22,126,255,.10)'],[.57,'rgba(49,171,255,.25)'],[.7,'rgba(67,210,255,.15)'],[1,'rgba(0,80,255,0)']].forEach(([p,v])=>gr.addColorStop(p,v));x.fillStyle=gr;x.fillRect(0,0,160,160);leonovHalo216=a;}
+  const pulse=1+.035*Math.sin(t*.004);c.save();c.scale(pulse,pulse);c.globalAlpha=.85;c.drawImage(leonovHalo216,-67,-56,134,112);c.globalCompositeOperation='lighter';
+  for(let j=0;j<2;j++){c.save();c.rotate(t*.0007*(j?-.8:1)+j*Math.PI);c.globalAlpha=.48+j*.12;c.strokeStyle=j?'#8deaff':'#218fff';c.lineWidth=j?1.2:2;c.beginPath();c.ellipse(0,0,49+j*4,34+j*4,0,.3,Math.PI*1.25);c.stroke();c.restore();}
+  if(detail>.25){c.fillStyle='#d5f8ff';for(let j=0;j<6;j++){const a=t*.0014+j*Math.PI/3;c.globalAlpha=.35+.35*Math.sin(t*.004+j)**2;c.fillRect(Math.cos(a)*51,Math.sin(a)*38,1.4,1.4);}}c.restore();
+ }
+
+  function sprite(kind,color,angle=0){const dpr=Math.min(2,Math.max(1,root.devicePixelRatio||1)),theme=root.ggVisualTheme?.current()||'gold',directional=theme==='classic'&&kind==='classic-ship-goliath'&&!!root.ggClassicArt?.directionalGoliath,nostromoDirectional=theme!=='classic'&&(kind==='ship-nostromo'||!!goliathKey201(kind)),view=directional||nostromoDirectional?(Math.round((Number.isFinite(angle)?angle:0)*32/(2*Math.PI))%32+32)%32:0,key=theme+':'+kind+':'+color+':'+dpr+(directional||nostromoDirectional?':view'+view:'');if(cache.has(key)){const hit=cache.get(key);cache.delete(key);cache.set(key,hit);return hit;}const size=kind.startsWith('drone')?52:kind==='pet'?62:goliathKey201(kind)?192:nostromoDirectional?132:112,canvas=root.document.createElement('canvas');canvas.width=canvas.height=size*dpr;const c=canvas.getContext('2d');c.scale(dpr,dpr);c.translate(size/2,size/2);if(directional)root.ggClassicArt.directionalGoliath(c,color,view*2*Math.PI/32);else if(/^(?:classic-)?ship-(phoenix|leonov)(?::[^:]+)?$/.test(kind)&&typeof Path2D==='function')starterHull216(c,kind.replace(/^classic-/,'').slice(5).split(':')[0],color,theme==='classic');else if(theme==='classic'&&kind.startsWith('classic-ship-')&&root.ggClassicArt?.pilot)root.ggClassicArt.pilot(c,kind,color,industrialRemaster);else if(theme==='classic'&&kind==='streuner-original'&&root.ggClassicArt?.streuner)root.ggClassicArt.streuner(c,color);else if(theme==='classic'&&kind==='ship-goliath'&&root.ggClassicArt?.goliath)root.ggClassicArt.goliath(c,color);else if(theme==='classic'&&/^classic-(lordakia|saimon)(-|$)/.test(kind)&&root.ggClassicArt?.alien)root.ggClassicArt.alien(c,kind,color);else if(theme==='classic'&&/^classic-(kristallin|kristallon|mordon|devolarium|cubikon)(-|$)/.test(kind)&&root.ggClassicArt?.largeAlien)root.ggClassicArt.largeAlien(c,kind,color);else if(theme==='classic'&&/^classic-(sibelonit|sibelon|lordakium|interceptor|vagrant|marauder|barracuda|saboteur|annihilator|deadly-battleray)(-|$)/.test(kind)&&root.ggClassicArt?.raider)root.ggClassicArt.raider(c,kind,color);else if(theme==='classic'&&kind.startsWith('drone')&&root.ggClassicArt?.vant)root.ggClassicArt.vant(c,kind,color);else if(theme!=='classic'&&/^drone-iris(?::[1-6])?$/.test(kind))iris189(c,color,Number(kind.split(':')[1])||6);else if(kind.startsWith('drone'))drone(c,color,kind);else if(theme==='classic'&&kind==='pet'&&root.ggClassicArt?.pet)root.ggClassicArt.pet(c,color);else if(kind==='pet')pet(c,color);else if(kind==='streuner-original')streunerHull(c,color);else if(['crystal','crystal-elite','scout-npc','claw','wing','armor','cube','pirate'].includes(kind))npcHull(c,kind,color);else if(goliathKey201(kind))goliathMesh188(c,color,false,view*2*Math.PI/32);else if(kind.startsWith('ship-')&&Object.hasOwn(shipProfiles,kind.slice(5))){const id=kind.slice(5);if(theme==='classic')industrialHull(c,id,color);else if(id==='nostromo')nostromoDetail184(c,color,false,view*2*Math.PI/32);else luxuryHull179(c,id,color);}else vessel(c,kind,color);if(theme==='classic'&&!directional)root.ggClassicArt?.finish(c,kind,color,size);const value={canvas,size};if(cache.size>=128)cache.delete(cache.keys().next().value);cache.set(key,value);return value;}
  // RC204: premium VANT artwork, shared by map, shop and hangar.
  const vantArt204=new Map(),vantSkins204=Object.freeze({'#ff3838':'havoc','#398dff':'hercules','#ff8a24':'spartan'});
  function vantKey204(kind,color){const m=/^drone-(iris|apis|zeus)(?::[1-6])?$/.exec(kind);return m?m[1]+'-'+(vantSkins204[color]||'base'):null;}
@@ -753,5 +816,5 @@
  }
  function nameWidth(ctx,cache,name){const font=ctx.font;if(cache.name!==name||cache.font!==font||!Number.isFinite(cache.width)){cache.name=name;cache.font=font;cache.width=ctx.measureText(name).width;}return cache.width;}
  function safeRatio(value,max){return Number.isFinite(value)&&Number.isFinite(max)&&max>0?Math.max(0,Math.min(1,value/max)):0;}
- root.ggGraphics161={draw,pilotHudLayout206,vantHud205,vantHudData205,drawVant204,vantTextureUrl204,goliathTextureUrl201,goliathImage201,goliathPortrait188:(c,color)=>goliathMesh188(c,color,true),nostromoPortrait183:(c,color)=>nostromoDetail184(c,color,true),portal,droneColor,droneKind,droneAppearance,npcStyle,playerStyle,formationOffsets,labelLayout,cachedLabelLayout,nameWidth,safeRatio,sky};
+ root.ggGraphics161={draw,drawLeonovAura216,pilotHudLayout206,vantHud205,vantHudData205,drawVant204,vantTextureUrl204,goliathTextureUrl201,goliathImage201,goliathPortrait188:(c,color)=>goliathMesh188(c,color,true),nostromoPortrait183:(c,color)=>nostromoDetail184(c,color,true),portal,droneColor,droneKind,droneAppearance,npcStyle,playerStyle,formationOffsets,labelLayout,cachedLabelLayout,nameWidth,safeRatio,sky};
 })(window);
