@@ -329,7 +329,9 @@ document.addEventListener('DOMContentLoaded',()=>queueMicrotask(syncAmmoButtons)
 let damageNumbers=[],ownVitals161=[];
 function vitalDeltas161(prev,next){
  if(!prev||!next||prev.id!==next.id||prev.deadUntil||prev.maxHp!==next.maxHp||prev.maxShield!==next.maxShield)return [];
- return ['hp','shield'].flatMap(key=>Number.isFinite(prev[key])&&Number.isFinite(next[key])&&next[key]!==prev[key]?[{key,delta:next[key]-prev[key]}]:[]);
+ const changes=['hp','shield'].flatMap(key=>Number.isFinite(prev[key])&&Number.isFinite(next[key])&&next[key]!==prev[key]?[{key,delta:next[key]-prev[key]}]:[]);
+ const damage=changes.reduce((sum,v)=>sum+Math.max(0,-v.delta),0);
+ return [...(damage>0?[{key:'damage',delta:-damage}]:[]),...changes.filter(v=>v.delta>0)];
 }
 function recordVitals161(prev,next,t){
  for(const {key,delta} of vitalDeltas161(prev,next)){
@@ -342,12 +344,12 @@ function recordVitals161(prev,next,t){
 function drawVitals161(t){
  ownVitals161=ownVitals161.filter(v=>t-v.born<1350);
  const me=entities.get('p'+meId);if(!me||!ownVitals161.length)return;
- const q=screen(me.x,me.y),lanes={hp:0,shield:0};
+ const q=screen(me.x,me.y),lanes={damage:0,hp:0,shield:0};
  ctx.save();try{
   ctx.font='800 17px system-ui';ctx.textAlign='center';ctx.textBaseline='middle';ctx.lineJoin='round';ctx.lineWidth=3.5;ctx.strokeStyle='#081019';
   for(const v of ownVitals161){const a=Math.max(0,(t-v.born)/1350),n=lanes[v.key]++;if(Math.round(v.amount)===0)continue;
-   const x=q.x+(v.key==='hp'?-52:52),y=q.y-86-n*20-a*28,label=(v.sign>0?'+':'−')+fmt(Math.round(v.amount))+(v.key==='hp'?' PV':' ESC');
-   ctx.globalAlpha=Math.min(1,(1-a)*4);ctx.fillStyle=v.key==='shield'?(v.sign>0?'#69eaff':'#83b2ff'):v.sign>0?'#55f99a':'#ff645d';
+   const isDamage=v.key==='damage',x=q.x+(isDamage?0:v.key==='hp'?-64:64),y=q.y-(isDamage?100:72)-n*22-a*28,label=(v.sign>0?'+':'−')+fmt(Math.round(v.amount))+(isDamage?'':v.key==='hp'?' PV':' ESC');ctx.font=isDamage?'900 23px system-ui':'800 17px system-ui';
+   ctx.globalAlpha=Math.min(1,(1-a)*4);ctx.fillStyle=isDamage?'#ff645d':v.key==='shield'?'#69eaff':'#55f99a';
    ctx.strokeText(label,x,y);ctx.fillText(label,x,y);
   }
  }finally{ctx.restore();}
