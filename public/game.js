@@ -563,6 +563,56 @@ function createVolume156(doc){
    const fs=`precision mediump float;
  varying vec2 uv;uniform float time,mode,kind;
  float sq(float x){return x*x;}
+ float ridge159(float x,float w){return exp(-sq(x*w));}
+ float wave159(float x){return .5+.5*sin(x);}
+ vec3 plasma159(vec3 p,float theta,float rad){
+  float t=time, r=length(p.xy), z=p.z;
+  float twist=theta*5.+z*12.-t*3.2;
+  float arcs=pow(wave159(twist+1.8*sin(theta*3.+z*5.)),14.);
+  float fine=pow(wave159(theta*13.-z*18.+t*4.2),18.);
+  float corona=ridge159(rad-(.69+.045*sin(theta*6.+z*9.-t*2.)),14.);
+  float core=ridge159(rad-.47,12.);
+  float sparks=pow(wave159(theta*19.+z*26.-t*7.),22.);
+  vec3 purple=vec3(.59,.075,1.),cyan=vec3(.12,.85,1.);
+  return corona*(purple*(.20+arcs*2.2)+cyan*fine*1.25)+core*arcs*.38*cyan+sparks*corona*.62;
+ }
+ vec3 shield159(vec3 p,float theta,float rad){
+  float t=time,z=p.z;
+  float ripple=rad-.80+.025*sin(theta*6.+z*12.-t*4.);
+  float shell=ridge159(ripple,22.);
+  float lat=abs(fract(z*6.+.5)-.5);
+  float lon=abs(fract(theta*1.91+floor(z*6.+.5)*.5)-.5);
+  float cells=max(ridge159(lat,17.),ridge159(lon,20.));
+  float sweep=ridge159(z-.58*sin(t*2.5),10.);
+  float pulse=.55+.45*sin(t*5.-rad*22.);
+  return vec3(.055,.43,1.)*shell*(.35+cells*.95)+vec3(.32,.95,1.)*shell*sweep*(1.4+pulse)+vec3(.1,.46,1.)*ridge159(rad-.68,15.)*.25;
+ }
+ vec3 repair159(vec3 p,float theta,float rad){
+  float t=time,z=p.z,r=length(p.xy);
+  float helix=pow(wave159(theta*3.+z*14.-t*5.),17.);
+  float beam=ridge159(r-(.58+.08*sin(z*5.-t*2.)),17.);
+  float packets=pow(wave159(z*19.-t*7.),12.);
+  float shell=ridge159(rad-.73,14.);
+  float spokes=pow(wave159(theta*6.+t*.7),14.);
+  return vec3(.03,.85,.38)*beam*(.25+helix*2.)+vec3(.55,1.,.72)*beam*packets*helix*2.2+vec3(.12,.62,.35)*shell*(.15+spokes*.8);
+ }
+ vec3 target159(vec3 p,float theta,float rad){
+  float t=time,z=p.z;
+  float ring=ridge159(rad-.72,28.);
+  float az=theta+t*.32;
+  float segments=smoothstep(.2,.5,cos(az*4.));
+  float ticks=pow(wave159(az*24.),22.);
+  float plane=ridge159(z-.20*sin(t*1.8),14.);
+  float inner=ridge159(rad-.48,21.);
+  float scan=pow(wave159(theta-t*2.4),24.);
+  return vec3(1.,.48,.045)*ring*(segments*.85+ticks*.75)+vec3(1.,.88,.45)*ring*plane*1.5+vec3(1.,.65,.12)*inner*(ticks*.35+scan*.9);
+ }
+ vec3 premium159(vec3 p,float theta,float rad){
+  if(kind<.5)return plasma159(p,theta,rad);
+  if(kind<1.5)return shield159(p,theta,rad);
+  if(kind<2.5)return repair159(p,theta,rad);
+  return target159(p,theta,rad);
+ }
  vec3 base(){if(kind<.5)return vec3(.64,.13,1.);if(kind<1.5)return vec3(.08,.62,1.);if(kind<2.5)return vec3(.08,1.,.42);return vec3(1.,.59,.08);}
  void main(){
   vec2 q=uv*1.18;float rr=dot(q,q);
@@ -573,6 +623,10 @@ function createVolume156(doc){
    if(float(i)>=n)break;
    float z=-depth+(float(i)+.5)*2.*depth/n;
    float rad=length(vec3(q,z*1.18));
+   if(mode>1.5){
+    acc+=premium159(vec3(q,z*1.18),theta,rad)*2.*depth/n;
+    continue;
+   }
    float fil=pow(max(0.,sin(theta*8.+z*11.+time*2.2+sin(theta*3.-time)*1.5)),6.);
    float fine=pow(max(0.,sin(theta*16.-z*18.-time*2.8)),9.);
    float shell=exp(-sq((rad-.73)*11.));
@@ -584,7 +638,9 @@ function createVolume156(doc){
    acc+=tint*density*2.*depth/n;
   }
   float center=smoothstep(.16,.50,length(q));float edge=1.-smoothstep(.82,1.,length(q));
-  vec3 col=(1.-exp(-acc*(mode<.5?1.4:mode<1.5?2.1:3.2)))*center*edge;
+  if(mode>1.5)center=smoothstep(.14,.40,length(q));
+  vec3 col=(1.-exp(-acc*(mode<.5?1.4:mode<1.5?2.1:3.8)))*center*edge;
+  if(mode>1.5)col=pow(max(col,vec3(0.)),vec3(.88));
   gl_FragColor=vec4(col,1.);
  }`;
    function shader(type,src){const sh=gl.createShader(type);gl.shaderSource(sh,src);gl.compileShader(sh);if(!gl.getShaderParameter(sh,gl.COMPILE_STATUS))throw Error('Shader compilation failed');return sh;}
@@ -599,7 +655,7 @@ function createVolume156(doc){
   const id=codes.indexOf(code);if(failed||id<0||mode===null||![x,y,r,t,alpha].every(Number.isFinite)||r<=0||alpha<=0)return false;
   if(!gl&&!setup())return false;
   try{
-   if(t-stamp>=75||t<stamp||mode!==profile){
+   if(t-stamp>=(mode===2?50:75)||t<stamp||mode!==profile){
     gl.uniform1f(uniforms.time,(t%60000)/1000);gl.uniform1f(uniforms.mode,mode);
     for(let i=0;i<codes.length;i++){gl.viewport(i*size,0,size,size);gl.uniform1f(uniforms.kind,i);gl.drawArrays(gl.TRIANGLES,0,3);}
     ctx.clearRect(0,0,width,size);ctx.drawImage(gl.canvas,0,0);stamp=t;profile=mode;
