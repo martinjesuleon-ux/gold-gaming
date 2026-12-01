@@ -27,7 +27,7 @@ function createCombatQueue({valid,busy,clock=Date.now,schedule=setTimeout,waitMs
     try{x.run(finish);}catch{finish({ok:false,error:'No se pudo iniciar la acción'});}
     return;
    }
-   states.delete(p);
+   if(states.get(p)===s)states.delete(p);
   }
  }
  return {enqueue,has};
