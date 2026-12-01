@@ -445,11 +445,14 @@
  // Local +X is forward; projection preserves the nose direction in flight.
  function nostromoDetail184(c,color,portrait=false,heading=0){
   const faces=[],accent=/^#[0-9a-f]{6}$/i.test(color)?color:'#55c9e0';
-  const metals={hull:'#41494d',dark:'#24292e',rim:'#a6a5a1',gold:'#a38a57',paint:'#8b3935',glass:'#326d85',engine:'#b0ffff',panel:'#29616b',bronze:'#725035',ceramic:'#a48e77',rubber:'#131a20',copper:'#c17d45',white:'#d2e3de'};
+  const metals={hull:'#252932',dark:'#10141b',rim:'#d4ae60',gold:'#c69b46',paint:'#bd913e',glass:'#264451',engine:'#a7e5ed',panel:'#a17c37',bronze:'#80602c',ceramic:'#4a4b4b',rubber:'#0b0e13',copper:'#b58b49',white:'#d4c8a3'};
   const sub=(a,b)=>a.map((x,i)=>x-b[i]),dot=(a,b)=>a.reduce((n,x,i)=>n+x*b[i],0),cross=(a,b)=>[a[1]*b[2]-a[2]*b[1],a[2]*b[0]-a[0]*b[2],a[0]*b[1]-a[1]*b[0]];
   const avg=vs=>vs.reduce((a,v)=>a.map((x,i)=>x+v[i]/vs.length),[0,0,0]);
   const view=portrait?[.40,.58,1]:[.14,.31,1],light=[.38,-.52,.76],ca=Math.cos(heading),sa=Math.sin(heading);
-  const rotate=v=>[v[0]*ca-v[1]*sa,v[0]*sa+v[1]*ca,v[2]];
+  // RC186: rear span reduced 22%; transition to the unchanged pointed nose.
+  const taper186=x=>.78+.22*Math.max(0,Math.min(1,(x+6)/28));
+  const shape186=v=>[v[0],v[1]*taper186(v[0]),v[2]];
+  const rotate=v=>{const [x,y,z]=shape186(v);return [x*ca-y*sa,x*sa+y*ca,z];};
   const project=v=>[v[0]-view[0]*v[2],.92*(v[1]-view[1]*v[2])];
   function shade(hex,l){return '#'+[1,3,5].map(i=>Math.max(0,Math.min(255,Math.round(parseInt(hex.slice(i,i+2),16)*l))).toString(16).padStart(2,'0')).join('');}
   function add(vs,material,center){vs=vs.map(rotate);center=rotate(center);let n=cross(sub(vs[1],vs[0]),sub(vs[2],vs[0])),m=Math.hypot(...n);if(m<.001)return;n=n.map(x=>x/m);const mid=avg(vs);if(dot(n,sub(mid,center))<0){vs=vs.slice().reverse();n=n.map(x=>-x);}if(dot(n,view)<=.001)return;faces.push({vs,n,mid,depth:dot(mid,view),material});}
@@ -492,10 +495,10 @@
   c.save();try{
    if(portrait)c.rotate(.45);
    // Subtle rear bloom stays underneath the geometry.
-   for(const side of [-1,1]){const [x,y]=project(rotate([-10,side*22,6])),g=c.createRadialGradient(x,y,0,x,y,9);g.addColorStop(0,'#d9ffffbb');g.addColorStop(.28,'#5ceeff88');g.addColorStop(1,'#32bfff00');c.fillStyle=g;c.fillRect(x-9,y-9,18,18);}
+   for(const side of [-1,1]){const [x,y]=project(rotate([-10,side*22,6])),g=c.createRadialGradient(x,y,0,x,y,9);g.addColorStop(0,'#d9ffff88');g.addColorStop(.28,'#5ceeff48');g.addColorStop(1,'#32bfff00');c.fillStyle=g;c.fillRect(x-9,y-9,18,18);}
    faces.sort((a,b)=>a.depth-b.depth);
    for(const f of faces){const p=f.vs.map(project),base=metals[f.material]||metals.hull,lum=Math.max(.37,Math.min(1.55,.70+Math.max(0,dot(f.n,light))*.83)),glowing=f.material==='engine'||f.material==='glass';
-    const g=c.createLinearGradient(p[0][0],p[0][1],p[2][0],p[2][1]);g.addColorStop(0,shade(base,glowing?1.35:lum*1.19));g.addColorStop(.48,shade(base,glowing?1.08:lum));g.addColorStop(1,shade(base,glowing?.65:lum*.68));path(c,p,g,glowing?'#a4f5ff':'#0a111a',.45);
+    const g=c.createLinearGradient(p[0][0],p[0][1],p[2][0],p[2][1]);const gilded=['paint','panel','rim','gold','copper'].includes(f.material);g.addColorStop(0,shade(base,glowing?1.22:gilded?lum*1.46:lum*1.26));g.addColorStop(.30,shade(base,gilded?lum*1.18:lum));g.addColorStop(.64,shade(base,glowing?.95:lum*.86));g.addColorStop(1,shade(base,glowing?.65:lum*.52));path(c,p,g,glowing?'#8ed3dd':gilded?'#44341b':'#090c12',.45);
     const center=project(f.mid);
     if(!glowing&&f.vs.length===4){const e0=p[0],e1=p[1];c.beginPath();c.moveTo(e0[0]*.87+center[0]*.13,e0[1]*.87+center[1]*.13);c.lineTo(e1[0]*.87+center[0]*.13,e1[1]*.87+center[1]*.13);c.strokeStyle=shade(base,Math.min(1.6,lum*1.45));c.lineWidth=.45;c.stroke();}
     if(f.material==='paint'||f.material==='panel'){c.save();c.beginPath();p.forEach(([x,y],i)=>i?c.lineTo(x,y):c.moveTo(x,y));c.closePath();c.clip();c.fillStyle='rgba(215,231,242,.13)';for(let j=0;j<7;j++)c.fillRect(center[0]-5+j*1.7,center[1]-3+(j%3)*2,.9,.5);c.restore();}
