@@ -443,15 +443,16 @@
  }
   // RC183 — original Nostromo prototype, actual polygonal 3D geometry baked into a 2D sprite.
  // Local +X is forward; projection preserves the nose direction in flight.
- function nostromoMesh183(c,color,portrait=false){
+ function nostromoDetail184(c,color,portrait=false,heading=0){
   const faces=[],accent=/^#[0-9a-f]{6}$/i.test(color)?color:'#55c9e0';
-  const metals={hull:'#667581',dark:'#26343e',rim:'#a3aeb2',gold:'#a28147',paint:'#b16a38',glass:'#5ac3de',engine:'#8cf6ff',panel:accent};
+  const metals={hull:'#666c70',dark:'#24292e',rim:'#a6a5a1',gold:'#a38a57',paint:'#a65e36',glass:'#326d85',engine:'#b0ffff',panel:accent,bronze:'#725035',ceramic:'#a48e77',rubber:'#131a20',copper:'#c17d45',white:'#d2e3de'};
   const sub=(a,b)=>a.map((x,i)=>x-b[i]),dot=(a,b)=>a.reduce((n,x,i)=>n+x*b[i],0),cross=(a,b)=>[a[1]*b[2]-a[2]*b[1],a[2]*b[0]-a[0]*b[2],a[0]*b[1]-a[1]*b[0]];
   const avg=vs=>vs.reduce((a,v)=>a.map((x,i)=>x+v[i]/vs.length),[0,0,0]);
-  const view=portrait?[.40,.58,1]:[.14,.31,1],light=[.38,-.52,.76];
-  const project=v=>[v[0]-view[0]*v[2],.87*(v[1]-view[1]*v[2])];
+  const view=portrait?[.40,.58,1]:[.14,.31,1],light=[.38,-.52,.76],ca=Math.cos(heading),sa=Math.sin(heading);
+  const rotate=v=>[v[0]*ca-v[1]*sa,v[0]*sa+v[1]*ca,v[2]];
+  const project=v=>[v[0]-view[0]*v[2],.92*(v[1]-view[1]*v[2])];
   function shade(hex,l){return '#'+[1,3,5].map(i=>Math.max(0,Math.min(255,Math.round(parseInt(hex.slice(i,i+2),16)*l))).toString(16).padStart(2,'0')).join('');}
-  function add(vs,material,center){let n=cross(sub(vs[1],vs[0]),sub(vs[2],vs[0])),m=Math.hypot(...n);if(m<.001)return;n=n.map(x=>x/m);const mid=avg(vs);if(dot(n,sub(mid,center))<0){vs=vs.slice().reverse();n=n.map(x=>-x);}if(dot(n,view)<=.001)return;faces.push({vs,n,mid,depth:dot(mid,view),material});}
+  function add(vs,material,center){vs=vs.map(rotate);center=rotate(center);let n=cross(sub(vs[1],vs[0]),sub(vs[2],vs[0])),m=Math.hypot(...n);if(m<.001)return;n=n.map(x=>x/m);const mid=avg(vs);if(dot(n,sub(mid,center))<0){vs=vs.slice().reverse();n=n.map(x=>-x);}if(dot(n,view)<=.001)return;faces.push({vs,n,mid,depth:dot(mid,view),material});}
   function solid(rings,material,select){
    const center=avg(rings.flat());for(let i=0;i<rings.length-1;i++)for(let j=0;j<rings[i].length;j++){const k=(j+1)%rings[i].length;add([rings[i][j],rings[i+1][j],rings[i+1][k],rings[i][k]],select?.(i,j)||material,center);}add(rings[0],material,center);add(rings.at(-1),material,center);
   }
@@ -460,10 +461,15 @@
   function prism(points,z0,z1,material){solid([points.map(([x,y])=>[x,y,z0]),points.map(([x,y])=>[x,y,z1])],material);}
   function fin(x,y,side){const pts=[[-22,y,5],[-12,y,6],[0,y,20],[-8,y,25],[-25,y,9]];solid([pts.map(v=>[v[0],v[1]-side*1.4,v[2]]),pts.map(v=>[v[0],v[1]+side*1.4,v[2]])],'paint');}
   // Deep graphite fuselage, raised cockpit, long wedge nose and segmented plating.
-  hull([[-36,0,3,6,4],[-29,0,5,12,7],[-10,0,5,13,8],[12,0,4,10,6],[30,0,2,5,3],[45,0,1,.9,.9]],'hull',(i,j)=>i>=3?(j===1||j===2?'paint':'dark'):j===1?'rim':j===2?'panel':'hull');
+  hull([[-36,0,3,6,4],[-29,0,5,11,7],[-17,0,6,12,8],[-6,0,5,11,7],[12,0,4,9,6],[24,0,3,7,4],[36,0,1.5,3,2],[47,0,1,.65,.65]],'hull',(i,j)=>i>=3?(j===1||j===2?'paint':'dark'):j===1?'rim':j===2?'panel':'hull');
   hull([[-13,0,11,5,3],[-4,0,15,6,4],[10,0,12,4,3],[20,0,7,2,1]],'glass',(i,j)=>j===1||j===2?'glass':'dark');
   for(const side of [-1,1]){
    const y=side*23;
+   // Exposed mechanical spars, layered thermal panels and forward intakes.
+   hull([[-34,side*15,6,2.1,2.1],[-15,side*15,8,2.1,2.1],[4,side*11,6,1.5,1.5]],'ceramic');
+   hull([[-32,side*18,8,1.2,1.2],[-16,side*19,9,1.2,1.2],[-6,side*14,8,1,1]],'copper');
+   prism([[-16,side*9],[-11,side*10],[-4,side*8],[-9,side*6]],10,12,'bronze');
+   for(let i=0;i<4;i++){const x=-27+i*4;prism([[x,side*19],[x+1.5,side*19],[x+1.5,side*24],[x,side*24]],13,14,'rubber');}
    // Swept armor wings and separated propulsion nacelles.
    prism([[-31,side*9],[-36,side*25],[-20,side*36],[2,side*30],[12,side*12],[-7,side*13]],0,5,'dark');
    prism([[-28,side*13],[-29,side*28],[-14,side*32],[1,side*25],[5,side*15]],5,8,'paint');
@@ -473,13 +479,18 @@
    prism([[-23,side*28],[-15,side*34],[-5,side*29],[-14,side*23]],8,9,'gold');
    hull([[5,side*11,5,2.4,2.6],[18,side*11,4,2.2,2],[32,side*10,3,1.2,1.2]],'dark',(i,j)=>j===1?'rim':'dark');
    fin(-10,side*15,side);
+   const blade=[[-31,side*28,7],[-18,side*28,10],[-5,side*25,17],[-23,side*29,13]];solid([blade,blade.map(v=>[v[0],v[1]+side*1.3,v[2]])],'dark');
+   hull([[-34,y,12,4,2],[-30,y,13,4,2],[-19,y,12,3,2]],'bronze');
+   hull([[-5,y,7,4,4],[0,y,7,4,4],[2,y,7,2.9,2.9]],'white');
+   hull([[1,y,7,2.8,2.8],[3,y,7,2.5,2.5]],'engine');
+   for(let i=0;i<3;i++){const x=8+i*4;prism([[x,side*5],[x+2,side*5],[x+3,side*8],[x+1,side*8]],6,7,'rim');}
    // Small graphite fin tip, mechanical rail and bright energy strip.
    prism([[-22,side*18],[-16,side*19],[-10,side*18],[-15,side*17]],8,10,'panel');
   }
   c.save();try{
    if(portrait)c.rotate(.34);
    // Subtle rear bloom stays underneath the geometry.
-   for(const side of [-1,1]){const [x,y]=project([-41,side*23,5]),g=c.createRadialGradient(x,y,0,x,y,9);g.addColorStop(0,'#d9ffffbb');g.addColorStop(.28,'#5ceeff88');g.addColorStop(1,'#32bfff00');c.fillStyle=g;c.fillRect(x-9,y-9,18,18);}
+   for(const side of [-1,1]){const [x,y]=project(rotate([-41,side*23,5])),g=c.createRadialGradient(x,y,0,x,y,9);g.addColorStop(0,'#d9ffffbb');g.addColorStop(.28,'#5ceeff88');g.addColorStop(1,'#32bfff00');c.fillStyle=g;c.fillRect(x-9,y-9,18,18);}
    faces.sort((a,b)=>a.depth-b.depth);
    for(const f of faces){const p=f.vs.map(project),base=metals[f.material]||metals.hull,lum=Math.max(.37,Math.min(1.55,.70+Math.max(0,dot(f.n,light))*.83)),glowing=f.material==='engine'||f.material==='glass';
     const g=c.createLinearGradient(p[0][0],p[0][1],p[2][0],p[2][1]);g.addColorStop(0,shade(base,glowing?1.35:lum*1.19));g.addColorStop(.48,shade(base,glowing?1.08:lum));g.addColorStop(1,shade(base,glowing?.65:lum*.68));path(c,p,g,glowing?'#a4f5ff':'#0a111a',.45);
@@ -489,8 +500,8 @@
    }
   }finally{c.restore();}
  }
-  function sprite(kind,color,angle=0){const dpr=Math.min(2,Math.max(1,root.devicePixelRatio||1)),theme=root.ggVisualTheme?.current()||'gold',directional=theme==='classic'&&kind==='classic-ship-goliath'&&!!root.ggClassicArt?.directionalGoliath,view=directional?(Math.round((Number.isFinite(angle)?angle:0)*32/(2*Math.PI))%32+32)%32:0,key=theme+':'+kind+':'+color+':'+dpr+(directional?':view'+view:'');if(cache.has(key)){const hit=cache.get(key);cache.delete(key);cache.set(key,hit);return hit;}const size=kind.startsWith('drone')?52:kind==='pet'?62:112,canvas=root.document.createElement('canvas');canvas.width=canvas.height=size*dpr;const c=canvas.getContext('2d');c.scale(dpr,dpr);c.translate(size/2,size/2);if(directional)root.ggClassicArt.directionalGoliath(c,color,view*2*Math.PI/32);else if(theme==='classic'&&kind.startsWith('classic-ship-')&&root.ggClassicArt?.pilot)root.ggClassicArt.pilot(c,kind,color,industrialRemaster);else if(theme==='classic'&&kind==='streuner-original'&&root.ggClassicArt?.streuner)root.ggClassicArt.streuner(c,color);else if(theme==='classic'&&kind==='ship-goliath'&&root.ggClassicArt?.goliath)root.ggClassicArt.goliath(c,color);else if(theme==='classic'&&/^classic-(lordakia|saimon)(-|$)/.test(kind)&&root.ggClassicArt?.alien)root.ggClassicArt.alien(c,kind,color);else if(theme==='classic'&&/^classic-(kristallin|kristallon|mordon|devolarium|cubikon)(-|$)/.test(kind)&&root.ggClassicArt?.largeAlien)root.ggClassicArt.largeAlien(c,kind,color);else if(theme==='classic'&&/^classic-(sibelonit|sibelon|lordakium|interceptor|vagrant|marauder|barracuda|saboteur|annihilator|deadly-battleray)(-|$)/.test(kind)&&root.ggClassicArt?.raider)root.ggClassicArt.raider(c,kind,color);else if(theme==='classic'&&kind.startsWith('drone')&&root.ggClassicArt?.vant)root.ggClassicArt.vant(c,kind,color);else if(kind.startsWith('drone'))drone(c,color,kind);else if(theme==='classic'&&kind==='pet'&&root.ggClassicArt?.pet)root.ggClassicArt.pet(c,color);else if(kind==='pet')pet(c,color);else if(kind==='streuner-original')streunerHull(c,color);else if(['crystal','crystal-elite','scout-npc','claw','wing','armor','cube','pirate'].includes(kind))npcHull(c,kind,color);else if(kind.startsWith('ship-')&&Object.hasOwn(shipProfiles,kind.slice(5))){const id=kind.slice(5);if(theme==='classic')industrialHull(c,id,color);else if(id==='nostromo')nostromoMesh183(c,color);else luxuryHull179(c,id,color);}else vessel(c,kind,color);if(theme==='classic'&&!directional)root.ggClassicArt?.finish(c,kind,color,size);const value={canvas,size};if(cache.size>=128)cache.delete(cache.keys().next().value);cache.set(key,value);return value;}
- function draw(c,kind,color,angle=0,assetKey){if(root.ggClassicPack?.draw(c,assetKey||'sprite:'+kind,{angle,rotated:true,time:performance.now()})||(assetKey&&root.ggClassicPack?.draw(c,'sprite:'+kind,{angle,rotated:true,time:performance.now()})))return;const s=sprite(kind,color,angle),undo=kind==='classic-ship-goliath'&&root.ggVisualTheme?.current()==='classic'&&!!root.ggClassicArt?.directionalGoliath&&Number.isFinite(angle)&&angle!==0;if(undo){c.save();c.rotate(-angle);}c.drawImage(s.canvas,-s.size/2,-s.size/2,s.size,s.size);if(undo)c.restore();}
+  function sprite(kind,color,angle=0){const dpr=Math.min(2,Math.max(1,root.devicePixelRatio||1)),theme=root.ggVisualTheme?.current()||'gold',directional=theme==='classic'&&kind==='classic-ship-goliath'&&!!root.ggClassicArt?.directionalGoliath,nostromoDirectional=theme!=='classic'&&kind==='ship-nostromo',view=directional||nostromoDirectional?(Math.round((Number.isFinite(angle)?angle:0)*32/(2*Math.PI))%32+32)%32:0,key=theme+':'+kind+':'+color+':'+dpr+(directional||nostromoDirectional?':view'+view:'');if(cache.has(key)){const hit=cache.get(key);cache.delete(key);cache.set(key,hit);return hit;}const size=kind.startsWith('drone')?52:kind==='pet'?62:112,canvas=root.document.createElement('canvas');canvas.width=canvas.height=size*dpr;const c=canvas.getContext('2d');c.scale(dpr,dpr);c.translate(size/2,size/2);if(directional)root.ggClassicArt.directionalGoliath(c,color,view*2*Math.PI/32);else if(theme==='classic'&&kind.startsWith('classic-ship-')&&root.ggClassicArt?.pilot)root.ggClassicArt.pilot(c,kind,color,industrialRemaster);else if(theme==='classic'&&kind==='streuner-original'&&root.ggClassicArt?.streuner)root.ggClassicArt.streuner(c,color);else if(theme==='classic'&&kind==='ship-goliath'&&root.ggClassicArt?.goliath)root.ggClassicArt.goliath(c,color);else if(theme==='classic'&&/^classic-(lordakia|saimon)(-|$)/.test(kind)&&root.ggClassicArt?.alien)root.ggClassicArt.alien(c,kind,color);else if(theme==='classic'&&/^classic-(kristallin|kristallon|mordon|devolarium|cubikon)(-|$)/.test(kind)&&root.ggClassicArt?.largeAlien)root.ggClassicArt.largeAlien(c,kind,color);else if(theme==='classic'&&/^classic-(sibelonit|sibelon|lordakium|interceptor|vagrant|marauder|barracuda|saboteur|annihilator|deadly-battleray)(-|$)/.test(kind)&&root.ggClassicArt?.raider)root.ggClassicArt.raider(c,kind,color);else if(theme==='classic'&&kind.startsWith('drone')&&root.ggClassicArt?.vant)root.ggClassicArt.vant(c,kind,color);else if(kind.startsWith('drone'))drone(c,color,kind);else if(theme==='classic'&&kind==='pet'&&root.ggClassicArt?.pet)root.ggClassicArt.pet(c,color);else if(kind==='pet')pet(c,color);else if(kind==='streuner-original')streunerHull(c,color);else if(['crystal','crystal-elite','scout-npc','claw','wing','armor','cube','pirate'].includes(kind))npcHull(c,kind,color);else if(kind.startsWith('ship-')&&Object.hasOwn(shipProfiles,kind.slice(5))){const id=kind.slice(5);if(theme==='classic')industrialHull(c,id,color);else if(id==='nostromo')nostromoDetail184(c,color,false,view*2*Math.PI/32);else luxuryHull179(c,id,color);}else vessel(c,kind,color);if(theme==='classic'&&!directional)root.ggClassicArt?.finish(c,kind,color,size);const value={canvas,size};if(cache.size>=128)cache.delete(cache.keys().next().value);cache.set(key,value);return value;}
+ function draw(c,kind,color,angle=0,assetKey){if(root.ggClassicPack?.draw(c,assetKey||'sprite:'+kind,{angle,rotated:true,time:performance.now()})||(assetKey&&root.ggClassicPack?.draw(c,'sprite:'+kind,{angle,rotated:true,time:performance.now()})))return;const s=sprite(kind,color,angle),undo=((kind==='classic-ship-goliath'&&root.ggVisualTheme?.current()==='classic'&&!!root.ggClassicArt?.directionalGoliath)||(kind==='ship-nostromo'&&root.ggVisualTheme?.current()!=='classic'))&&Number.isFinite(angle)&&angle!==0;if(undo){c.save();c.rotate(-angle);}c.drawImage(s.canvas,-s.size/2,-s.size/2,s.size,s.size);if(undo)c.restore();}
  function portal(c,color,t,kind){
   if((kind&&root.ggClassicPack?.draw(c,'portal:'+kind,{time:t}))||root.ggClassicPack?.draw(c,'portal:default',{time:t}))return;
   if(root.ggVisualTheme?.current()==='classic'&&root.ggClassicArt?.portal){root.ggClassicArt.portal(c,color,t);return;}
@@ -580,5 +591,5 @@
  }
  function nameWidth(ctx,cache,name){const font=ctx.font;if(cache.name!==name||cache.font!==font||!Number.isFinite(cache.width)){cache.name=name;cache.font=font;cache.width=ctx.measureText(name).width;}return cache.width;}
  function safeRatio(value,max){return Number.isFinite(value)&&Number.isFinite(max)&&max>0?Math.max(0,Math.min(1,value/max)):0;}
- root.ggGraphics161={draw,nostromoPortrait183:(c,color)=>nostromoMesh183(c,color,true),portal,droneColor,droneKind,droneAppearance,npcStyle,playerStyle,formationOffsets,labelLayout,cachedLabelLayout,nameWidth,safeRatio,sky};
+ root.ggGraphics161={draw,nostromoPortrait183:(c,color)=>nostromoDetail184(c,color,true),portal,droneColor,droneKind,droneAppearance,npcStyle,playerStyle,formationOffsets,labelLayout,cachedLabelLayout,nameWidth,safeRatio,sky};
 })(window);
