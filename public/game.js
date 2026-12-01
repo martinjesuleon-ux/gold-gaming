@@ -111,7 +111,7 @@ function join(){if(!profile||!socket.connected||joinPending)return;clearJoinRetr
  joinAttempts=0;recovering=false;meId=res.id;world=res.world;joined=true;socket.timeout(3000).emit('gg164:rsbStatus',(err,r)=>{if(!err)rsbCooldown164(r);});socket.emit('v13:ammo',selectedAmmo);syncAmmoButtons();selected=null;attacking=false;dest=null;pendingSelectUntil=pendingAttackUntil=0;combatCommandSerial++;entities.clear();state={players:[],npcs:[],boxes:[]};$('hangar').hidden=true;$('hud').hidden=false;$('connection').hidden=true;$('launch').disabled=false;$('pilotName').textContent=profile.name;window.dispatchEvent(new Event('gg13:refresh'));});
 }
 socket.on('connect',()=>{joinGeneration++;joinPending=false;joinAttempts=0;clearJoinRetry();connectionText(profile?'Recuperando sesión…':'Servidor conectado · listo para despegar');$('launch').disabled=!!profile;if(profile)join();});
-socket.on('disconnect',()=>{window.ggCombatAudio?.engine?.(0,false);impact143?.clear();joinGeneration++;joinPending=false;clearJoinRetry();recovering=recovering||joined;joined=false;networkDecoder?.reset();networkBytes=networkFrames=networkSkipped=0;networkSince=null;selected=null;attacking=false;dest=null;pendingSelectUntil=pendingAttackUntil=0;combatCommandSerial++;dragging=false;entities.clear();state={players:[],npcs:[],boxes:[]};lasers=[];damageNumbers=[];ownVitals161=[];kamiEffects=[];mineEffects=[];techEffects153=[];leechTrails154.clear();repairTrails160.clear();techTrails163.clear();shipTrails168.clear();shipBursts168.length=0;podFields170.clear();connectionText('Sin conexión · reconectando');$('launch').disabled=true;if(recovering)$('connection').hidden=false;});
+socket.on('disconnect',()=>{window.ggCombatAudio?.engine?.(0,false);impact143?.clear();joinGeneration++;joinPending=false;clearJoinRetry();recovering=recovering||joined;joined=false;networkDecoder?.reset();networkBytes=networkFrames=networkSkipped=0;networkSince=null;selected=null;attacking=false;dest=null;pendingSelectUntil=pendingAttackUntil=0;combatCommandSerial++;dragging=false;entities.clear();state={players:[],npcs:[],boxes:[]};lasers=[];damageNumbers=[];ownVitals161=[];kamiEffects=[];mineEffects=[];techEffects153=[];leechTrails154.clear();repairTrails160.clear();techTrails163.clear();shipTrails168.clear();shipBursts168.length=0;podFields170.clear();propulsionTrails173.clear();connectionText('Sin conexión · reconectando');$('launch').disabled=true;if(recovering)$('connection').hidden=false;});
 socket.on('connect_error',()=>{connectionText('Conectando… el hosting podría estar iniciando.');});
 $('launch').disabled=true;$('join').addEventListener('submit',e=>{e.preventDefault();profile={name:$('nick').value.trim(),ship:new FormData(e.currentTarget).get('ship')};join();});
 let logoutUntil=0,logoutBusy=false,logoutGeneration=0;
@@ -363,7 +363,7 @@ const impact143=window.ggImpact143?.create();
 socket.on('gg143:npcDestroyed',e=>{if(joined&&e&&impact143?.add('death',e.x,e.y,performance.now(),e.large,'n'+e.id))window.ggCombatAudio?.impact?.('death',e.x,e.y,camera);});
 socket.on('gg:laserDamage',receiveLaserDamage);
 socket.on('laser',l=>{if(!joined||!validLaserEffect(l))return;window.ggCombatAudio?.shot(l,camera,meId);const projectiles=window.ggProjectiles238;let source=entities.get('p'+l.sourceId);const target=entities.get('n'+l.targetId)||entities.get('p'+l.targetId);if(!source&&l.kind==='player'&&l.pilotShot!==false){const p=state.players.find(p=>Math.hypot(p.x-l.x,p.y-l.y)<90);if(p)source=entities.get('p'+p.id);}const pair=l.kind==='player'&&l.pilotShot!==false&&projectiles?.pairedPilotGeometry?projectiles.pairedPilotGeometry(l,source,target):null;const rocketVisual=l.kind==='rocket'&&projectiles?.rocketGeometry?projectiles.rocketGeometry(l,source,target):null;if(rocketVisual&&l.sourceId===meId)window.dispatchEvent(new CustomEvent('gg126:rocketFired',{detail:{ammo:l.ammo,launcher:rocketVisual.launcher}}));const own=l.kind==='player'&&l.pilotShot!==false&&(l.sourceId===meId||source?.data?.id===meId);let id=0;if(own){id=++laserDiag.lastId;if(trace148&&trace148.received.length<100)trace148.received.push(performance.now());laserDiag.received++;laserDiag.kind=l.ammo||l.kind;laserDiag.drawn=0;if(pair)laserDiag.paired++;}appendEffect(lasers,{...l,...(pair?{pair}:{}),...(rocketVisual?{rocketVisual}:{}),diagnosticId:id},projectiles?.ROCKET_LIFE||projectiles?.LIFE||500,250,performance.now());});
-socket.on('state',packet=>{if(!joined)return;const measuring=networkDiagnosticsVisible();if(measuring){if(networkSince===null)networkSince=performance.now();networkBytes+=networkTextEncoder.encode(JSON.stringify(packet)).length;networkFrames++;}const s=networkDecoder?networkDecoder.decode(packet):packet;if(!s){if(measuring)networkSkipped++;return;}if(state.map!==s.map){impact143?.clear();resetCombatSync();dragging=false;entities.clear();selected=null;attacking=false;dest=null;lasers=[];damageNumbers=[];ownVitals161=[];kamiEffects=[];mineEffects=[];techEffects153=[];leechTrails154.clear();repairTrails160.clear();techTrails163.clear();shipTrails168.clear();shipBursts168.length=0;podFields170.clear();}const received=performance.now();if(state.map===s.map){recordVitals161(state.players.find(p=>p.id===meId),s.players.find(p=>p.id===meId),received);recordShipFx168(state,s,received,Date.now());}state=s;const present=new Set();for(const [list,prefix] of [[s.players,'p'],[s.npcs,'n']])for(const o of list){const k=prefix+o.id;present.add(k);const old=entities.get(k);if(old&&distance(old.data,o)<1100){const kind=window.ggImpact143?.transition(old.data,o);if((kind==='shield'||(kind==='death'&&prefix==='p'))&&impact143?.add(kind,o.x,o.y,received,o.type==='boss'||/uber|kristallon|sibelon/i.test(o.name||''),k))window.ggCombatAudio?.impact?.(kind,o.x,o.y,camera,o.id===meId);}if(old&&distance(old.data,o)<1100&&!o.deadUntil&&!old.data.deadUntil){old.tx=o.x;old.ty=o.y;old.ta=o.angle;old.data=o;old.motion=window.ggMotion236?.record(old.motion,o,s.time,received);if(prefix==='p'){old.petMotion=window.ggCompanions237?.recordPet(window.ggMotion236,old.petMotion,o.pet,s.time,received);if(!o.pet||!Number.isFinite(o.pet.x)||!Number.isFinite(o.pet.y))old.petVisual=null;}}else{entities.set(k,{x:o.x,y:o.y,tx:o.x,ty:o.y,a:o.angle,ta:o.angle,data:o,motion:window.ggMotion236?.record(null,o,s.time,received),petMotion:prefix==='p'?window.ggCompanions237?.recordPet(window.ggMotion236,null,o.pet,s.time,received):null});if(o.id===meId){camera.x=o.x;camera.y=o.y;}}}for(const k of entities.keys())if(!present.has(k))entities.delete(k);const p=s.players.find(p=>p.id===meId);if(p){const now=performance.now();if(now>pendingSelectUntil)selected=p.target;if(now>pendingAttackUntil)attacking=p.attack;if(p.deadUntil){resetCombatSync();selected=null;attacking=false;dest=null;}}});
+socket.on('state',packet=>{if(!joined)return;const measuring=networkDiagnosticsVisible();if(measuring){if(networkSince===null)networkSince=performance.now();networkBytes+=networkTextEncoder.encode(JSON.stringify(packet)).length;networkFrames++;}const s=networkDecoder?networkDecoder.decode(packet):packet;if(!s){if(measuring)networkSkipped++;return;}if(state.map!==s.map){impact143?.clear();resetCombatSync();dragging=false;entities.clear();selected=null;attacking=false;dest=null;lasers=[];damageNumbers=[];ownVitals161=[];kamiEffects=[];mineEffects=[];techEffects153=[];leechTrails154.clear();repairTrails160.clear();techTrails163.clear();shipTrails168.clear();shipBursts168.length=0;podFields170.clear();propulsionTrails173.clear();}const received=performance.now();if(state.map===s.map){recordVitals161(state.players.find(p=>p.id===meId),s.players.find(p=>p.id===meId),received);recordShipFx168(state,s,received,Date.now());}state=s;const present=new Set();for(const [list,prefix] of [[s.players,'p'],[s.npcs,'n']])for(const o of list){const k=prefix+o.id;present.add(k);const old=entities.get(k);if(old&&distance(old.data,o)<1100){const kind=window.ggImpact143?.transition(old.data,o);if((kind==='shield'||(kind==='death'&&prefix==='p'))&&impact143?.add(kind,o.x,o.y,received,o.type==='boss'||/uber|kristallon|sibelon/i.test(o.name||''),k))window.ggCombatAudio?.impact?.(kind,o.x,o.y,camera,o.id===meId);}if(old&&distance(old.data,o)<1100&&!o.deadUntil&&!old.data.deadUntil){old.tx=o.x;old.ty=o.y;old.ta=o.angle;old.data=o;old.motion=window.ggMotion236?.record(old.motion,o,s.time,received);if(prefix==='p'){old.petMotion=window.ggCompanions237?.recordPet(window.ggMotion236,old.petMotion,o.pet,s.time,received);if(!o.pet||!Number.isFinite(o.pet.x)||!Number.isFinite(o.pet.y))old.petVisual=null;}}else{entities.set(k,{x:o.x,y:o.y,tx:o.x,ty:o.y,a:o.angle,ta:o.angle,data:o,motion:window.ggMotion236?.record(null,o,s.time,received),petMotion:prefix==='p'?window.ggCompanions237?.recordPet(window.ggMotion236,null,o.pet,s.time,received):null});if(o.id===meId){camera.x=o.x;camera.y=o.y;}}}for(const k of entities.keys())if(!present.has(k))entities.delete(k);const p=s.players.find(p=>p.id===meId);if(p){const now=performance.now();if(now>pendingSelectUntil)selected=p.target;if(now>pendingAttackUntil)attacking=p.attack;if(p.deadUntil){resetCombatSync();selected=null;attacking=false;dest=null;}}});
 function sendMove(x,y,transient=false){if(!joined||!socket.connected||!Number.isFinite(x)||!Number.isFinite(y))return;dest={x:clamp(x,25,world.w-25),y:clamp(y,25,world.h-25)};const me=entities.get('p'+meId);if(me&&!me.data.deadUntil)me.visualIntent={...dest,at:performance.now()};if(transient)socket.volatile.emit('move',dest);else socket.emit('move',dest);}
 function intersectsViewport(q,r,w=W,h=H){return q.x+r>=0&&q.x-r<=w&&q.y+r>=0&&q.y-r<=h;}
 function screen(x,y){return {x:x-camera.x+W/2,y:y-camera.y+H/2};}
@@ -963,6 +963,39 @@ function offense172(c,R,t,code,level,alpha,phase){
  }finally{c.restore();}
 }
 const offensiveCodes172=new Set(['singularity','weaken','jam','mark','recon','draw-fire']);
+const propulsionTrails173=new Map(),PROP_LIFE173=2200;
+function propulsionSample173(history,x,y,heading,t,active){
+ let a=history.filter(p=>t>=p.t&&t-p.t<PROP_LIFE173);if(!active)return a;
+ if(![x,y,heading,t].every(Number.isFinite))return a;
+ let last=a[a.length-1];if(last&&Math.hypot(x-last.x,y-last.y)>220){a=[];last=null;}
+ if(!last||t-last.t>=65&&Math.hypot(x-last.x,y-last.y)>=9)a.push({x,y,heading,t});
+ return a.slice(-26);
+}
+function propulsion173(c,R,t,code,level,alpha,heading){
+ const fast=code==='afterburner',base=fast?'#ff5316':'#168fdd',bright=fast?'#ffe5a8':'#bbf7ff',n=level===2?18:level===1?10:5,L=R*(fast?2.8:2.2);
+ c.save();try{c.rotate(heading);c.globalCompositeOperation='lighter';c.lineCap='round';
+ for(const side of [-1,1]){const y=side*R*.22,x=-R*.42;
+  const g=c.createLinearGradient(x,0,x-L,0);g.addColorStop(0,bright+'dd');g.addColorStop(.2,base+'99');g.addColorStop(1,base+'00');c.globalAlpha=alpha*.65;c.fillStyle=g;c.beginPath();c.moveTo(x,y-R*.14);c.quadraticCurveTo(x-L*.55,y-R*.30,x-L,y+Math.sin(t*.009+side)*R*.12);c.quadraticCurveTo(x-L*.4,y+R*.24,x,y+R*.14);c.closePath();c.fill();
+  c.beginPath();c.moveTo(x,y);c.lineTo(x-L*.6,y+Math.sin(t*.008+side)*R*.07);c.globalAlpha=alpha*.24;c.strokeStyle=base;c.lineWidth=12;c.stroke();c.globalAlpha=alpha*.82;c.strokeStyle=bright;c.lineWidth=3;c.stroke();
+ }
+ for(let i=0;i<n;i++){const u=(t/1050+i/n)%1,x=-R*.5-u*L,y=Math.sin(i*2.4+t*.002)*R*(.13+u*.46),fade=Math.pow(1-u,.9),len=7+u*22;c.beginPath();c.moveTo(x-len,y);c.lineTo(x,y);c.globalAlpha=alpha*fade*.18;c.strokeStyle=base;c.lineWidth=6;c.stroke();c.globalAlpha=alpha*fade*.8;c.strokeStyle=bright;c.lineWidth=1.8;c.stroke();c.globalAlpha=alpha*fade*.9;c.fillStyle=bright;c.beginPath();c.arc(x,y,1+fade*1.6,0,Math.PI*2);c.fill();}
+ }finally{c.restore();}
+}
+function cloak173(c,R,t,level,alpha){
+ const n=level===2?10:level===1?6:3,tau=Math.PI*2;
+ c.save();try{c.globalCompositeOperation='lighter';c.lineCap='round';
+ for(let i=0;i<n;i++){const u=(t/1600+i/n)%1,a=i*2.39996-t*.0005,rr=R*(.8+.15*Math.sin(u*tau)),x=Math.cos(a)*rr,y=Math.sin(a)*rr*.72,f=Math.sin(Math.PI*u);c.beginPath();c.moveTo(x-5*Math.sin(a),y+5*Math.cos(a));c.lineTo(x,y);c.globalAlpha=alpha*f*.30;c.strokeStyle='#c8e5ff';c.lineWidth=1.2;c.stroke();}
+ c.beginPath();c.ellipse(0,0,R,R*.66,0,0,tau);c.globalAlpha=alpha*.10;c.strokeStyle='#9fb5dc';c.lineWidth=1;c.stroke();
+ }finally{c.restore();}
+}
+function drawPropulsionTrails173(t,now,level,visible){
+ const seen=new Set();
+ for(const o of visible){const v=entities.get('p'+o.id);if(!v)continue;for(const code of ['travel','afterburner']){if(!(o.abilities?.[code]?.until>now)||!intersectsViewport(screen(v.x,v.y),200))continue;const key=JSON.stringify([o.id,code]);seen.add(key);propulsionTrails173.set(key,propulsionSample173(propulsionTrails173.get(key)||[],v.x,v.y,v.a,t,true));}}
+ for(const [key,h] of propulsionTrails173){const [id,code]=JSON.parse(key),v=entities.get('p'+id);if(!visibleShip168(v?.data,id===meId,now)){propulsionTrails173.delete(key);continue;}const a=seen.has(key)?h:propulsionSample173(h,0,0,0,t,false);if(!a.length){propulsionTrails173.delete(key);continue;}propulsionTrails173.set(key,a);
+ const base=code==='afterburner'?'#ff6322':'#209fe8',bright=code==='afterburner'?'#ffdca2':'#b8f8ff';
+ ctx.save();try{ctx.globalCompositeOperation='lighter';ctx.lineCap='round';for(let i=1;i<a.length;i++){const e=a[i],prev=a[i-1],f=Math.max(0,1-(t-e.t)/PROP_LIFE173),p=screen(e.x,e.y),q=screen(prev.x,prev.y);if(!segmentIntersectsViewport(p,q,W,H,60))continue;for(const side of [-1,1]){const shift=side*8,x=p.x-Math.sin(e.heading)*shift,y=p.y+Math.cos(e.heading)*shift,xx=q.x-Math.sin(prev.heading)*shift,yy=q.y+Math.cos(prev.heading)*shift;ctx.beginPath();ctx.moveTo(xx,yy);ctx.lineTo(x,y);if(level){ctx.globalAlpha=f*.15;ctx.strokeStyle=base;ctx.lineWidth=14;ctx.stroke();}ctx.globalAlpha=f*.50;ctx.strokeStyle=bright;ctx.lineWidth=2.5;ctx.stroke();}}}finally{ctx.restore();}
+ }
+}
 function shipFxDraw168(c,p,r,t,code,level,alpha=1,heading=0,phase=null){
  const d=shipFx168[code];if(!d||![p.x,p.y,r,t,alpha].every(Number.isFinite)||r<=0||alpha<=0)return;
  const [base,bright,kind]=d,R=Math.max(20,r),tau=Math.PI*2,n=level===2?18:level===1?10:4;
@@ -976,8 +1009,7 @@ function shipFxDraw168(c,p,r,t,code,level,alpha=1,heading=0,phase=null){
    c.beginPath();c.moveTo(q.x-r,y);c.lineTo(q.x+r,y);c.moveTo(q.x,y-r);c.lineTo(q.x,y+r);if(level)stroke(base,7,fade*.22);stroke(bright,2.1,fade*.88);dot(q.x,y+9,1.3,fade*.65);}
   if(kind==='pod'){c.beginPath();c.ellipse(0,0,R,R*.58,.15,0,tau);stroke(base,8,.12);stroke(bright,1.5,.7);arc(R*.35,0,tau,2,.72);}
  }else if(kind==='speed'){
-  c.rotate(heading);for(let i=0;i<n;i++){const u=(t/850+i/n)%1,x=-R*(.25+u*1.8),y=Math.sin(i*2.4)*R*.38*(1+u*.6),f=(1-u)*.8;
-   c.beginPath();c.moveTo(x-R*.45,y);c.lineTo(x,y*.65);stroke(base,7,f*.18);stroke(bright,2.2,f);dot(x,y*.65,2,f);}
+  propulsion173(c,R,t,code,level,alpha,heading);
  }else if(['armor','shield','prism','link'].includes(kind)){
   defenseSurface171(c,R,t,code,level,alpha);
   const sides=kind==='armor'?6:kind==='prism'?8:12;
@@ -986,17 +1018,18 @@ function shipFxDraw168(c,p,r,t,code,level,alpha=1,heading=0,phase=null){
  }else if(['mark','scan','taunt'].includes(kind)){
   const u=phase===null?(t/1250)%1:phase;arc(R*(.55+.7*u),0,tau,1.7,(1-u)*.8);for(let i=0;i<4;i++){c.save();c.rotate(i*tau/4+t*.00025);c.beginPath();c.moveTo(R*.85,-R*.18);c.lineTo(R,-R*.18);c.lineTo(R,R*.18);c.lineTo(R*.85,R*.18);stroke(bright,2.2,.85);c.restore();}
  }else if(kind==='cloak'){
-  for(let i=0;i<n;i++){const q=orbit163(t*.001+i*tau/n,R,.55,.3);dot(q.x,q.y,1+q.depth,.28);}
+  cloak173(c,R,t,level,alpha);
  }else{
   for(let i=0;i<n;i++){const u=(t/1050+i/n)%1,a=i*tau/n+t*.001*(kind==='vortex'?-1:1),q=orbit163(a,R*(.4+.65*u),.63,i*.13),old=orbit163(a-.5,R*(.4+.55*u),.63,i*.13);c.beginPath();c.moveTo(old.x,old.y);c.lineTo(q.x,q.y);if(level)stroke(base,7,.20);stroke(bright,1.8,.72);dot(q.x,q.y,1.5+q.depth,.7);}
  }
- shipPolish170(c,R,t,kind,base,bright,level,alpha,kind==='speed'?0:heading);
+ if(kind!=='speed'&&kind!=='cloak')shipPolish170(c,R,t,kind,base,bright,level,alpha,heading);
  }finally{c.restore();}
 }
 function drawShipAbilities168(t){
  const now=Date.now(),detail=combatDetail143(),mode=techVolumeMode156(detail),level=mode===2&&detail>.6?2:detail>.35&&quality!=='low'?1:0;
  const visible=state.players.filter(p=>visibleShip168(p,p.id===meId,now)).sort((a,b)=>Number(b.id===meId)-Number(a.id===meId)).slice(0,level===2?12:level===1?8:4);
  drawPodFields170(t,now,level,visible);
+ drawPropulsionTrails173(t,now,level,visible);
  const seen=new Set();
  for(const o of visible){const v=entities.get('p'+o.id);if(!v)continue;const p=screen(v.x,v.y);
   const active=Object.entries(o.abilities||{}).filter(([code,a])=>shipFx168[code]&&a.until>now).slice(0,4);
@@ -1007,7 +1040,7 @@ function drawShipAbilities168(t){
    if(code==='repair-hp'||code==='repair-shield'){const ally=entities.get('p'+a.target);if(shipAlly171(o,ally?.data,ids,now)){q=screen(ally.x,ally.y);if(segmentIntersectsViewport(p,q,W,H,60))shipLink171(ctx,p,q,t,code,level,alpha);}}
    if(code==='protect'&&ids.size){for(const ally of state.players.filter(other=>shipAlly171(o,other,ids,now)).slice(0,level===2?5:3)){const av=entities.get('p'+ally.id);if(!av)continue;const z=screen(av.x,av.y);if(segmentIntersectsViewport(p,z,W,H,60))shipLink171(ctx,p,z,t,code,level,alpha*.6);}}
    if(intersectsViewport(q,170))shipFxDraw168(ctx,q,kind==='speed'?38:['armor','shield','prism','link'].includes(kind)?53:offensiveCodes172.has(code)?60:46,t,code,level,alpha,v.a);
-   if(level&&['speed','heal','shield'].includes(kind)&&intersectsViewport(p,100)){const key=JSON.stringify([o.id,code]);seen.add(key);shipTrails168.set(key,trailSample163(shipTrails168.get(key)||[],v.x,v.y,t,true));}
+   if(level&&['heal','shield'].includes(kind)&&intersectsViewport(p,100)){const key=JSON.stringify([o.id,code]);seen.add(key);shipTrails168.set(key,trailSample163(shipTrails168.get(key)||[],v.x,v.y,t,true));}
   }
  }
  for(const [key,h] of shipTrails168){const [id,code]=JSON.parse(key),v=entities.get('p'+id);if(!visibleShip168(v?.data,id===meId,now)){shipTrails168.delete(key);continue;}const a=seen.has(key)?h:trailSample163(h,0,0,t,false);if(!a.length){shipTrails168.delete(key);continue;}shipTrails168.set(key,a);ctx.save();try{ctx.globalCompositeOperation='lighter';for(const e of a){const f=1-(t-e.t)/1750,q=screen(e.x,e.y);if(!intersectsViewport(q,30))continue;ctx.globalAlpha=f*.48;ctx.fillStyle=shipFx168[code][1];ctx.beginPath();ctx.arc(q.x,q.y-(1-f)*16,1+f*2,0,Math.PI*2);ctx.fill();}}finally{ctx.restore();}}
