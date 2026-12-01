@@ -72,11 +72,14 @@ function adaptQuality(t){
 
 function resize(){W=innerWidth;H=innerHeight;DPR=Math.min(devicePixelRatio||1,qualityProfiles[quality].dpr);const width=Math.max(1,Math.round(W*DPR)),height=Math.max(1,Math.round(H*DPR));if(canvas.width!==width)canvas.width=width;if(canvas.height!==height)canvas.height=height;ctx.setTransform(DPR,0,0,DPR,0,0);}
 addEventListener('resize',resize);resize();
+function rareReward239(code){return /^(?:LF-?4(?:[-_].*)?|LF-P01|Prometheus|Odysseus|SG3N-B0[23]|Havoc|Hercules|Hércules|Spartan|Apis|Zeus|(?:Apis|Zeus)[ -](?:part|pieza|parte)s?|MUL-B03|Saturn|Champion(?:-.*)?|[a-z]+-elite|[a-z]+-veteran|Diminisher|Sentinel|Solace|Spectrum|Venom|Lightning|Revenge|Avenger)$/i.test(String(code||'').trim());}
+function paintRare239(node){node.style.color='#ffe7a0';node.style.fontWeight='700';node.style.borderLeft='3px solid #f5c45a';node.style.background='linear-gradient(90deg,rgba(125,78,14,.58),rgba(19,25,35,.95))';node.style.padding='5px 9px';}
+window.ggRareReward239=rareReward239;window.ggPaintRare239=paintRare239;
 const recentActivity=[];
 window.gg17Activity=()=>recentActivity.slice();
-function recordActivity(msg){const message=String(msg??'').trim();if(!message||!joined)return;const at=Date.now();if(recentActivity[0]?.message===message&&at-recentActivity[0].at<750)return;const entry={at,message};recentActivity.unshift(entry);if(recentActivity.length>500)recentActivity.pop();window.dispatchEvent(new CustomEvent('gg212:activity',{detail:entry}));}
+function recordActivity(msg,special=false){const message=String(msg??'').trim();if(!message||!joined)return;const at=Date.now();if(recentActivity[0]?.message===message&&at-recentActivity[0].at<750)return;const entry={at,message,special:!!special};recentActivity.unshift(entry);if(recentActivity.length>500)recentActivity.pop();window.dispatchEvent(new CustomEvent('gg212:activity',{detail:entry}));}
 socket.on('v17:gateReward',r=>{if(joined&&r?.payout)rewardNotice('Portal '+String(r.gate||'').toUpperCase()+' completado',r.payout);window.dispatchEvent(new CustomEvent('gg17:gateReward',{detail:r}));});
-function notice(msg){recordActivity(msg);const n=$('notice');n.textContent=msg;clearTimeout(noticeTimer);noticeTimer=setTimeout(()=>n.textContent='',3600);}
+function notice(msg){const loot=String(msg).match(/^(?:Cofre pirata|Caja|P\.E\.T\.):\s*\+(\d+)\s+([^·]+?)(?:\s*·|$)/i);if(loot&&rareReward239(loot[2])){rewardNotice('Objeto especial obtenido',{item:loot[2].trim(),itemQuantity:Number(loot[1]),detail:String(msg).split(' · ').slice(1).join(' · ')});return;}recordActivity(msg);const n=$('notice');n.textContent=msg;clearTimeout(noticeTimer);noticeTimer=setTimeout(()=>n.textContent='',3600);}
 const rewardLabels={xp:'Experiencia',honor:'Honor',credits:'Créditos',uridium:'Uridium',ammo:'Munición UCB-100',disks:'Ficheros',xenomit:'Xenomit',vouchers:'Vales de reparación',keys:'Llaves de botín'};
 const rewardNumber=new Intl.NumberFormat('es-CL',{maximumFractionDigits:0});
 let rewardRemovalTimer=null;
@@ -84,19 +87,23 @@ function rewardNotice(title,amounts){
  const host=$('gg171-rewards');if(!host)return;
  const card=document.createElement('section');card.className='gg171-reward';
  const heading=document.createElement('strong');heading.textContent=String(title||'Recompensa');card.append(heading);
- const entries=[];
+ const entries=[];let special=false;
  for(const [key,label] of Object.entries(rewardLabels)){
   const value=Number(amounts?.[key]);if(!Number.isFinite(value)||value===0)continue;
   const line=document.createElement('span');line.className='gg171-reward-line';
   if(value<0)line.classList.add('negative');const name=document.createElement('span'),count=document.createElement('b');
   name.textContent=label;count.textContent=(value>0?'+':'')+rewardNumber.format(value);line.append(name,count);card.append(line);entries.push(label+' '+count.textContent);
  }
- if(typeof amounts?.item==='string'&&amounts.item){const line=document.createElement('span');line.textContent='Objeto: '+amounts.item+(amounts.itemQuantity>1?' ×'+amounts.itemQuantity:'');card.append(line);entries.push(line.textContent);}
+
+ const items=new Map();
+ if(typeof amounts?.item==='string'&&amounts.item)items.set(amounts.item,Number(amounts.itemQuantity)||1);
+ for(const [code,n] of Object.entries(amounts?.extras||{}))if(Number(n)>0)items.set(code,(items.get(code)||0)+Number(n));
+ for(const [code,n] of items){const line=document.createElement('span');const rare=rareReward239(code)||code===amounts.item;line.className='gg171-reward-line';line.textContent=(rare?'★ OBJETO ESPECIAL · ':'')+code+' ×'+rewardNumber.format(n);if(rare){special=true;paintRare239(line);}card.append(line);entries.push(line.textContent);}
  if(!entries.length)return;
- recordActivity(heading.textContent+' · '+entries.join(' · '));
- clearTimeout(rewardRemovalTimer);
- host.replaceChildren(card);
- rewardRemovalTimer=setTimeout(()=>{card.remove();rewardRemovalTimer=null;},4200);
+ if(amounts?.detail){const detail=document.createElement('small');detail.textContent=String(amounts.detail);card.append(detail);entries.push(detail.textContent);}
+ recordActivity(heading.textContent+' · '+entries.join(' · '),special);
+ if(special){card.dataset.special='1';paintRare239(card);heading.textContent='★ RECOMPENSA ESPECIAL · '+heading.textContent;host.prepend(card);const rares=host.querySelectorAll('[data-special="1"]');for(let i=3;i<rares.length;i++)rares[i].remove();setTimeout(()=>card.remove(),8500);}
+ else{clearTimeout(rewardRemovalTimer);host.querySelectorAll('.gg171-reward:not([data-special])').forEach(n=>n.remove());host.append(card);rewardRemovalTimer=setTimeout(()=>{card.remove();rewardRemovalTimer=null;},4200);}
 }
 socket.on('v171:reward',r=>{if(joined&&r&&typeof r.title==='string')rewardNotice(r.title,r.amounts);});
 
