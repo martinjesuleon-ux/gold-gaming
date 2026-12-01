@@ -1,6 +1,7 @@
 'use strict';
 (function(root){
  const RATE=24000,MAX=12,KEY='gg.combat.audio.v1',clamp=(x,a,b)=>Math.max(a,Math.min(b,x));
+ const sampleNames=Object.freeze({laser:'laserLarge_000',pet:'laserSmall_003',npc:'laserLarge_003',rocket:'thrusterFire_000',launcher:'laserLarge_004',death:'lowFrequency_explosion_001',shield:'forceField_002'});
  const launcher=new Set(['ECO-10','SAR-01','SAR-02','HSTRM-01','UBR-100','CBR']);
  const pitch={'LCB-10':1,'MCB-25':1.04,'MCB-50':1.13,'UCB-100':.88,'RSB-75':1.23,'SAB-50':.78};
  function classify(l){return l.kind==='rocket'?(l.launcher===true||launcher.has(l.ammo)?'launcher':'rocket'):l.kind==='player'?(l.pilotShot===false?'pet':'laser'):'npc';}
@@ -29,21 +30,25 @@
    out[i]=clamp(v*(kind==='engine'?1:clamp((1-t/duration)*7,0,1)),-.85,.85);
   }return out;
  }
- if(typeof module!=='undefined'&&module.exports){module.exports={classify,spatial,synth,MAX};return;}
+ if(typeof module!=='undefined'&&module.exports){module.exports={classify,spatial,synth,MAX,sampleNames};return;}
  const defaults={weapons:100,impacts:75,engine:25},channel=k=>k==='engine'?'engine':k==='death'||k==='shield'?'impacts':'weapons';
  let prefs={enabled:true,volume:35,npc:true,...defaults};try{const p=JSON.parse(root.localStorage.getItem(KEY)||'null');if(p)prefs={enabled:p.enabled!==false,volume:Number.isFinite(p.volume)?clamp(p.volume,0,100):35,npc:p.npc!==false,...Object.fromEntries(Object.entries(defaults).map(([k,v])=>[k,Number.isFinite(p[k])?clamp(p[k],0,100):v]))};}catch{}
- let ctx=null,master=null,buffers=new Map(),voices=new Set(),lastRemote=new Map(),unlocking=null,lastError='',played=0,engineNode=null,engineGain=null;
+ let ctx=null,master=null,buffers=new Map(),voices=new Set(),lastRemote=new Map(),unlocking=null,lastError='',played=0,engineNode=null,engineGain=null,sampled=0,sampling=null,sampleContext=null;
  function save(){try{root.localStorage.setItem(KEY,JSON.stringify(prefs));}catch{}if(master&&ctx)master.gain.setTargetAtTime(prefs.enabled?prefs.volume/100:0,ctx.currentTime,.015);}
  function stopEngine(){if(engineNode){try{engineNode.stop();engineNode.disconnect();engineGain.disconnect();}catch{}engineNode=engineGain=null;}}
  function stop(){stopEngine();for(const v of voices){try{v.stop();}catch{}}voices.clear();}
- function diagnostic(){return {state:ctx?.state||'sin iniciar',sampleRate:ctx?.sampleRate||0,buffers:buffers.size,played,enabled:prefs.enabled,volume:prefs.volume,error:lastError};}
+ function diagnostic(){return {state:ctx?.state||'sin iniciar',sampleRate:ctx?.sampleRate||0,buffers:buffers.size,sampled,played,enabled:prefs.enabled,volume:prefs.volume,error:lastError};}
  function setup(){
   if(ctx&&ctx.state!=='closed'&&master)return;
   const C=root.AudioContext||root.webkitAudioContext;if(!C)throw Error('Este navegador no admite Web Audio');
   ctx=new C();master=ctx.createGain();master.gain.value=prefs.enabled?prefs.volume/100:0;
   try{const limiter=ctx.createDynamicsCompressor();limiter.threshold.value=-12;limiter.knee.value=12;limiter.ratio.value=5;limiter.attack.value=.003;limiter.release.value=.16;master.connect(limiter);limiter.connect(ctx.destination);}
   catch{master.disconnect();master.connect(ctx.destination);}
-  buffers.clear();
+  buffers.clear();sampled=0;sampleContext=null;
+ }
+ function loadSamples(){
+  if(sampleContext===ctx||sampling)return;const current=ctx;sampleContext=current;
+  sampling=Promise.allSettled(Object.entries(sampleNames).map(async ([kind,name])=>{const response=await root.fetch('/audio-rc143/'+name+'.ogg');if(!response.ok)throw Error('Muestra no disponible');const bytes=await response.arrayBuffer();if(bytes.byteLength>1048576)throw Error('Muestra demasiado grande');const decoded=await current.decodeAudioData(bytes);if(!decoded.length||decoded.duration>8)throw Error('Muestra inválida');if(ctx!==current)return;let peak=0;for(let c=0;c<decoded.numberOfChannels;c++)for(const v of decoded.getChannelData(c))peak=Math.max(peak,Math.abs(v));if(!Number.isFinite(peak)||peak<.001)throw Error('Muestra silenciosa');const gain=Math.min(3,.62/peak);for(let c=0;c<decoded.numberOfChannels;c++){const data=decoded.getChannelData(c);for(let i=0;i<data.length;i++)data[i]*=gain;}buffers.set(kind,decoded);sampled++;})).finally(()=>{sampling=null;});
  }
  function unlock(){
   if(!prefs.enabled)return Promise.resolve(false);
@@ -55,7 +60,7 @@
   unlocking=Promise.race([resumed,timeout]).then(()=>{
    if(ctx.state!=='running')throw Error('Motor de audio '+ctx.state);
    if(!buffers.size){const next=new Map();for(const k of ['laser','pet','npc','rocket','launcher','death','shield','engine']){const pcm=synth(k),b=ctx.createBuffer(1,pcm.length,RATE);b.getChannelData(0).set(pcm);next.set(k,b);}buffers=next;}
-   lastError='';return true;
+   lastError='';loadSamples();return true;
   }).catch(e=>{lastError=e.message;return false;}).finally(()=>{unlocking=null;});
   return unlocking;
  }
@@ -84,7 +89,7 @@
   const toggle=doc.createElement('input');toggle.type='checkbox';toggle.checked=prefs.enabled;const label=doc.createElement('label');label.append(toggle,doc.createTextNode(' Activar efectos de sonido'));toggle.onchange=()=>{prefs.enabled=toggle.checked;save();if(prefs.enabled)void unlock();else stop();};
   const volume=doc.createElement('input');volume.type='range';volume.min='0';volume.max='100';volume.step='5';volume.value=String(prefs.volume);volume.setAttribute('aria-label','Volumen de combate');const cap=doc.createElement('span');cap.textContent='Volumen: '+prefs.volume+' %';const vl=doc.createElement('label');vl.append(cap,volume);volume.oninput=()=>{prefs.volume=Number(volume.value);cap.textContent='Volumen: '+prefs.volume+' %';save();};
   const npc=doc.createElement('input');npc.type='checkbox';npc.checked=prefs.npc;const nl=doc.createElement('label');nl.append(npc,doc.createTextNode(' Sonido de disparos NPC'));npc.onchange=()=>{prefs.npc=npc.checked;save();};section.append(label,vl,nl);for(const [key,name] of [['weapons','Armas'],['impacts','Escudos y explosiones'],['engine','Propulsión']]){const range=doc.createElement('input'),cap=doc.createElement('span'),wrap=doc.createElement('label');range.type='range';range.min='0';range.max='100';range.step='5';range.value=String(prefs[key]);range.setAttribute('aria-label','Volumen '+name);cap.textContent=name+': '+prefs[key]+' %';wrap.append(cap,range);range.oninput=()=>{prefs[key]=Number(range.value);cap.textContent=name+': '+prefs[key]+' %';save();};section.append(wrap);}const output=doc.createElement('p');output.setAttribute('role','status');output.textContent='Pulsa Probar para activar y verificar el audio.';section.append(output);
-  for(const [kind,name] of [['laser','Láser'],['rocket','Cohete'],['launcher','Lanzamisiles'],['npc','NPC'],['death','Explosión'],['shield','Escudo'],['engine','Propulsión']]){const b=doc.createElement('button');b.type='button';b.textContent='Probar '+name;b.onclick=async()=>{output.textContent='Activando audio…';if(!prefs.enabled||prefs.volume===0){output.textContent='Activa el sonido y sube el volumen.';return;}if(!await unlock()){output.textContent=lastError||'No se pudo activar el audio.';return;}let ok=false;try{if(kind==='launcher'){for(let i=0;i<5;i++)ok=voice(kind,.55,0,1+i*.028,i*.038,true)||ok;}else ok=voice(kind,1,0,1,0,true);}catch(e){lastError=e.message;}output.textContent=ok?'Reproduciendo '+name+' · motor activo · '+ctx.sampleRate+' Hz · volumen '+prefs.volume+' % · sonidos emitidos '+played:'No se inició la reproducción: '+(lastError||'revisa la pestaña y el volumen');};section.append(b);}
+  for(const [kind,name] of [['laser','Láser'],['rocket','Cohete'],['launcher','Lanzamisiles'],['npc','NPC'],['death','Explosión'],['shield','Escudo'],['engine','Propulsión']]){const b=doc.createElement('button');b.type='button';b.textContent='Probar '+name;b.onclick=async()=>{output.textContent='Activando audio…';if(!prefs.enabled||prefs.volume===0){output.textContent='Activa el sonido y sube el volumen.';return;}if(!await unlock()){output.textContent=lastError||'No se pudo activar el audio.';return;}let ok=false;try{if(kind==='launcher'){for(let i=0;i<5;i++)ok=voice(kind,.55,0,1+i*.028,i*.038,true)||ok;}else ok=voice(kind,1,0,1,0,true);}catch(e){lastError=e.message;}output.textContent=ok?'Reproduciendo '+name+' · motor activo · '+ctx.sampleRate+' Hz · volumen '+prefs.volume+' % · muestras CC0 '+sampled+'/7 · sonidos emitidos '+played:'No se inició la reproducción: '+(lastError||'revisa la pestaña y el volumen');};section.append(b);}
   return section;
  }
  root.ggCombatAudio={shot,impact,engine,controls,unlock,diagnostic};
