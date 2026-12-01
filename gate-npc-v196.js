@@ -198,18 +198,14 @@ function npcCombatProfile(n){
 }
 function npcPursuitExpired(n,p,now,distance){
  if(n.gateNPC)return false;
- if(distance(n,p)<=1000)return false;
- // Do not instantly abandon the pursuit merely because a pilot has moved.
- // A distant target must also be outside the last perceived position.
- const seen=delayedNpcPilot(p,now,n.combatAI?.reaction||2300);
- return distance(n,seen)>1000||distance(n,p)>2400;
+ return !p||distance(n,p)>1000;
 }
 function npcCombatNavigation(n,p,now,world){
   let ai=n.combatAI;
   if(!ai||ai.target!==p.id||now<ai.last||now-ai.last>2000){
    let seed=2166136261;for(const c of String(n.id))seed=Math.imul(seed^c.charCodeAt(0),16777619)>>>0;
-   const reaction=1800+seed%1001,seen=delayedNpcPilot(p,now,reaction);
-   ai=n.combatAI={target:p.id,seed,reaction,dir:seed%2?1:-1,step:0,last:now,anchor:{x:seen.x,y:seen.y},goal:{x:n.x,y:n.y},next:now+350+seed%350,mode:'observe'};
+   const reaction=120+seed%131,seen=delayedNpcPilot(p,now,reaction);
+   ai=n.combatAI={target:p.id,seed,reaction,dir:seed%2?1:-1,step:0,last:now,anchor:{x:seen.x,y:seen.y},goal:{x:n.x,y:n.y},next:now,mode:'observe'};
   }
   ai.last=now;
   const profile=npcCombatProfile(n);ai.profile=profile.kind;
@@ -217,6 +213,7 @@ function npcCombatNavigation(n,p,now,world){
   const random=()=>{ai.seed=(Math.imul(ai.seed,1664525)+1013904223)>>>0;return ai.seed/4294967296;};
   const bound=(v,max)=>Math.max(25,Math.min(max-25,v));
   const dist=(a,b)=>Math.hypot(a.x-b.x,a.y-b.y);
+  if(npcCanFire(n,p)&&dist(n,p)>profile.radius+45){const angle=Math.atan2(n.y-p.y,n.x-p.x);ai.goal={x:bound(p.x+Math.cos(angle)*profile.approach,world.w),y:bound(p.y+Math.sin(angle)*profile.approach,world.h)};ai.anchor={x:p.x,y:p.y};ai.mode='pursue';ai.scale=1;ai.next=now;return {goal:ai.goal,scale:1,observed:p,mode:ai.mode};}
   if(now>=ai.next){
    const old=ai.anchor,delta=dist(seen,old);
    if(delta>45)ai.anchor={x:seen.x,y:seen.y};
