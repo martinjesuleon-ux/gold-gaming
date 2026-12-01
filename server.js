@@ -141,7 +141,7 @@ function createGame({password=process.env.ADMIN_PASSWORD||'',npcCount=42,boxCoun
  function flushFlight(p){if(!accounts.achievementAdd)return;const n=Math.floor(p.flightDistance||0);if(n<1)return;p.flightDistance-=n;const job=p.writes.catch(()=>{}).then(()=>accounts.achievementAdd(p.accountId,'distance',n));p.writes=job;pending.add(job);job.then(()=>pending.delete(job),()=>{pending.delete(job);p.flightDistance+=n;});}
  function move(v,d,dt){if(!d)return;const dx=d.x-v.x,dy=d.y-v.y,len=Math.hypot(dx,dy);if(len<1)return;v.angle=Math.atan2(dy,dx);const step=Math.min(len,v.speed*speedFactor(v,Date.now())*(v.freezeUntil>Date.now()?0:v.mineSlowUntil>Date.now()?.5:v.slowUntil>Date.now()?.7:1)*dt);const x=v.x,y=v.y;v.x=clamp(v.x+dx/len*step,25,WORLD.w-25);v.y=clamp(v.y+dy/len*step,25,WORLD.h-25);if(v.accountId)v.flightDistance=(v.flightDistance||0)+Math.hypot(v.x-x,v.y-y);}
  function adminTestDamage(p,n,pvp){if(pvp||!p.godAllowed||!p.oneShot||n.gateShielded||immune(n)||n.hp<=0)return 0;const amount=Math.max(0,n.hp)+Math.max(0,n.shield);n.hp=0;n.shield=0;return amount;}
- function laserDamage(p,n,amount,offset=64){if(!Number.isFinite(amount)||amount<=0)return;if(p.combatTrace)combatTrace148.mark(p,'damage',Date.now());io.to(p.id).emit('gg:laserDamage',{targetId:n.id,x:n.x,y:n.y,amount:Math.max(1,Math.round(amount)),offset,map:MAPS[zoneOf(p)]?zoneOf(p):null});}
+ function laserDamage(p,n,amount,offset=64,weapon='laser'){if(!Number.isFinite(amount)||amount<=0)return;if(p.combatTrace)combatTrace148.mark(p,'damage',Date.now());io.to(p.id).emit('gg:laserDamage',{targetId:n.id,x:n.x,y:n.y,amount:Math.max(1,Math.round(amount)),offset,weapon,map:MAPS[zoneOf(p)]?zoneOf(p):null});}
  function laserReady164(p,now,interval,ammo=p.ammo){return ammo==='RSB-75'?now>=(p.rsbReadyAt||0):now-(p.lastShot||0)>=interval;}
  function markLaser164(p,now){p.lastShot=now;}
  function confirmRsb164(p,ammo,now){if(ammo!=='RSB-75'||!p.accountId)return;p.rsbReadyAt=now+laserInterval({...p,ammo},catalogV13.ammo);io.to(p.id).emit('gg164:rsbCooldown',{readyAt:p.rsbReadyAt,remaining:p.rsbReadyAt-now});}
@@ -530,7 +530,7 @@ function createGame({password=process.env.ADMIN_PASSWORD||'',npcCount=42,boxCoun
    let amount=0;
    if(!immune(n)){
     if(special){const field={accuracy:'accuracyUntil',slow:'slowUntil',freeze:'freezeUntil'}[special.effect];n[field]=Math.max(n[field]||0,Date.now()+special.duration);if(!pvp)npcProvoked(n,p);}
-    else{const before={hp:n.hp,shield:n.shield};const scale=(p.boost?.damage||1)*(pvp?damageFactor(p.honor):1)*markFactor(p,n,Date.now())*combatFactor(p,pvp);const drain=Math.min(n.shield,Math.round((shell.drain||0)*count*scale));n.shield-=drain;p.shield=Math.min(p.maxShield,p.shield+drain);amount=Math.round((shell.damage||0)*count*scale);if(amount)damage(n,amount);technologyLeech(p,n,before);if(drain||amount)finishCombat(p,n,pvp);}
+    else{const before={hp:n.hp,shield:n.shield};const scale=(p.boost?.damage||1)*(pvp?damageFactor(p.honor):1)*markFactor(p,n,Date.now())*combatFactor(p,pvp);const drain=Math.min(n.shield,Math.round((shell.drain||0)*count*scale));n.shield-=drain;p.shield=Math.min(p.maxShield,p.shield+drain);amount=Math.round((shell.damage||0)*count*scale);if(amount)damage(n,amount);laserDamage(p,n,actualLaserDamage(before,n),n.type==='boss'?100:64,'launcher');technologyLeech(p,n,before);if(drain||amount)finishCombat(p,n,pvp);}
    }
    ack({ok:true,damage:amount,stock,cooldown,count,key,effect:immune(n)?null:special?.effect||null});
   }).catch(()=>ack({ok:false,error:'No se pudo confirmar el disparo'})).finally(()=>{p.upgradePending=false;pending.delete(job);});
@@ -551,7 +551,7 @@ function createGame({password=process.env.ADMIN_PASSWORD||'',npcCount=42,boxCoun
    if(players.get(p.id)!==p||p.deadUntil||p.gatePending||p.zone!==zone||portalProtected(p)||!sameZone(p,n)||distance(p,n)>600||n.gateShielded||(pvp?!canPvp(p,n):npcs.get(n.id)!==n))return ack({ok:true,damage:0,stock:shot.stock,cooldown:cd});
    const amount=Math.random()<1-(1-rocket.miss)*(p.accuracyUntil>Date.now()?.6:1)*(1-(formationBonus(n.formation).evasion||0))*(1-(n.pilotBonus?.evasion||0))*(1+(p.pilotBonus?.rocketAccuracy||0))?0:Math.round(rocket.damage*(p.boost?.damage||1)*shot.factor*(p.pilotBonus?.rocket||1)*(formationBonus(p.formation).rocket||1)*combatFactor(p,pvp)*markFactor(p,n,Date.now())*(pvp?damageFactor(p.honor):1));
    io.to(zone).emit('laser',{x:p.x,y:p.y,tx:n.x,ty:n.y,kind:'rocket',ammo:code,count:1,launcher:false,sourceId:p.id,targetId:n.id,ship:p.ship});
-   if(amount&&!immune(n)){const before={hp:n.hp,shield:n.shield};damage(n,amount);technologyLeech(p,n,before);finishCombat(p,n,pvp);}
+   if(amount&&!immune(n)){const before={hp:n.hp,shield:n.shield};damage(n,amount);laserDamage(p,n,actualLaserDamage(before,n),n.type==='boss'?100:64,'rocket');technologyLeech(p,n,before);finishCombat(p,n,pvp);}
    ack({ok:true,damage:immune(n)?0:amount,stock:shot.stock,cooldown:cd});
   }).catch(()=>ack({ok:false,error:'No se pudo confirmar el disparo'})).finally(()=>{p.upgradePending=false;pending.delete(job);});
  }
