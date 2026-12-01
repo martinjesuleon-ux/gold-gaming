@@ -537,7 +537,9 @@
   const sub=(a,b)=>a.map((x,i)=>x-b[i]),dot=(a,b)=>a.reduce((n,x,i)=>n+x*b[i],0),cross=(a,b)=>[a[1]*b[2]-a[2]*b[1],a[2]*b[0]-a[0]*b[2],a[0]*b[1]-a[1]*b[0]];
   const avg=vs=>vs.reduce((a,v)=>a.map((x,i)=>x+v[i]/vs.length),[0,0,0]);
   const view=portrait?[.40,.58,1]:[.14,.31,1],light=[.38,-.52,.76],ca=Math.cos(heading),sa=Math.sin(heading);
-  const rotate=v=>[v[0]*ca-v[1]*sa,v[0]*sa+v[1]*ca,v[2]];
+  // RC194: taper only the aft body, engines and fins; leave the claws untouched.
+  const rearWidth194=x=>1-.20*Math.max(0,Math.min(1,(-x-30)/40));
+  const rotate=v=>{const x=v[0],y=v[1]*rearWidth194(x);return [x*ca-y*sa,x*sa+y*ca,v[2]];};
   const project=v=>[v[0]-view[0]*v[2],.92*(v[1]-view[1]*v[2])];
   function shade(hex,l){return '#'+[1,3,5].map(i=>Math.max(0,Math.min(255,Math.round(parseInt(hex.slice(i,i+2),16)*l))).toString(16).padStart(2,'0')).join('');}
   function add(vs,material,center){vs=vs.map(rotate);center=rotate(center);let n=cross(sub(vs[1],vs[0]),sub(vs[2],vs[0])),m=Math.hypot(...n);if(m<.001)return;n=n.map(x=>x/m);const mid=avg(vs);if(dot(n,sub(mid,center))<0){vs=vs.slice().reverse();n=n.map(x=>-x);}if(dot(n,view)<=.001)return;faces.push({vs,n,mid,depth:dot(mid,view),material});}
