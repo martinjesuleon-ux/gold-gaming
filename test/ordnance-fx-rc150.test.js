@@ -1,0 +1,7 @@
+'use strict';
+const test=require('node:test'),assert=require('node:assert/strict');
+const p=require('../public/projectiles-v238');
+const codes=['R-310','PLT-2026','PLT-2021','PLT-3030','PLD-8','DCR-250','R-IC3','ECO-10','SAR-01','SAR-02','HSTRM-01','UBR-100','CBR'];
+test('all thirteen ammo profiles have distinct palettes',()=>{assert.equal(new Set(codes.map(c=>p.rocketProfile(c)[1])).size,13);for(const c of codes)assert.equal(p.rocketProfile(c).length,5);});
+test('all salvo effects fit lifetime and end at approved endpoint',()=>{for(const ammo of codes){const g=p.rocketGeometry({x:0,y:0,tx:600,ty:0,ammo,count:5});for(let i=0;i<g.count;i++){const end=p.rocketFrame(g,g.travel+i*g.stagger,i);assert.ok(Math.abs(end.head.x-g.tx)<1e-6);assert.ok(Math.abs(end.head.y-g.ty)<1e-6);assert.ok(g.travel+i*g.stagger+g.impact<=p.ROCKET_LIFE);}}});
+test('draw all profiles in both quality levels with finite canvas geometry',()=>{for(const ammo of codes)for(const glow of [0,1]){let depth=0;const c=new Proxy({save(){depth++},restore(){depth--},createRadialGradient(...a){assert.ok(a.every(Number.isFinite));return {addColorStop(){}}}},{get(o,k){return k in o?o[k]:(...a)=>{assert.ok(a.filter(v=>typeof v==='number').every(Number.isFinite));};}});const g=p.rocketGeometry({x:0,y:0,tx:600,ty:0,ammo,count:5});for(const t of [0,100,300,450,600,850,1000]){p.drawRocketSalvo(c,{rocketVisual:g,born:0},t,(x,y)=>({x,y}),null,{x:300,y:0},1600,900,null,glow);assert.equal(depth,0);}}});
