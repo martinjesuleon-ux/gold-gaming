@@ -515,6 +515,7 @@ function drawPortals(t){
  }
 }
 let mineEffects=[];
+socket.on('gg143:shieldStart',e=>{if(joined&&Number.isFinite(e?.x)&&Number.isFinite(e?.y))window.ggCombatAudio?.impact?.('shield',e.x,e.y,camera,e.id===meId);});
 socket.on('gg143:empUnlock',e=>{if(selected===e?.id){resetCombatSync();selected=null;attacking=false;notice('EMP: objetivo perdido durante 5 s');}});
 socket.on('v18:mineBlast',e=>{if(joined&&Number.isFinite(e?.radius)&&e.radius>0){appendEffect(mineEffects,e,650,128);if(e.code==='SMB-01'||e.code==='EMP-01')window.ggCombatAudio?.impact?.(e.code==='SMB-01'?'death':'shield',e.x,e.y,camera);}});
 let empPending=false;
