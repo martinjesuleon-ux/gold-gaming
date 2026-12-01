@@ -131,7 +131,7 @@ const all=c=>[c.ship,...c.drones.map(d=>d.items)];
 const reservedForPet=id=>['laser','generator'].some(k=>state.petEquipment?.[k]?.includes(id));
 const availableItem=i=>!reservedForPet(i.instanceId)&&!all(draft.configs[tab]).some(a=>a.includes(i.instanceId));
 const itemData=i=>({...cat[i.category]?.find?.(p=>p.id===i.code),id:i.code});
-const petSlotRequests=new Map();function petSlotRequest(type,slot){const key=type+':'+slot;if(!petSlotRequests.has(key))petSlotRequests.set(key,crypto.randomUUID());return petSlotRequests.get(key);}function clearPetSlotRequest(type,slot){petSlotRequests.delete(type+':'+slot);}let filter='',query='',droneSelected=null,droneFilter='',droneQuery='',shipMass=false,petMass=false;
+const petSlotRequests=new Map();function petSlotRequest(type,slot){const key=type+':'+slot;if(!petSlotRequests.has(key))petSlotRequests.set(key,crypto.randomUUID());return petSlotRequests.get(key);}function clearPetSlotRequest(type,slot){petSlotRequests.delete(type+':'+slot);}let filter='',query='',droneFilter='',droneQuery='',shipMass=false,petMass=false,droneTarget208=drones[0]?.instanceId||null;
 function modeButtons(mass,onChange){const controls=el('div',null,'gg-equip-mode');for(const [value,label] of [[false,'MANUAL'],[true,'MASIVA']]){const b=button(label,()=>onChange(value));b.setAttribute('aria-pressed',String(mass===value));controls.append(b);}return controls;}
 const categoryText=k=>labels[k]||k;
 function equipmentTile(i,fn,action){const p=itemData(i),b=button('',fn);b.className='gg-hangar-item';b.style.setProperty('--item-color',visual.itemColor(i.category,p));b.title=i.code+' · Nivel '+i.level+' · '+visual.describe(i.category,p)+' · '+action;b.setAttribute('aria-label',b.title);b.append(visual.art(i.category,p),el('strong',i.code),el('small','Nv. '+i.level,'gg-slot-level'));return b;}
@@ -149,7 +149,7 @@ else if(i.category==='launchers'){if(dest.some(x=>items.find(y=>y.instanceId===x
 else if(['cpus','robots'].includes(i.category)){const mounted=dest.map(x=>items.find(y=>y.instanceId===x)).filter(Boolean);const extras=mounted.filter(x=>['cpus','robots'].includes(x.category));const slotBonus=mounted.reduce((n,x)=>n+(cat.cpus.find(y=>y.id===x.code)?.slots||0),0);const added=cat.cpus.find(y=>y.id===i.code)?.slots||0;if((i.category!=='cpus'&&extras.some(x=>x.category===i.category))||extras.some(x=>x.code===i.code)||(slotBonus&&added)||extras.length+1>ship.extras+slotBonus+added){status.textContent='Extra incompatible o espacios llenos';return;}}
 else{const n=dest.filter(x=>{const k=items.find(y=>y.instanceId===x)?.category;return !['launchers','cpus','robots'].includes(k)&&(k==='lasers')===(i.category==='lasers');}).length;if(n>=(i.category==='lasers'?ship.lasers:ship.generators)){status.textContent='Espacios de nave llenos';return;}}
 for(const a of all(draft.configs[tab])){const pos=a.indexOf(id);if(pos>=0)a.splice(pos,1);}dest.push(id);saveLoadout();}
-function draw(){layout.classList.toggle('gg-pet-hangar',petTab);layout.classList.toggle('gg-vant-hangar',droneTab);petLeft.hidden=!petTab;for(const child of left.children)if(child!==petLeft)child.hidden=petTab;const ship=cat.ships.find(s=>s.id===draft.ship);preview.replaceChildren(el('strong',ship.name),visual.art(draft.design?'designs':'ships',draft.design?{id:draft.design,ship:ship.id}:ship));const info=el('dl',null,'gg-shop-stats');for(const [label,value] of visual.stats(ship))info.append(el('dt',label),el('dd',value));preview.append(info);middle.replaceChildren(el('h3','Equipamiento'));const tabs=el('div',null,'gg-hangar-tabs');middle.append(tabs);for(let t=0;t<2;t++){const b=button('Configuración '+(t+1),()=>{if(busy)return;tab=t;draw();});b.setAttribute('aria-pressed',String(tab===t));tabs.append(b);}const nav=el('div',null,'gg-hangar-tabs');for(const [key,label] of [['ship','NAVE'],['drone','VANTS'],['pet','P.E.T.']]){const b=button(label,()=>{if(busy)return;petTab=key==='pet';droneTab=key==='drone';if(key==='ship')destination='ship';if(key==='drone')destination=drones[0]?.instanceId||'ship';draw();});b.setAttribute('aria-pressed',String(key===(petTab?'pet':droneTab?'drone':'ship')));nav.append(b);}middle.append(nav);if(petTab){
+function draw(){layout.classList.toggle('gg-pet-hangar',petTab);layout.classList.toggle('gg-vant-hangar',droneTab);petLeft.hidden=!petTab;for(const child of left.children)if(child!==petLeft)child.hidden=petTab;const ship=cat.ships.find(s=>s.id===draft.ship);preview.replaceChildren(el('strong',ship.name),visual.art(draft.design?'designs':'ships',draft.design?{id:draft.design,ship:ship.id}:ship));const info=el('dl',null,'gg-shop-stats');for(const [label,value] of visual.stats(ship))info.append(el('dt',label),el('dd',value));preview.append(info);middle.replaceChildren(el('h3','Equipamiento'));const tabs=el('div',null,'gg-hangar-tabs');middle.append(tabs);for(let t=0;t<2;t++){const b=button('Configuración '+(t+1),()=>{if(busy)return;tab=t;draw();});b.setAttribute('aria-pressed',String(tab===t));tabs.append(b);}const nav=el('div',null,'gg-hangar-tabs');for(const [key,label] of [['ship','NAVE'],['drone','VANTS'],['pet','P.E.T.']]){const b=button(label,()=>{if(busy)return;petTab=key==='pet';droneTab=key==='drone';if(key==='ship')destination='ship';if(key==='drone')destination=droneTarget208||'ship';draw();});b.setAttribute('aria-pressed',String(key===(petTab?'pet':droneTab?'drone':'ship')));nav.append(b);}middle.append(nav);if(petTab){
  for(const b of tabs.querySelectorAll('button')){b.disabled=true;b.title='Equipamiento P.E.T. independiente de la configuración de nave';}
  const pet=state.items.find(i=>i.category==='pet'),ownedGear=state.items.filter(i=>i.category==='petGear'||i.category==='pet-gear');petLeft.replaceChildren(el('h3','P.E.T. · UNIDAD DE APOYO'));right.replaceChildren(el('h3','INVENTARIO P.E.T.'));
  const identity=el('div',null,'gg-pet-hangar-identity');petLeft.append(identity);
@@ -210,7 +210,7 @@ function draw(){layout.classList.toggle('gg-pet-hangar',petTab);layout.classList
   let equipmentLoading=false,petFilter='',petSearch='',selectedId=null;
   async function readPetEquipment(){
    if(equipmentLoading||!loadout.isConnected)return;
-   equipmentLoading=true;loadout.replaceChildren(el('p','Cargando equipamiento…'));
+   equipmentLoading=true;loadout.replaceChildren(el('p','Cargando equipamiento…'));right.replaceChildren(el('h3','INVENTARIO P.E.T.'),el('p','Actualizando inventario…'));
    try{
     const [p,d]=await Promise.all([api('pet/progression'),api('pet/equipment')]);
     if(!loadout.isConnected)return;
@@ -267,11 +267,11 @@ function draw(){layout.classList.toggle('gg-pet-hangar',petTab);layout.classList
      for(const [k,label] of [['','Todo'],['lasers','Láseres'],['shields','Generadores'],['petGear','Módulos']]){const o=el('option',label);o.value=k;filter.append(o);}filter.value=petFilter;
      const inventory=d.available.filter(i=>!isMounted(i.instanceId));
      function drawBag(){bag.replaceChildren();for(const item of inventory.filter(i=>(!petFilter||i.category===petFilter)&&i.code.toLowerCase().includes(petSearch.toLowerCase()))){
-      const tile=equipmentTile(item,()=>{selectedId=item.instanceId;drawBag();status.textContent=item.code+' seleccionado';if(petMass){const type={lasers:'laser',shields:'generator',petGear:'gear'}[item.category];if(type)changeEquipment(type,item.instanceId,false,true);}},petMass?'Equipar todas las copias compatibles':'Seleccionar');
-      tile.setAttribute('aria-pressed',String(selectedId===item.instanceId));tile.draggable=d.enabled&&(['lasers','shields'].includes(item.category)||item.category==='petGear'&&d.gearEnabled);tile.ondragstart=e=>e.dataTransfer.setData('text/plain',item.instanceId);bag.append(tile);
+      const tile=equipmentTile(item,()=>{const type={lasers:'laser',shields:'generator',petGear:'gear'}[item.category];if(type)changeEquipment(type,item.instanceId,false,petMass);},petMass?'Equipar todas las copias compatibles':'Equipar');
+      tile.disabled=!canEdit({lasers:'laser',shields:'generator',petGear:'gear'}[item.category]);tile.draggable=!tile.disabled;tile.ondragstart=e=>e.dataTransfer.setData('text/plain',item.instanceId);bag.append(tile);
      }if(!bag.children.length)bag.append(el('p','Sin equipos disponibles'));}
      search.oninput=()=>{petSearch=search.value;drawBag();};filter.onchange=()=>{petFilter=filter.value;drawBag();};
-     right.append(modeButtons(petMass,v=>{petMass=v;drawEquipment();}),el('small',petMass?'Clic: equipa copias del mismo código hasta llenar ranuras o retira todas las copias equipadas.':'Selecciona un artículo y una ranura.'),search,filter,bag,button('COMPRA RÁPIDA',()=>open('Tienda')),button('ACTUALIZAR',()=>readPetEquipment()));drawBag();
+     right.append(modeButtons(petMass,v=>{petMass=v;drawEquipment();}),el('small',petMass?'Clic: equipa copias del mismo código hasta llenar ranuras o retira todas las copias equipadas.':'Clic en inventario: equipa una unidad en ranura libre. Clic en equipo montado: retira.'),search,filter,bag,button('COMPRA RÁPIDA',()=>open('Tienda')),button('ACTUALIZAR',()=>readPetEquipment()));drawBag();
     }
     drawEquipment();
    }catch(e){if(loadout.isConnected)loadout.replaceChildren(el('p',e.message),button('REINTENTAR',readPetEquipment));}
@@ -289,6 +289,9 @@ function drawDroneRows(){
  const designAvailable=id=>!(fleet.configurations?.[tab]||fleet.drones).some(d=>d.designId===id);
  const standard=drones.filter(d=>['iris','flax'].includes(d.code));
  const positions=[...Array.from({length:8},(_,i)=>({code:'iris',drone:standard[i]})),...['apis','zeus'].map(code=>({code,drone:drones.find(d=>d.code===code)}))];
+ if(!drones.some(d=>d.instanceId===droneTarget208))droneTarget208=drones[0]?.instanceId||null;
+ const targetLabel=el('strong','','gg-vant-target208'),cards208=new Map(),targetButtons208=new Map();
+ function selectDrone208(id){if(busy||!drones.some(d=>d.instanceId===id))return;droneTarget208=id;destination=id;const entry=positions.findIndex(p=>p.drone?.instanceId===id),target=drones.find(d=>d.instanceId===id);targetLabel.textContent='EDITANDO: '+target.code.toUpperCase()+' '+(entry+1);for(const [key,card] of cards208)card.dataset.selected=String(key===id);for(const [key,b] of targetButtons208)b.setAttribute('aria-pressed',String(key===id));}
  function emptySlot(title){const cell=button('+',()=>{});cell.className='gg-vant-square gg-pet-slot-free';cell.title=title;cell.setAttribute('aria-label',title);return cell;}
  function lockedSlot(title){const cell=el('span',null,'gg-vant-square gg-vant-lock');cell.append(el('span',null,'gg-pet-lock'));cell.title=title;cell.setAttribute('aria-label',title);return cell;}
  function designTile(i,fn,action){const b=button('',fn);b.className='gg-hangar-item gg-vant-design-tile';b.style.setProperty('--item-color','#dbb85d');b.append(visual.art('droneDesigns',{id:i.code}),el('strong',i.code));b.title=i.code+' · '+action;b.setAttribute('aria-label',b.title);return b;}
@@ -299,37 +302,38 @@ function drawDroneRows(){
   const info=el('div',null,'gg-vant-portrait');
   if(!d){head.append(el('span','NO ADQUIRIDO'));info.append(visual.art('drones',{id:code}),el('strong',code.toUpperCase()));row.append(info,lockedSlot('No adquirido'),el('small','Adquiere este VANT para equiparlo.'),lockedSlot('Diseño bloqueado'));card.classList.add('gg-vant-locked');continue;}
   const meta=(fleet.configurations?.[tab]||fleet.drones).find(x=>x.instanceId===d.instanceId),load=draft.configs[tab].drones.find(x=>x.id===d.instanceId),cap=cat.drones[d.code].slots;
+  const pick=button('SELECCIONAR',()=>selectDrone208(d.instanceId));pick.className='gg-vant-pick208';head.append(pick);cards208.set(d.instanceId,card);targetButtons208.set(d.instanceId,pick);info.onclick=()=>selectDrone208(d.instanceId);
   const design=fleet.designs.find(x=>x.instanceId===meta?.designId),droneArt=visual.art('drones',{id:d.code,rank:meta?.rank,design:design?.code});
   info.append(droneArt,el('strong',d.code.toUpperCase()),el('small','Nv. '+d.level));row.append(info);
   const slots=el('div',null,'gg-vant-equipment');
   for(let slot=0;slot<2;slot++){
    if(slot>=cap){slots.append(lockedSlot('No disponible'));continue;}
    const mountedId=load.items[slot]||'',mounted=items.find(i=>i.instanceId===mountedId);
-   function setSlot(id){if(busy||id===mountedId)return;const item=items.find(i=>i.instanceId===id);if(id&&(!item||!['lasers','shields'].includes(item.category)||!available(id))){status.textContent='Equipo no disponible o incompatible';return;}if(mountedId)load.items.splice(slot,1,...(id?[id]:[]));else if(id)load.items.push(id);else return;droneSelected=null;saveLoadout();}
-   const click=()=>{if(droneSelected)setSlot(droneSelected);else if(mountedId)setSlot('');else status.textContent='Selecciona un láser o escudo del inventario';};
+   function setSlot(id){if(busy||id===mountedId)return;const item=items.find(i=>i.instanceId===id);if(id&&(!item||!['lasers','shields'].includes(item.category)||!available(id))){status.textContent='Equipo no disponible o incompatible';return;}if(mountedId)load.items.splice(slot,1,...(id?[id]:[]));else if(id)load.items.push(id);else return;selectDrone208(d.instanceId);saveLoadout();}
+   const click=()=>{selectDrone208(d.instanceId);if(mountedId)setSlot('');else status.textContent='VANT seleccionado. Haz clic en un láser o escudo del inventario.';};
    const tile=mounted?equipmentTile(mounted,click,'Retirar o sustituir'):emptySlot('Ranura '+(slot+1)+' libre');if(!mounted)tile.onclick=click;dropOn(tile,setSlot);slots.append(tile);
   }
   row.append(slots);
   const stats=el('div',null,'gg-vant-statistics'),rank=meta?.rank||1;
   stats.append(el('strong','Rango '+rank+' / 6'),el('span','Bonus rango daño: +'+((rank-1)*2)+' %'),el('span','Bonus rango escudo: +'+((rank-1)*4)+' %'),el('span','Mejora: nivel '+d.level+' / 16'));row.append(stats);
   const designCell=el('div',null,'gg-vant-design-cell');
-  function setDesign(id){if(busy||id===meta?.designId)return;if(id&&(!fleet.designs.some(i=>i.instanceId===id)||!designAvailable(id))){status.textContent='Diseño no disponible';return;}droneSelected=null;saveDroneDesign(d.instanceId,id||null);}
-  const clickDesign=()=>{if(droneSelected)setDesign(droneSelected);else if(design)setDesign('');else status.textContent='Selecciona un diseño del inventario';};
+  function setDesign(id){if(busy||id===meta?.designId)return;if(id&&(!fleet.designs.some(i=>i.instanceId===id)||!designAvailable(id))){status.textContent='Diseño no disponible';return;}selectDrone208(d.instanceId);saveDroneDesign(d.instanceId,id||null);}
+  const clickDesign=()=>{selectDrone208(d.instanceId);if(design)setDesign('');else status.textContent='VANT seleccionado. Haz clic en un diseño del inventario.';};
   const designButton=design?designTile(design,clickDesign,'Retirar o sustituir'):emptySlot('Ranura de diseño');if(!design)designButton.onclick=clickDesign;dropOn(designButton,setDesign);
   designCell.append(el('small','DISEÑO'),designButton,el('span',design?.code||'Sin diseño'),el('small','Daño +'+(['Havoc','Spartan'].includes(design?.code)?10:0)+' % · Escudo +'+(['Hercules','Spartan'].includes(design?.code)?10:0)+' %'));row.append(designCell);
  }
  middle.append(list);
- right.replaceChildren(el('h3','INVENTARIO VANT'));
+ right.replaceChildren(el('h3','INVENTARIO VANT'),targetLabel);if(droneTarget208)selectDrone208(droneTarget208);else targetLabel.textContent='Sin VANT adquiridos';
  const search=el('input'),selectFilter=el('select'),bag=el('div',null,'gg-pet-inventory-grid gg-vant-inventory');
  search.type='search';search.placeholder='Buscar equipo…';search.value=droneQuery;
  for(const [key,label] of [['','Todo'],['lasers','Láseres'],['shields','Escudos'],['drone-designs','Diseños']]){const o=el('option',label);o.value=key;selectFilter.append(o);}selectFilter.value=droneFilter;
  function drawBag(){bag.replaceChildren();const inventory=[...items.filter(i=>['lasers','shields'].includes(i.category)&&available(i.instanceId)),...fleet.designs.filter(i=>designAvailable(i.instanceId)).map(i=>({...i,category:'drone-designs'}))];
   for(const i of inventory.filter(i=>(!droneFilter||i.category===droneFilter)&&i.code.toLowerCase().includes(droneQuery.toLowerCase()))){
-   const choose=()=>{droneSelected=droneSelected===i.instanceId?null:i.instanceId;status.textContent=droneSelected?i.code+' seleccionado · elige una ranura':'Selección cancelada';drawBag();};
-   const tile=i.category==='drone-designs'?designTile(i,choose,'Seleccionar'):equipmentTile(i,choose,'Seleccionar');tile.setAttribute('aria-pressed',String(droneSelected===i.instanceId));tile.draggable=true;tile.ondragstart=e=>e.dataTransfer.setData('text/plain',i.instanceId);bag.append(tile);
+   const choose=()=>{if(busy)return;const target=drones.find(d=>d.instanceId===droneTarget208),load=draft.configs[tab].drones.find(d=>d.id===droneTarget208);if(!target||!load){status.textContent='Selecciona un VANT adquirido';return;}if(i.category==='drone-designs'){const meta=(fleet.configurations?.[tab]||fleet.drones).find(d=>d.instanceId===target.instanceId);if(meta?.designId){status.textContent='Retira primero el diseño equipado';return;}if(!designAvailable(i.instanceId)){status.textContent='Diseño no disponible';return;}saveDroneDesign(target.instanceId,i.instanceId);return;}if(!available(i.instanceId)){status.textContent='Equipo no disponible';return;}if(load.items.length>=cat.drones[target.code].slots){status.textContent='VANT lleno. Selecciona otro VANT o retira equipo.';return;}load.items.push(i.instanceId);saveLoadout();};
+   const tile=i.category==='drone-designs'?designTile(i,choose,'Equipar al VANT seleccionado'):equipmentTile(i,choose,'Equipar al VANT seleccionado');tile.draggable=true;tile.ondragstart=e=>e.dataTransfer.setData('text/plain',i.instanceId);bag.append(tile);
   }if(!bag.children.length)bag.append(el('p','Sin equipos disponibles'));}
- search.oninput=()=>{droneQuery=search.value;drawBag();};selectFilter.onchange=()=>{droneFilter=selectFilter.value;droneSelected=null;drawBag();};
- right.append(search,selectFilter,bag,el('small','Selecciona o arrastra. Clic en equipo montado sin selección para retirarlo.'),button('COMPRA RÁPIDA',()=>open('Tienda')),button('FORMACIONES',()=>open('VANT')));drawBag();
+ search.oninput=()=>{droneQuery=search.value;drawBag();};selectFilter.onchange=()=>{droneFilter=selectFilter.value;drawBag();};
+ right.append(search,selectFilter,bag,el('small','Selecciona un VANT. Clic en inventario: equipar en ranura libre. Clic en equipo o diseño montado: retirar. También puedes arrastrar.'),button('COMPRA RÁPIDA',()=>open('Tienda')),button('FORMACIONES',()=>open('VANT')));drawBag();
 }
 draw();}
 const rewardText=r=>Object.entries(r||{}).map(([code,n])=>fmt(code.endsWith('-seconds')?n/3600:n)+' '+({'booster-damage-seconds':'h booster daño','booster-experience-seconds':'h booster EXP','booster-honor-seconds':'h booster honor','premium-seconds':'h premium'}[code]||code)).join(' + ');
