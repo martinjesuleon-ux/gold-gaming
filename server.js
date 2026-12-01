@@ -635,7 +635,7 @@ function createGame({password=process.env.ADMIN_PASSWORD||'',npcCount=42,boxCoun
    if(code==='protect'&&!groupMates(p,700).length)throw Error('Necesitas un compañero de grupo a 700 unidades');
    if(code==='mark'&&(!p.group||!target||!sameZone(p,target)||target.gateShielded||distance(p,target)>1500||(players.has(target.id)&&!canPvp(p,target))))throw Error('Selecciona un enemigo y pertenece a un grupo');
    if(['weaken','singularity'].includes(code)&&(!target||!sameZone(p,target)||target.gateShielded||target.godMode||distance(p,target)>600||(players.has(target.id)&&!canPvp(p,target))))throw Error('Selecciona un enemigo válido a menos de 600 unidades');
-   const extra=code==='singularity'?{target:target?.id,next:now+1000,ticks:0}:code==='repair-pod'?{x:p.x,y:p.y,zone:p.zone}:['repair-hp','repair-shield'].includes(code)?{target:target?.id}:{};const a=activateAbility(p,code,now,extra);
+   const extra=code==='singularity'?{target:target?.id,next:now+1000,ticks:0}:code==='repair-pod'?{x:p.x,y:p.y,zone:p.zone}:['repair-hp','repair-shield','mark','weaken'].includes(code)?{target:target?.id}:{};const a=activateAbility(p,code,now,extra);
    if(code==='jam'){for(const q of players.values())if(q!==p&&sameZone(p,q)&&distance(p,q)<=1000&&canPvp(p,q)&&!q.godMode)q.jamUntil=Math.max(q.jamUntil||0,now+8000);}
    if(code==='mark'){target.markUntil=now+15000;target.markGroup=p.group;}
    if(code==='weaken')target.weakenUntil=now+15000;
