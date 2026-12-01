@@ -1,6 +1,7 @@
 'use strict';
 const RADIUS=250,DELAY=5000;
-function eligible(p){return !!p&&!!p.zone&&!p.deadUntil&&p.hp>0&&!p.gate&&!p.gatePending&&!p.ubaReturn&&!p.invasionReturn&&Number.isFinite(p.x)&&Number.isFinite(p.y);}
+function ownCompanyMap(p){return !!p&&/^[123]-[1-8]$/.test(p.zone||'')&&Number(p.zone[0])===Number(p.company);}
+function eligible(p){return ownCompanyMap(p)&&!p.deadUntil&&p.hp>0&&!p.gate&&(!p.gatePending||!!p.portalJump239)&&!p.ubaReturn&&!p.invasionReturn&&Number.isFinite(p.x)&&Number.isFinite(p.y);}
 function inside(p,q){return Math.hypot(p.x-q.x,p.y-q.y)<=RADIUS;}
 function update(p,portals,now){
  if(!eligible(p)){p.portalShelter=null;return null;}
@@ -17,4 +18,4 @@ function view(p,now){
  return {id:q.id,remaining:Math.ceil(remaining/1000),active:remaining===0};
 }
 function active(p,now){return view(p,now)?.active===true;}
-module.exports={RADIUS,DELAY,update,view,active};
+module.exports={RADIUS,DELAY,ownCompanyMap,update,view,active};
