@@ -669,8 +669,9 @@
  };
  function formationOffsets(count,formation,kind){
   const n=Math.min(10,Math.max(0,Math.floor(Number(count)||0))),f=Object.hasOwn(formationShapes,formation)?formation:'normal';
-  const wide=kind==='ship-goliath-basic188',key=f+':'+n+(f==='normal'&&wide?':wide193':'');if(formationCache.has(key))return formationCache.get(key);
-  const shape=formationShapes[f];const offsets=!n?[]:shape?shape.slice(0,n).map(([x,y])=>({x:-y*19,y:x*19})):Array.from({length:n},(_,i)=>{const a=2*Math.PI*i/n;return {x:Math.cos(a)*(wide?108:82),y:Math.sin(a)*(wide?76:65)};});
+  const wide=kind==='ship-goliath-basic188',key=f+':'+n+((f==='normal'||f==='ring')&&wide?':wide195':'');if(formationCache.has(key))return formationCache.get(key);
+  const shape=formationShapes[f],circular=f==='ring'||f==='normal',radius=f==='ring'?(wide?122:114):(wide?108:82);
+  const offsets=!n?[]:circular?Array.from({length:n},(_,i)=>{const a=2*Math.PI*i/n;return {x:Math.cos(a)*radius,y:Math.sin(a)*radius};}):shape.slice(0,n).map(([x,y])=>({x:-y*19,y:x*19}));
   const frozen=Object.freeze(offsets.map(Object.freeze));formationCache.set(key,frozen);return frozen;
  }
  function labelLayout(o,visual,npc,scale=1,angle=0,offsets=[]){
