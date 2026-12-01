@@ -589,7 +589,8 @@ function createGame({password=process.env.ADMIN_PASSWORD||'',npcCount=42,boxCoun
   const incomingRoutes=Object.keys(MAPS).flatMap(map=>portals(map,WORLD.w,WORLD.h)).filter(r=>r.to===destination);
   const level=incomingRoutes.length?Math.min(...incomingRoutes.map(r=>requiredLevel(r,p.company))):1;
   if(p.level<level)return ack({ok:false,error:'Necesitas nivel '+level});
-  const arrival=mapJumpArrival(p.zone,destination,p,WORLD.w,WORLD.h);if(!arrival)return ack({ok:false,error:'Destino no disponible'});
+  // AJP arrival is server-selected inside the destination map, not at a portal.
+  const arrival={x:Math.round(500+Math.random()*(WORLD.w-1000)),y:Math.round(500+Math.random()*(WORLD.h-1000))};
   p.gatePending=true;p.dest=null;p.attack=false;
   const job=p.writes.catch(()=>{}).then(()=>accounts.useCpu(p.accountId,'AJP-01',destination,{...arrival,angle:p.angle,dest:null}));p.writes=job;pending.add(job);
   job.then(remaining=>{if(players.get(p.id)!==p)return;changeMap(p,destination,arrival);p.protectedUntil=Date.now()+3000;missionEvent(p,'map',destination);io.to(p.id).emit('v13:ammoStock',{code:'jump-voucher',quantity:remaining['jump-voucher']});ack({ok:true,map:destination});}).catch(e=>ack({ok:false,error:e.status?e.message:'No se pudo guardar el salto'})).finally(()=>{p.gatePending=false;pending.delete(job);});
@@ -913,7 +914,9 @@ function createGame({password=process.env.ADMIN_PASSWORD||'',npcCount=42,boxCoun
   const p=players.get(socket.id);if(!p)return ack({ok:false,error:'Inicia sesión'});
   const maps=Object.values(MAPS).map(({id,company,pvp,base})=>({id,company,pvp,base}));
   const links=maps.flatMap(m=>portals(m.id,WORLD.w,WORLD.h).map(r=>({from:r.from,to:r.to,level:requiredLevel(r,p.company)})));
-  ack({ok:true,current:MAPS[p.zone]?p.zone:null,company:p.company,level:p.level,insideGate:!!p.gate,maps,links});
+  const advancedJump=!!p.cpus?.includes('AJP-01');
+  const jumpTargets=Object.fromEntries(maps.map(m=>{const incoming=links.filter(r=>r.to===m.id);return [m.id,{allowed:m.id!==p.zone&&!/^5-|^B-L/.test(m.id)&&!/^5-|^B-L/.test(p.zone),level:incoming.length?Math.min(...incoming.map(r=>r.level)):1}];}));
+  ack({ok:true,current:MAPS[p.zone]?p.zone:null,company:p.company,level:p.level,insideGate:!!p.gate,advancedJump,jumpTargets,maps,links});
  });
  socket.on('v14:jump',(portalId,ack)=>{
   if(typeof ack!=='function'||!allowed())return;const p=players.get(socket.id);
