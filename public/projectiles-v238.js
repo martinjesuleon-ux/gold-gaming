@@ -36,19 +36,19 @@
   const b=usable(target,shot.tx,shot.ty)?target:{x:shot.tx,y:shot.ty};
   const dx=b.x-a.x,dy=b.y-a.y,d=Math.hypot(dx,dy),ux=d>0?dx/d:1,uy=d>0?dy/d:0;
   const ship=shot.ship||source?.data?.ship,forward=Math.min(d*.28,({spearhead:34,goliath:27,citadel:25,vengeance:28,phoenix:20})[ship]||24);
-  const spread=ship==='citadel'?21:ship==='spearhead'?13:18;
+  const spread=ship==='citadel'?15:ship==='spearhead'?8:11;
   const edge=Math.min(d*.18,target?.data?.type==='boss'?30:13);
   const tip={x:a.x+ux*forward,y:a.y+uy*forward};
   const end={x:b.x-ux*edge,y:b.y-uy*edge},mergeAt=.72;
   const merge={x:tip.x+(end.x-tip.x)*mergeAt,y:tip.y+(end.y-tip.y)*mergeAt};
   const beams=[-1,1].map(side=>({x:tip.x-uy*spread*side,y:tip.y+ux*spread*side,tx:merge.x,ty:merge.y}));
-  return {beams,merge,end,mergeAt,targetX:b.x,targetY:b.y,length:Math.hypot(end.x-tip.x,end.y-tip.y),travel:clamp(d/3.4,115,245),impact:200,color:playerColor(shot),width:shot.enhanced?15:3.5};
+  return {beams,merge,end,mergeAt,targetX:b.x,targetY:b.y,length:Math.hypot(end.x-tip.x,end.y-tip.y),travel:clamp(d/2.7,100,290),impact:160,color:playerColor(shot),width:shot.enhanced?12:3.5};
  }
  // A single authoritative salvo is represented by a train of short, separate
  // plasma pulses. No extra game shots or damage events are generated.
  function drawPairedPilot(ctx,shot,now,screen,target,camera,w,h,glow=1){
   const g=shot.pair,age=now-shot.born;if(!g||!Number.isFinite(age)||age<0)return 0;
-  const q=Number.isFinite(glow)?clamp(glow,0,1):1,pulses=q>.3?3:2,stagger=34,flight=g.travel+(pulses-1)*stagger;
+  const q=Number.isFinite(glow)?clamp(glow,0,1):1,pulses=q>.3?3:2,stagger=42,flight=g.travel+(pulses-1)*stagger;
   if(age>=flight+g.impact)return 0;
   const delta=target&&Number.isFinite(target.x)&&Number.isFinite(target.y)&&Math.hypot(target.x-g.targetX,target.y-g.targetY)<180?{x:target.x-g.targetX,y:target.y-g.targetY}:{x:0,y:0};
   const end={x:g.end.x+delta.x,y:g.end.y+delta.y};
@@ -59,8 +59,8 @@
   for(let lane=0;lane<g.beams.length;lane++)for(let j=0;j<pulses;j++){
    const elapsed=age-j*stagger;if(elapsed<0||elapsed>=g.travel)continue;
    const u=clamp(elapsed/g.travel,0,1),a=g.beams[lane],dx=end.x-a.x,dy=end.y-a.y,d=Math.hypot(dx,dy)||1;
-   const fan=(j-(pulses-1)/2)*7*Math.sin(Math.PI*u),x=a.x+dx*u-dy/d*fan,y=a.y+dy*u+dx/d*fan;
-   const len=Math.min(36,Math.max(13,d*.10),Math.max(5,d*u+5)),width=Math.max(3,g.width*.85),tail={x:x-dx/d*len,y:y-dy/d*len};
+   const fan=(j-(pulses-1)/2)*3*Math.sin(Math.PI*u),x=a.x+dx*u-dy/d*fan,y=a.y+dy*u+dx/d*fan;
+   const len=Math.min(29,Math.max(14,d*.085),Math.max(5,d*u+5)),width=Math.max(2.5,g.width*.85),tail={x:x-dx/d*len,y:y-dy/d*len};
    if(!visible({head:{x,y},tail,impact:null},camera,w,h,70))continue;
    const p=screen(x,y);ctx.save();ctx.translate(p.x,p.y);ctx.rotate(Math.atan2(dy,dx));ctx.globalCompositeOperation='lighter';
    if(q>0){capsule(3,0,len+8,width*3.3,g.color,.13*q);capsule(1,0,len+4,width*1.9,g.color,.34*q);}
