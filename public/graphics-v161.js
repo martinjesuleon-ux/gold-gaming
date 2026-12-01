@@ -731,6 +731,11 @@
   // Caller passes the same unrotated screen anchor as the vitals/name.
   c.drawImage(art,Math.round(x-d.tokens.length*9/2-26),Math.round(y-h/2),w,h);
  }
+ // RC206: fixed distances from the hull, independent of orbit, heading and formation.
+ function pilotHudLayout206(visual,scale=1){
+  const kind=String(visual?.kind||''),large=!!goliathKey201(kind),k=Number.isFinite(scale)&&scale>0?scale:1;
+  return {top:Math.round((large?96:65)*k),title:Math.round((large?98:66)*k),name:Math.round((large?114:82)*k),width:large?64:52};
+ }
  function labelLayout(o,visual,npc,scale=1,angle=0,offsets=[]){
   const kind=visual.kind,base=kind==='crystal-elite'?44:/^classic-(sibelon|lordakium|deadly-battleray|annihilator)/.test(kind)?46:kind.startsWith('classic-kristallon')?47:kind.startsWith('classic-kristallin')?40:kind.startsWith('classic-devolarium')?45:kind.startsWith('classic-mordon')?40:kind.startsWith('classic-cubikon')?47:kind==='cube'?35:(kind.startsWith('ship-')||kind.startsWith('classic-ship-'))?46:36;
   let above=Math.max(base,goliathKey201(kind)?84:base)*scale,below=above;
@@ -748,5 +753,5 @@
  }
  function nameWidth(ctx,cache,name){const font=ctx.font;if(cache.name!==name||cache.font!==font||!Number.isFinite(cache.width)){cache.name=name;cache.font=font;cache.width=ctx.measureText(name).width;}return cache.width;}
  function safeRatio(value,max){return Number.isFinite(value)&&Number.isFinite(max)&&max>0?Math.max(0,Math.min(1,value/max)):0;}
- root.ggGraphics161={draw,vantHud205,vantHudData205,drawVant204,vantTextureUrl204,goliathTextureUrl201,goliathImage201,goliathPortrait188:(c,color)=>goliathMesh188(c,color,true),nostromoPortrait183:(c,color)=>nostromoDetail184(c,color,true),portal,droneColor,droneKind,droneAppearance,npcStyle,playerStyle,formationOffsets,labelLayout,cachedLabelLayout,nameWidth,safeRatio,sky};
+ root.ggGraphics161={draw,pilotHudLayout206,vantHud205,vantHudData205,drawVant204,vantTextureUrl204,goliathTextureUrl201,goliathImage201,goliathPortrait188:(c,color)=>goliathMesh188(c,color,true),nostromoPortrait183:(c,color)=>nostromoDetail184(c,color,true),portal,droneColor,droneKind,droneAppearance,npcStyle,playerStyle,formationOffsets,labelLayout,cachedLabelLayout,nameWidth,safeRatio,sky};
 })(window);
