@@ -1025,20 +1025,38 @@ function shipFxDraw168(c,p,r,t,code,level,alpha=1,heading=0,phase=null){
  if(kind!=='speed'&&kind!=='cloak')shipPolish170(c,R,t,kind,base,bright,level,alpha,heading);
  }finally{c.restore();}
 }
+function fxLevel174(detail,mode,quality,load,own){const cap=quality==='low'||detail<.35?0:mode===2&&detail>.6?2:1;return own?cap:load>20?0:load>10?Math.min(cap,1):cap;}
+function activeShipCodes174(o,now){return Object.entries(o?.abilities||{}).filter(([code,a])=>shipFx168[code]&&Number(a?.until)>now);}
+function planShipFx174(players,own,now,level,locate,inView){
+ const rows=[];
+ for(const o of players){if(!visibleShip168(o,o.id===own,now))continue;const active=activeShipCodes174(o,now);if(!active.length)continue;
+  const v=locate('p'+o.id);if(!v)continue;
+  const local=o.id===own,near=inView(v.x,v.y,220),relevant=local||near||active.some(([code,a])=>{if(code==='repair-pod')return Number.isFinite(a.x)&&Number.isFinite(a.y)&&inView(a.x,a.y,440);if(['mark','weaken','singularity','repair-hp','repair-shield'].includes(code)){const target=locate('n'+a.target)||locate('p'+a.target);return !!target&&inView(target.x,target.y,170);}return false;});
+  if(relevant)rows.push({o,v,active,local,near});
+ }
+ rows.sort((a,b)=>Number(b.local)-Number(a.local)||Number(b.near)-Number(a.near));
+ const load=rows.reduce((n,r)=>n+r.active.length,0),limit=level===2?12:level===1?8:4;
+ return {rows:rows.slice(0,limit),load,eligible:rows.length};
+}
+let fxStats174={eligible:0,rendered:0,active:0,localLevel:0,remoteLevel:0};
+window.gg174FxStats=()=>({...fxStats174});
 function drawShipAbilities168(t){
  const now=Date.now(),detail=combatDetail143(),mode=techVolumeMode156(detail),level=mode===2&&detail>.6?2:detail>.35&&quality!=='low'?1:0;
- const visible=state.players.filter(p=>visibleShip168(p,p.id===meId,now)).sort((a,b)=>Number(b.id===meId)-Number(a.id===meId)).slice(0,level===2?12:level===1?8:4);
+ const plan=planShipFx174(state.players,meId,now,level,k=>entities.get(k),(x,y,pad)=>intersectsViewport(screen(x,y),pad));
+ const remoteLevel=fxLevel174(detail,mode,quality,plan.load,false),localLevel=fxLevel174(detail,mode,quality,plan.load,true);
+ fxStats174={eligible:plan.eligible,rendered:plan.rows.length,active:plan.load,localLevel,remoteLevel};
+ const visible=plan.rows.map(r=>r.o);
  drawPodFields170(t,now,level,visible);
- drawPropulsionTrails173(t,now,level,visible);
+ drawPropulsionTrails173(t,now,remoteLevel,visible);
  const seen=new Set();
- for(const o of visible){const v=entities.get('p'+o.id);if(!v)continue;const p=screen(v.x,v.y);
-  const active=Object.entries(o.abilities||{}).filter(([code,a])=>shipFx168[code]&&a.until>now).slice(0,4);
+ for(const row of plan.rows){const {o,v}=row,p=screen(v.x,v.y),level=row.local?localLevel:remoteLevel;
+  const active=row.active.slice(0,4);
   for(const [code,a] of active){const kind=shipFx168[code][2],alpha=Math.min(1,Math.max(0,(a.until-now)/450))*.78/Math.sqrt(active.length);
    let q=p;if(code==='repair-pod')continue;else if(code==='singularity'||code==='weaken'||code==='mark'){const target=entities.get('n'+a.target)||entities.get('p'+a.target);if(target&&(target.data?.ship?visibleShip168(target.data,target.data.id===meId,now):!target.data?.deadUntil))q=screen(target.x,target.y);else continue;}
    if(code==='singularity'&&segmentIntersectsViewport(p,q,W,H,60))shipLink171(ctx,p,q,t,code,level,alpha*.52);
-   const ids=shipGroupMembers171(groupState,o.id);
+   const ids=(code==='protect'||code==='repair-hp'||code==='repair-shield')?shipGroupMembers171(groupState,o.id):null;
    if(code==='repair-hp'||code==='repair-shield'){const ally=entities.get('p'+a.target);if(shipAlly171(o,ally?.data,ids,now)){q=screen(ally.x,ally.y);if(segmentIntersectsViewport(p,q,W,H,60))shipLink171(ctx,p,q,t,code,level,alpha);}}
-   if(code==='protect'&&ids.size){for(const ally of state.players.filter(other=>shipAlly171(o,other,ids,now)).slice(0,level===2?5:3)){const av=entities.get('p'+ally.id);if(!av)continue;const z=screen(av.x,av.y);if(segmentIntersectsViewport(p,z,W,H,60))shipLink171(ctx,p,z,t,code,level,alpha*.6);}}
+   if(code==='protect'&&ids?.size){for(const ally of state.players.filter(other=>shipAlly171(o,other,ids,now)).slice(0,level===2?5:3)){const av=entities.get('p'+ally.id);if(!av)continue;const z=screen(av.x,av.y);if(segmentIntersectsViewport(p,z,W,H,60))shipLink171(ctx,p,z,t,code,level,alpha*.6);}}
    if(intersectsViewport(q,170))shipFxDraw168(ctx,q,kind==='speed'?38:['armor','shield','prism','link'].includes(kind)?53:offensiveCodes172.has(code)?60:46,t,code,level,alpha,v.a);
    if(level&&['heal','shield'].includes(kind)&&intersectsViewport(p,100)){const key=JSON.stringify([o.id,code]);seen.add(key);shipTrails168.set(key,trailSample163(shipTrails168.get(key)||[],v.x,v.y,t,true));}
   }
@@ -1206,7 +1224,7 @@ function drawRsb164(c,l,t,detail){
  const age=t-l.born;if(age<0||age>=RSB_LIFE165)return 0;
  const a=screen(l.x,l.y),b=screen(l.tx,l.ty),dx=b.x-a.x,dy=b.y-a.y,d=Math.hypot(dx,dy)||1;
  if(!segmentIntersectsViewport(a,b,W,H,115))return 0;
- const ux=dx/d,uy=dy/d,classic=window.ggVisualTheme?.current()==='classic',profile=rsbProfile165(detail,classic),tau=Math.PI*2;
+ const ux=dx/d,uy=dy/d,classic=window.ggVisualTheme?.current()==='classic',profile=l.rsbProfile174||(l.rsbProfile174=rsbProfile165(detail,classic)),tau=Math.PI*2;
  const start=Math.min(24,d*.18),end=Math.min(12,d*.1),span=Math.max(0,d-start-end);let drawn=0;
  c.save();try{c.globalCompositeOperation='lighter';c.lineCap='round';c.lineJoin='round';
  function stroke(color,width,alpha){c.strokeStyle=color;c.lineWidth=width;c.globalAlpha=Math.max(0,Math.min(1,alpha));c.stroke();}
