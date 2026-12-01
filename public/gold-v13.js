@@ -410,6 +410,7 @@ function techArt153(code,name){
  else {c.beginPath();c.arc(0,0,23,0,Math.PI*2);c.stroke();for(let i=0;i<4;i++){const a=i*Math.PI/2;c.beginPath();c.moveTo(Math.cos(a)*13,Math.sin(a)*13);c.lineTo(Math.cos(a)*37,Math.sin(a)*37);c.stroke();}c.fillStyle=col;c.beginPath();c.arc(0,0,3,0,Math.PI*2);c.fill();}
  c.restore();return canvas;
 }
+window.gg153TechArt=techArt153;
 async function assemblyMenu(){
  body.replaceChildren(el('h2','Ensamblaje · tecnologías'),el('p','Cargando recetas…'));
  try{const d=await api('assembly');if(!modal.open||mode!=='Ensamblaje')return;body.replaceChildren(el('h2','Ensamblaje · tecnologías'),el('p','Fabrica unidades, recógelas y activa cada tecnología con su propia recarga.'));
