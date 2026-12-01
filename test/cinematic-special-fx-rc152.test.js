@@ -1,0 +1,11 @@
+'use strict';
+const test=require('node:test'),assert=require('node:assert/strict'),fs=require('node:fs'),vm=require('node:vm'),path=require('node:path');
+const source=fs.readFileSync(path.join(__dirname,'../public/game.js'),'utf8');
+const code=source.slice(source.indexOf('const SPECIAL_FX_LIFE152='),source.indexOf('function specialBlast143('));
+const {premiumBlast144:blast,premiumShield144:shield,specialLife152:life}=vm.runInNewContext(code+';({premiumBlast144,premiumShield144,specialLife152})');
+const projectile=require('../public/projectiles-v238');
+function canvas(){let depth=0,calls=0;const c=new Proxy({save(){depth++},restore(){depth--;assert.ok(depth>=0)},createRadialGradient(...a){assert.ok(a.every(Number.isFinite));return {addColorStop(){}}}},{get(o,k){return k in o?o[k]:(...a)=>{calls++;assert.ok(a.filter(v=>typeof v==='number').every(Number.isFinite));};},set(o,k,v){if(k==='globalAlpha')assert.ok(Number.isFinite(v)&&v>=0&&v<=1);o[k]=v;return true}});return {c,check(){assert.equal(depth,0);assert.ok(calls>0)}}}
+test('visual lifetimes extended only for special effects',()=>{assert.equal(life('EMP-01'),2100);assert.equal(life('SMB-01'),2200);assert.equal(life('mine'),650);});
+test('EMP and bomb residuals render across quality and themes',()=>{for(const code of ['EMP-01','SMB-01'])for(const level of [0,1,2])for(const classic of [false,true])for(const f of [0,.08,.35,.7,.95,.999]){const {c,check}=canvas();blast(c,{code,x:100,y:200,radius:450},{x:300,y:300},f,1000,level,classic,[{x:450,y:330}]);check()}});
+test('shield absorption ripples render only during active shield',()=>{for(const level of [0,1,2])for(const classic of [false,true])for(const remaining of [3000,2700,1500,100,1]){const {c,check}=canvas();shield(c,{x:300,y:300},65,1000,remaining,level,classic,[{f:.2,a:1},{f:.7,a:2}]);check()}shield(null,{x:0,y:0},65,1000,0,2,false,[{f:.2,a:1}]);});
+test('one laser event produces six or four visible pulses, depending on quality',()=>{const shot={x:0,y:0,tx:500,ty:0,born:0,ammo:'MCB-50',kind:'player',pilotShot:true};shot.pair=projectile.pairedPilotGeometry(shot);for(const [glow,count] of [[1,6],[0,4]]){const {c,check}=canvas();assert.equal(projectile.drawPairedPilot(c,shot,100,(x,y)=>({x,y}),null,{x:250,y:0},1600,900,glow),count);check()}assert.equal(projectile.drawPairedPilot(null,shot,1000,null,null,null,0,0,1),0);});
