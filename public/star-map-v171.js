@@ -20,10 +20,11 @@
  function directRoute(data,id){return data.links.find(r=>r.from===data.current&&r.to===id)||null;}
  const dialog=$('gg171-star-dialog'),chart=$('gg171-chart'),status=$('gg171-status'),info=$('gg171-selection'),travel=$('gg171-travel'),current=$('gg171-current'),open=$('gg171-open');
  if(!dialog||!chart||!open)return;
- let data=null,selected=null,generation=0,jumping=false;
+ let data=null,selected=null,generation=0,jumping=false,chargeUntil=0,cooldownUntil=0,jumpDestination=null,paintTimer=null;
  const vouchers=()=>root.gg235AmmoStock?.('jump-voucher');
  function voucherText(){const n=vouchers();return n===undefined?'—':String(n);}
  function select(id){
+  if(jumping&&jumpDestination)id=jumpDestination;
   selected=id;
   for(const n of chart.querySelectorAll('[data-sector]')){const active=n.dataset.sector===id;n.classList.toggle('selected',active);n.setAttribute('aria-pressed',String(active));}
   const m=data?.maps.find(x=>x.id===id),route=data&&directRoute(data,id);
@@ -32,7 +33,7 @@
   const name=names[m.company]||names[0],type=m.base?' · Base':m.pvp?' · PvP':'';
   if(data.current===id){info.textContent=id+' · '+name+type+' · Sector actual';return;}
   if(data.insideGate||!data.current){info.textContent=id+' · '+name+type+' · Sal del evento para navegar';return;}
-  if(data.advancedJump){const target=data.jumpTargets?.[id],stock=vouchers();const prefix='Destino: '+id+' · '+name+type+' · Vales de salto: '+voucherText();if(!target?.allowed){info.textContent=prefix+' · No permitido para AJP-01';return;}if(data.level<target.level){info.textContent=prefix+' · Nivel requerido '+target.level;return;}if(stock!==undefined&&Number(stock)<1){info.textContent=prefix+' · Sin vales';return;}info.textContent=prefix+' · Salto directo a posición aleatoria';travel.disabled=jumping;return;}
+  if(data.advancedJump){if(jumping){travel.textContent='SALTANDO · '+Math.max(0,Math.ceil((chargeUntil-Date.now())/1000))+' s';return;}if(cooldownUntil>Date.now()){travel.textContent='ENFRIAMIENTO · '+Math.ceil((cooldownUntil-Date.now())/1000)+' s';}const target=data.jumpTargets?.[id],stock=vouchers();const prefix='Destino: '+id+' · '+name+type+' · Vales de salto: '+voucherText();if(!target?.allowed){info.textContent=prefix+' · No permitido para AJP-01';return;}if(data.level<target.level){info.textContent=prefix+' · Nivel requerido '+target.level;return;}if(stock!==undefined&&Number(stock)<1){info.textContent=prefix+' · Sin vales';return;}info.textContent=prefix+' · Preparación: 10 s · Enfriamiento: 60 s';travel.disabled=jumping||cooldownUntil>Date.now();return;}
   if(!route){info.textContent=id+' · '+name+type+' · Sin portal directo desde '+data.current;return;}
   info.textContent=id+' · '+name+type+' · Nivel requerido '+route.level+(data.level<route.level?' · Bloqueado':' · Portal disponible');
   travel.disabled=data.level<route.level;
@@ -71,14 +72,14 @@
  }
  async function refresh(){
   const token=++generation;travel.disabled=true;status.textContent='Consultando rutas del servidor…';
-  try{const response=await root.gg171StarMap();if(token!==generation||!dialog.open)return;data=response;render();status.textContent=data.advancedJump?'Selecciona el mapa de destino y pulsa SALTAR.':'Selecciona un sector. Las flechas indican los sentidos de tránsito.';}
+  try{const response=await root.gg171StarMap();if(token!==generation||!dialog.open)return;data=response;cooldownUntil=Date.now()+Math.max(0,Number(response.ajpCooldownMs)||0);render();status.textContent=data.advancedJump?'Selecciona el mapa de destino y pulsa SALTAR.':'Selecciona un sector. Las flechas indican los sentidos de tránsito.';}
   catch(e){if(token!==generation||!dialog.open)return;data=null;chart.replaceChildren();current.textContent='Sector actual: —';info.textContent='Sin datos';status.textContent=e.message;}
  }
- open.addEventListener('click',()=>{dialog.dataset.theme=root.ggVisualTheme?.current()||'gold';if(!dialog.open){dialog.showModal();selected=null;data=null;chart.replaceChildren();current.textContent='Sector actual: —';info.textContent='Selecciona un sector';}refresh();});
+ open.addEventListener('click',()=>{dialog.dataset.theme=root.ggVisualTheme?.current()||'gold';if(!dialog.open){dialog.showModal();selected=null;data=null;chart.replaceChildren();current.textContent='Sector actual: —';info.textContent='Selecciona un sector';}refresh();if(!paintTimer)paintTimer=setInterval(()=>{if(dialog.open&&data){select(selected);if(jumping){const seconds=Math.max(0,Math.ceil((chargeUntil-Date.now())/1000));status.textContent=seconds?'Preparando salto a '+jumpDestination+' · '+seconds+' s':'Confirmando llegada a '+jumpDestination+'…';}}},250);});
  $('gg171-close').addEventListener('click',()=>dialog.close());
- dialog.addEventListener('close',()=>{generation++;open.focus();});
+ dialog.addEventListener('close',()=>{generation++;clearInterval(paintTimer);paintTimer=null;open.focus();});
  dialog.addEventListener('keydown',e=>e.stopPropagation());
- travel.addEventListener('click',async()=>{if(!data||travel.disabled||jumping)return;const destination=selected;if(data.advancedJump){jumping=true;travel.disabled=true;status.textContent='Confirmando salto a '+destination+'…';try{await root.gg18Jump(destination);if(dialog.open)dialog.close();}catch(e){if(dialog.open)status.textContent=e.message;}finally{jumping=false;if(dialog.open)select(selected);}return;}try{status.textContent=root.gg171TravelSector(destination);dialog.close();}catch(e){status.textContent=e.message;refresh();}});
+ travel.addEventListener('click',async()=>{if(!data||travel.disabled||jumping)return;const destination=selected;if(data.advancedJump){jumping=true;jumpDestination=destination;chargeUntil=Date.now()+10000;travel.disabled=true;status.textContent='Preparando salto a '+destination+' · 10 s';try{const result=await root.gg18Jump(destination);cooldownUntil=Date.now()+(result.cooldownMs||60000);if(dialog.open)dialog.close();}catch(e){if(dialog.open)status.textContent=e.message;}finally{jumping=false;jumpDestination=null;if(dialog.open)select(selected);}return;}try{status.textContent=root.gg171TravelSector(destination);dialog.close();}catch(e){status.textContent=e.message;refresh();}});
  root.addEventListener('gg13:inventory',()=>{if(dialog.open&&data){current.textContent='Sector actual: '+(data.current||'Evento')+' · Nivel '+data.level+' · Vales de salto: '+voucherText()+(data.advancedJump?' · AJP-01 equipado':' · Sin AJP-01 equipado');select(selected);}});
  root.addEventListener('gg171:sectorChanged',()=>{if(dialog.open)refresh();});
 })(window);
