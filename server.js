@@ -103,7 +103,7 @@ function createGame({password=process.env.ADMIN_PASSWORD||'',npcCount=42,boxCoun
   }else p.boost=next;
  }
  function applyFormation(p,formation){p.formation=p.droneCount>=6&&formationDef(formation)?formation:'normal';const b=p.unformedStats;if(!b)return;const q=formationStats(b,p.formation);p.maxHp=Math.round(q.hp*(p.boost?.hp||1));p.baseShield=q.shield*(p.boost?.shield||1);p.baseSpeed=q.speed;p.damage=q.damage;p.absorption=q.absorption;p.hp=Math.min(p.maxHp,Math.max(0,p.hp));applyMineralStats(p,p.mineralUpgrades);}
- function applyLoadout(p,l){if(!l)return;if(p.ship!==l.ship||p.design!==l.design)for(const a of Object.values(p.abilities||{}))a.until=0;const ratio=Number.isFinite(p.hp)&&p.maxHp>0?p.hp/p.maxHp:1;p.nextUpgradeAt=l.nextUpgradeAt||0;p.ship=l.ship;p.design=l.design||null;p.designBonus=l.designBonus||{};p.pilotBonus=l.pilotBonus||{};p.droneCount=l.droneCount||0;p.droneRank=l.droneRank||1;p.droneVisuals=l.droneVisuals||[];p.formationReadyAt=l.formationReadyAt||0;p.unformedStats={hp:(l.hp+(p.pilotBonus.hp||0))*(p.designBonus.hp||1),shield:l.shield*(p.designBonus.shield||1)*(p.pilotBonus.shield||1),speed:l.speed,damage:l.damage*(p.designBonus.damage||1),absorption:l.absorption+(p.pilotBonus.absorption||0)};p.lasers=l.lasers;p.allLF3=l.allLF3===true;p.launcher=l.launcher||null;p.cpus=l.cpus||[];p.robot=l.robot||null;applyFormation(p,l.formation);p.hp=Math.min(p.maxHp,Math.max(0,Math.round(p.maxHp*ratio)));p.activeConfig=l.active;p.v13=true;p.ammo=p.ammo||'LCB-10';}
+ function applyLoadout(p,l){if(!l)return;if(p.ship!==l.ship||p.design!==l.design)for(const a of Object.values(p.abilities||{}))a.until=0;const ratio=Number.isFinite(p.hp)&&p.maxHp>0?p.hp/p.maxHp:1;p.nextUpgradeAt=l.nextUpgradeAt||0;p.ship=l.ship;p.design=l.design||null;p.designBonus=l.designBonus||{};p.pilotBonus=l.pilotBonus||{};p.droneCount=l.droneCount||0;p.droneRank=l.droneRank||1;p.droneVisuals=l.droneVisuals||[];p.formationReadyAt=l.formationReadyAt||0;p.unformedStats={hp:(l.hp+(p.pilotBonus.hp||0))*(p.designBonus.hp||1),shield:l.shield*(p.designBonus.shield||1)*(p.pilotBonus.shield||1),speed:l.speed,damage:l.damage*(p.designBonus.damage||1),absorption:l.absorption+(p.pilotBonus.absorption||0)};p.lasers=l.lasers;p.allLF3=l.allLF3===true;p.launcher=l.launcher||null;const oldRobot=p.robot,oldConfig=p.activeConfig;p.cpus=l.cpus||[];p.robot=l.robot||null;if(!p.robot||oldRobot!==p.robot||oldConfig!==l.active||cpuEnabled(p,'NC-RRB'))p.repairOn=false;applyFormation(p,l.formation);p.hp=Math.min(p.maxHp,Math.max(0,Math.round(p.maxHp*ratio)));p.activeConfig=l.active;p.v13=true;p.ammo=p.ammo||'LCB-10';}
  function rememberDeath(p){if(!accounts.respawnMarkDeath||p.gate||p.gatePending||p.ubaReturn||p.invasionReturn||!Object.hasOwn(MAPS,p.zone)||p.deathPersistence)return;const deathId=p.deathRequestId||crypto.randomUUID();p.deathRequestId=deathId;const death={deathId,destination:{zone:p.zone,x:p.x,y:p.y},readyAt:p.deadUntil||Date.now()+4000};p.deathPersistence=death;unpersistedDeaths.set(p.accountId,death);const job=p.writes.catch(()=>{}).then(()=>flushDeath(p.accountId));p.writes=job;pending.add(job);job.then(()=>pending.delete(job),()=>{pending.delete(job);io.to(p.id).emit('notice','No se pudo guardar destrucción; se reintentará');});}
  async function flushDeath(accountId){const d=unpersistedDeaths.get(accountId);if(!d)return;await accounts.respawnMarkDeath(accountId,d.deathId,d.destination,d.readyAt);if(unpersistedDeaths.get(accountId)===d)unpersistedDeaths.delete(accountId);}
  function respawnDestination(p,mode){if(mode==='base')return {zone:p.company+'-1',x:WORLD.w/2,y:WORLD.h/2};const pos=mode==='position'?{x:p.x,y:p.y}:require('./respawn-v222').nearestRepairPortal(portals(p.zone,WORLD.w,WORLD.h),p.x,p.y);return pos?{zone:p.zone,x:pos.x,y:pos.y}:null;}
@@ -190,11 +190,12 @@ function createGame({password=process.env.ADMIN_PASSWORD||'',npcCount=42,boxCoun
  function technologyLeech(p,n,before){if(techActive(p.technologies,'energy-leech',Date.now())){const hp=p.hp;heal(p,'hp',leechAmount(before,n));if(p.hp>hp&&sameZone(p,n))io.to(p.cloaked?p.id:zoneOf(p)).emit('gg153:techFx',{code:'energy-leech',id:p.id,x:p.x,y:p.y,tx:n.x,ty:n.y});}}
  function markFactor(p,n,now){return n.markUntil>now&&n.markGroup&&n.markGroup===p.group?1.05:1;}
  function outOfCombat161(p,now,delay){return !p.attack&&!p.shotPending&&!p.deadUntil&&p.hp>0&&now-Math.max(p.lastHit||0,p.lastShot||0,p.lastRocket||0,p.lastRocketShot||0)>=delay;}
+ function repairRequested161(p){return !!p.robot&&(cpuEnabled(p,'NC-RRB')||p.repairOn===true);}
  function naturalShield161(p,now,dt){return outOfCombat161(p,now,6500)&&Number.isFinite(p.maxShield)&&p.maxShield>0&&Number.isFinite(dt)&&dt>0?p.maxShield*.02*dt:0;}
  function abilityTick(p,now,dt){
   const a=p.abilities||{};
   if(techActive(p.technologies,'battle-repair',now))heal(p,'hp',10000*dt);
-  if(p.robot&&(p.repairOn||cpuEnabled(p,'NC-RRB'))&&outOfCombat161(p,now,5000)&&p.hp<p.maxHp)heal(p,'hp',repairRate(p.robot,p.maxHp)*(p.pilotBonus?.repair||1)*(p.boost?.repair||1)*dt);
+  if(repairRequested161(p)&&outOfCombat161(p,now,5000)&&p.hp<p.maxHp)heal(p,'hp',repairRate(p.robot,p.maxHp)*(p.pilotBonus?.repair||1)*(p.boost?.repair||1)*dt);
   if(abilityActive(p,'singularity',now)){const effect=a.singularity,n=npcs.get(effect.target)||players.get(effect.target);const pvp=!!n&&players.get(n.id)===n;if(portalProtected(p)||!n||n.hp<=0||immune(n)||n.gateShielded||!sameZone(p,n)||(pvp&&!canPvp(p,n))){effect.until=0;}else if(now>=(effect.next||0)){effect.next=now+1000;effect.ticks=(effect.ticks||0)+1;n.hp=Math.max(0,n.hp-500*effect.ticks);n.lastHit=now;finishCombat(p,n,pvp);if(n.hp<=0)effect.until=0;}}
   for(const [key,kind,selfRate,otherRate] of [['repair-hp','hp',20000,40000],['repair-shield','shield',15000,25000]]){
    if(!abilityActive(p,key,now))continue;const q=players.get(a[key].target);
@@ -593,6 +594,7 @@ function createGame({password=process.env.ADMIN_PASSWORD||'',npcCount=42,boxCoun
   if(typeof ack!=='function'||!allowed())return;const p=players.get(socket.id);
   if(!p||p.deadUntil||p.gatePending||p.gateWaiting)return ack({ok:false,error:'CPU no disponible ahora'});
   if(!setCpu(p,data?.code,data?.enabled))return ack({ok:false,error:'CPU no equipado o no conmutable'});
+  if(data.code==='NC-RRB')p.repairOn=false;
   ack({ok:true,cpuStates:cpuState(p)});
  });
  socket.on('v18:cpu',(code,ack)=>{
@@ -600,7 +602,7 @@ function createGame({password=process.env.ADMIN_PASSWORD||'',npcCount=42,boxCoun
   if(!['repair','ISH-01','SMB-01','CLO4K-CPU','CLO4K-XL-CPU'].includes(code))return ack({ok:false,error:'CPU desconocido'});
   manualCombat.enqueue(p,'cpu:'+code,ack,ack=>{const now=Date.now();
   if(!p||p.deadUntil||p.gatePending||p.gateWaiting||p.upgradePending||p.shotPending||p.reloadPending)return ack({ok:false,error:'CPU no disponible ahora'});
-  if(code==='repair'){if(!p.robot)return ack({ok:false,error:'Equipa un robot primero'});p.repairOn=!p.repairOn;return ack({ok:true,repairOn:p.repairOn});}
+  if(code==='repair'){if(!p.robot)return ack({ok:false,error:'Equipa un robot primero'});if(cpuEnabled(p,'NC-RRB'))return ack({ok:false,error:'Reparación automática activa. Desactiva NC-RRB para usar el modo manual'});p.repairOn=!p.repairOn;return ack({ok:true,repairOn:p.repairOn});}
   if(!p.cpus?.includes(code)||!['ISH-01','SMB-01','CLO4K-CPU','CLO4K-XL-CPU'].includes(code))return ack({ok:false,error:'Equipa el CPU en el hangar'});
   const mineBased=['ISH-01','SMB-01'].includes(code),zone=p.zone;
   if(mineBased&&now<(p.specialReady?.[code]||0))return ack({ok:false,error:code+' en recarga: '+Math.ceil((p.specialReady[code]-now)/1000)+' s'});
