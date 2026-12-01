@@ -42,7 +42,7 @@
   const end={x:b.x-ux*edge,y:b.y-uy*edge},mergeAt=.72;
   const merge={x:tip.x+(end.x-tip.x)*mergeAt,y:tip.y+(end.y-tip.y)*mergeAt};
   const beams=[-1,1].map(side=>({x:tip.x-uy*spread*side,y:tip.y+ux*spread*side,tx:merge.x,ty:merge.y}));
-  return {beams,merge,end,mergeAt,targetX:b.x,targetY:b.y,length:Math.hypot(end.x-tip.x,end.y-tip.y),travel:clamp(d/3.4,115,245),impact:200,color:playerColor(shot),width:shot.enhanced?9:3.5};
+  return {beams,merge,end,mergeAt,targetX:b.x,targetY:b.y,length:Math.hypot(end.x-tip.x,end.y-tip.y),travel:clamp(d/3.4,115,245),impact:200,color:playerColor(shot),width:shot.enhanced?15:3.5};
  }
  // A single authoritative salvo is represented by a train of short, separate
  // plasma pulses. No extra game shots or damage events are generated.
@@ -219,7 +219,7 @@
   }
   const family=s.alien?'alien':'laser',wide=s.enhanced&&!s.alien;
   const keys=[...(wide?['projectile:laser:'+id+':wide']:[]),'projectile:'+family+':'+id,'projectile:'+family+':default'];
-  return at(keys,(h.x+tail.x)/2,(h.y+tail.y)/2,s.angle,{width:length,height:s.alien?10:s.dual?(wide?15:7):wide?18:6});
+  return at(keys,(h.x+tail.x)/2,(h.y+tail.y)/2,s.angle,{width:length,height:s.alien?10:s.dual?(wide?25:7):wide?30:6});
  }
  function draw(ctx,s,screen,glow=1,classic=false){
   if(!s)return;const h=screen(s.head.x,s.head.y),tail=screen(s.tail.x,s.tail.y);
@@ -243,7 +243,7 @@
    }
   }
   else{
-   const length=Math.hypot(h.x-tail.x,h.y-tail.y),wide=s.enhanced?3:1;
+   const length=Math.hypot(h.x-tail.x,h.y-tail.y),wide=s.enhanced?5:1;
    ctx.translate(h.x,h.y);ctx.rotate(s.angle);
    if(s.ammo==='SAB-50'){
     ctx.lineWidth=1.8*wide;const rings=s.enhanced?2:1;for(let i=0;i<rings;i++){ctx.beginPath();ctx.ellipse(-6-i*13,0,4,11*wide,0,0,Math.PI*2);ctx.stroke();}
