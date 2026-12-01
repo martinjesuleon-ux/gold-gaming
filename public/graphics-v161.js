@@ -507,7 +507,7 @@
  }
   function goliathMesh188(c,color,portrait=false,heading=0){
   const faces=[],accent=/^#[0-9a-f]{6}$/i.test(color)?color:'#55c9e0';
-  const metals={hull:'#252932',dark:'#10141b',rim:'#d4ae60',gold:'#c69b46',paint:'#bd913e',glass:'#264451',engine:'#a7e5ed',panel:'#a17c37',bronze:'#80602c',ceramic:'#4a4b4b',rubber:'#0b0e13',copper:'#b58b49',white:'#d4c8a3'};
+  const metals={hull:'#262a30',dark:'#101318',rim:'#c6a057',gold:'#b58c40',paint:'#353a40',glass:'#233f4a',engine:'#a7e5ed',panel:'#99773a',bronze:'#71552c',ceramic:'#4a4b4b',rubber:'#090c10',copper:'#ad8141',white:'#c5b99a'};
   const sub=(a,b)=>a.map((x,i)=>x-b[i]),dot=(a,b)=>a.reduce((n,x,i)=>n+x*b[i],0),cross=(a,b)=>[a[1]*b[2]-a[2]*b[1],a[2]*b[0]-a[0]*b[2],a[0]*b[1]-a[1]*b[0]];
   const avg=vs=>vs.reduce((a,v)=>a.map((x,i)=>x+v[i]/vs.length),[0,0,0]);
   const view=portrait?[.40,.58,1]:[.14,.31,1],light=[.38,-.52,.76],ca=Math.cos(heading),sa=Math.sin(heading);
@@ -528,16 +528,17 @@
   solid([section(-13,7,15,19),section(-3,8,17,23),section(10,6,15,20),section(23,3,10,13)],'glass',(i,j)=>j===2||j===3?'glass':'rim');
   for(const side of [-1,1]){
    // Forward horns and swept outer armor, shaped as a continuous curved crescent.
-   const sections=[[-30,17,9,2,8],[-23,27,12,0,12],[-9,34,12,0,13],[8,39,11,0,12],[24,40,8,1,10],[40,32,5,2,7],[46,24,1.5,2,4]];
+   const sections=[[-31,15,8,2,9],[-25,24,10,0,13],[-13,34,11,0,14],[2,40,10,0,13],[18,42,8,1,11],[32,38,6,2,8],[43,30,3.8,2,6],[48,21,1.1,2,3.4]];
    const arm=sections.map(([x,y,w,z0,z1])=>section(x,w,z0,z1).map(v=>[v[0],v[1]+side*y,v[2]]));
    solid(arm,'dark',(i,j)=>j===2||j===3?'hull':j===1||j===4?'paint':'dark');
    // Gold inlaid outer plating and raised segmented shoulder armor.
-   prism([[-25,side*24],[-12,side*39],[8,side*47],[25,side*45],[36,side*34],[23,side*35],[7,side*36],[-9,side*31]],10,12,'paint');
+   prism([[-25,side*24],[-12,side*39],[8,side*47],[25,side*45],[36,side*34],[23,side*35],[7,side*36],[-9,side*31]],10,12,'hull');
+   prism([[-12,side*39],[8,side*47],[25,side*45],[24,side*43],[8,side*45],[-12,side*37]],12,12.6,'gold');
    prism([[-22,side*14],[-10,side*24],[5,side*25],[14,side*16]],9,13,'hull');
-   prism([[9,side*30],[25,side*34],[36,side*29],[29,side*27],[14,side*26]],8,10,'gold');
+   prism([[9,side*30],[25,side*34],[36,side*29],[29,side*27],[14,side*26]],8,10,'paint');
    // Armored weapon housings, forward-facing barrels, twin aft reactors.
    const y=side*26;
-   hull([[-39,y,7,5,5],[-30,y,8,7,6],[-17,y,8,6,5],[-13,y,8,4,4]],'dark',(i,j)=>j===2||j===3?'hull':'rim');
+   hull([[-39,y,7,5,5],[-30,y,8,7,6],[-17,y,8,6,5],[-13,y,8,4,4]],'dark',(i,j)=>i===2&&j===2?'rim':j===2||j===3?'hull':'dark');
    hull([[-42,y,7,3.7,3.7],[-39,y,7,4.4,4.4]],'engine');
    hull([[3,side*36,12,3.5,3.5],[15,side*36,12,3.3,3.3],[31,side*32,10,2.8,2.8]],'dark',(i,j)=>j===1?'rim':'hull');
    hull([[31,side*32,10,2.8,2.8],[34,side*32,10,2.3,2.3]],'gold');
@@ -551,7 +552,7 @@
    for(const side of [-1,1]){const [x,y]=project(rotate([-42,side*26,7])),g=c.createRadialGradient(x,y,0,x,y,9);g.addColorStop(0,'#d9ffff88');g.addColorStop(.28,'#5ceeff48');g.addColorStop(1,'#32bfff00');c.fillStyle=g;c.fillRect(x-9,y-9,18,18);}
    faces.sort((a,b)=>a.depth-b.depth);
    for(const f of faces){const p=f.vs.map(project),base=metals[f.material]||metals.hull,lum=Math.max(.37,Math.min(1.55,.70+Math.max(0,dot(f.n,light))*.83)),glowing=f.material==='engine'||f.material==='glass';
-    const g=c.createLinearGradient(p[0][0],p[0][1],p[2][0],p[2][1]);const gilded=['paint','panel','rim','gold','copper'].includes(f.material);g.addColorStop(0,shade(base,glowing?1.22:gilded?lum*1.46:lum*1.26));g.addColorStop(.30,shade(base,gilded?lum*1.18:lum));g.addColorStop(.64,shade(base,glowing?.95:lum*.86));g.addColorStop(1,shade(base,glowing?.65:lum*.52));path(c,p,g,glowing?'#8ed3dd':gilded?'#44341b':'#090c12',.45);
+    const g=c.createLinearGradient(p[0][0],p[0][1],p[2][0],p[2][1]);const gilded=['panel','rim','gold','copper'].includes(f.material);g.addColorStop(0,shade(base,glowing?1.22:gilded?lum*1.46:lum*1.26));g.addColorStop(.30,shade(base,gilded?lum*1.18:lum));g.addColorStop(.64,shade(base,glowing?.95:lum*.86));g.addColorStop(1,shade(base,glowing?.65:lum*.52));path(c,p,g,glowing?'#8ed3dd':gilded?'#44341b':'#090c12',.45);
     const center=project(f.mid);
     if(!glowing&&f.vs.length===4){const e0=p[0],e1=p[1];c.beginPath();c.moveTo(e0[0]*.87+center[0]*.13,e0[1]*.87+center[1]*.13);c.lineTo(e1[0]*.87+center[0]*.13,e1[1]*.87+center[1]*.13);c.strokeStyle=shade(base,Math.min(1.6,lum*1.45));c.lineWidth=.45;c.stroke();}
     if(f.material==='paint'||f.material==='panel'){c.save();c.beginPath();p.forEach(([x,y],i)=>i?c.lineTo(x,y):c.moveTo(x,y));c.closePath();c.clip();c.fillStyle='rgba(215,231,242,.13)';for(let j=0;j<7;j++)c.fillRect(center[0]-5+j*1.7,center[1]-3+(j%3)*2,.9,.5);c.restore();}
