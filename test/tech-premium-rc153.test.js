@@ -1,0 +1,12 @@
+'use strict';
+const test=require('node:test'),assert=require('node:assert/strict'),fs=require('node:fs'),vm=require('node:vm'),path=require('node:path');
+const root=path.resolve(__dirname,'..');
+const read=f=>fs.readFileSync(path.join(root,f),'utf8');
+const c={};vm.runInNewContext(read('public/quick-arsenal-v234.js'),c);
+const rules=c.ggQuickArsenalRules;
+const codes=['backup-shields','battle-repair','energy-leech','precision-targeter'];
+test('technology tray exposes four direct activation items and assembly',()=>{const tech=rules.groups.find(g=>g[0]==='tech');assert.deepEqual(Array.from(tech[3].slice(0,4),x=>x[0]),codes);assert.ok(tech[3].slice(0,4).every(x=>x[3]==='gg19Tech'));assert.equal(tech[3][4][0],'menu:Ensamblaje');});
+test('all four technologies can be assigned to existing quick slots',()=>{for(const code of codes){const slots=rules.assign(rules.defaults,2,code);assert.equal(slots[2],code);assert.equal(rules.validate(slots)[2],code);assert.equal(slots.length,20);}});
+test('active duration and independent cooldown use server timestamps',()=>{const p={technologies:{'battle-repair':{until:2000,readyAt:6000},'backup-shields':{until:0,readyAt:3000}}};assert.equal(rules.technologyStatus('battle-repair',p,1000).active,1000);assert.equal(rules.cooldown('battle-repair',p,1000),5000);assert.equal(rules.cooldown('backup-shields',p,1000),2000);assert.equal(rules.cooldown('energy-leech',p,1000),0);});
+test('visual technology auras balance canvas state and use finite values',()=>{const source=read('public/game.js'),start=source.indexOf('function techAura153('),end=source.indexOf('function drawTech153(',start);assert.ok(start>=0&&end>start);const draw=vm.runInNewContext(source.slice(start,end)+';techAura153');for(const code of codes.slice(1))for(const detail of [0,1]){let depth=0;const ctx=new Proxy({save(){depth++},restore(){depth--}},{get(o,k){return k in o?o[k]:(...args)=>{assert.ok(args.filter(x=>typeof x==='number').every(Number.isFinite))}}});draw(ctx,{x:100,y:150},45,2500,code,detail);assert.equal(depth,0);}});
+test('activation uses existing combat queue and server-authoritative stock',()=>{const s=read('server.js');assert.ok(s.includes("manualCombat.enqueue(p,'tech:'+code"));assert.ok(s.includes('accounts.activateTechnology(p.accountId,code)'));assert.ok(s.includes("heal(p,'shield',75000)"));assert.ok(s.includes("gg153:techFx"));});
