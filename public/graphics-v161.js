@@ -533,7 +533,7 @@
  }
   function goliathMesh188(c,color,portrait=false,heading=0){
   const faces=[],accent=/^#[0-9a-f]{6}$/i.test(color)?color:'#55c9e0';
-  const metals={hull:'#262a30',dark:'#101318',rim:'#c6a057',gold:'#b58c40',paint:'#353a40',glass:'#233f4a',engine:'#a7e5ed',panel:'#99773a',bronze:'#71552c',ceramic:'#4a4b4b',rubber:'#090c10',copper:'#ad8141',white:'#c5b99a'};
+  const metals={hull:'#262a30',dark:'#101318',rim:'#c6a057',gold:'#b58c40',paint:'#353a40',glass:'#233f4a',engine:'#a7e5ed',panel:'#99773a',bronze:'#71552c',ceramic:'#4a4b4b',rubber:'#090c10',copper:'#ad8141',white:'#c5b99a',graphite:'#20252b',titanium:'#454d57',bevel:'#646a70',goldEdge:'#bc934e',optic:'#60b9c9',recess:'#0b1016'};
   const sub=(a,b)=>a.map((x,i)=>x-b[i]),dot=(a,b)=>a.reduce((n,x,i)=>n+x*b[i],0),cross=(a,b)=>[a[1]*b[2]-a[2]*b[1],a[2]*b[0]-a[0]*b[2],a[0]*b[1]-a[1]*b[0]];
   const avg=vs=>vs.reduce((a,v)=>a.map((x,i)=>x+v[i]/vs.length),[0,0,0]);
   const view=portrait?[.40,.58,1]:[.14,.31,1],light=[.38,-.52,.76],ca=Math.cos(heading),sa=Math.sin(heading);
@@ -563,8 +563,18 @@
     const p=spine190[Math.max(0,i-1)],q=spine190[Math.min(spine190.length-1,i+1)],dx=q[0]-p[0],dy=side*(q[1]-p[1]),len=Math.hypot(dx,dy),nx=-dy/len,ny=dx/len;
     return Array.from({length:8},(_,j)=>{const t=(j+.5)*Math.PI/4,offset=Math.cos(t)*w;return [x+nx*offset,side*y+ny*offset,z+Math.sin(t)*h];});
    });
-   for(let i=0;i<rings.length-1;i++){const center=avg([...rings[i],...rings[i+1]]);for(let j=0;j<8;j++){const k=(j+1)%8;add([rings[i][j],rings[i+1][j],rings[i+1][k],rings[i][k]],j===1||j===2?'hull':'dark',center);}}
+   for(let i=0;i<rings.length-1;i++){const center=avg([...rings[i],...rings[i+1]]);for(let j=0;j<8;j++){const k=(j+1)%8;add([rings[i][j],rings[i+1][j],rings[i+1][k],rings[i][k]],j===1||j===2?'graphite':'dark',center);}}
    add(rings[0],'dark',avg([...rings[0],...rings[1]]));add(rings.at(-1),'hull',avg([...rings.at(-2),...rings.at(-1)]));
+   // RC198: inset armor caps follow the actual 3D curvature, without increasing the silhouette.
+   const mix=(a,b,t)=>a.map((v,k)=>v+(b[k]-v)*t);
+   const top=(i,t,u,lift)=>{const p=mix(rings[i][1],rings[i][2],u),q=mix(rings[i+1][1],rings[i+1][2],u),v=mix(p,q,t);v[2]+=lift;return v;};
+   for(let i=1;i<rings.length-1;i++){
+    const center=avg([...rings[i],...rings[i+1]]),corners=[top(i,.10,.08,.14),top(i,.90,.08,.14),top(i,.90,.92,.14),top(i,.10,.92,.14)],raised=[top(i,.16,.18,.46),top(i,.84,.18,.46),top(i,.84,.82,.46),top(i,.16,.82,.46)];
+    add(raised,i%3===1?'titanium':'hull',center);
+    for(let j=0;j<4;j++){const k=(j+1)%4;add([corners[j],corners[k],raised[k],raised[j]],j===0?'bevel':'recess',center);}
+    if(i<7){const u=side===1?.78:.12;add([top(i,.24,u,.50),top(i,.78,u,.50),top(i,.78,u+.075,.50),top(i,.24,u+.075,.50)],'goldEdge',center);}
+    if(i===3||i===5){const u=side===1?.28:.61;add([top(i,.28,u,.51),top(i,.64,u,.51),top(i,.64,u+.10,.51),top(i,.28,u+.10,.51)],'optic',center);}
+   }
    // Narrow gold panel seams and small illuminated inserts, not broad filled wings.
    for(let i=2;i<7;i++){const [x,y,w,z,h]=spine190[i];prism([[x-1.1,side*(y-w*.55)],[x+.1,side*(y-w*.55)],[x+.7,side*(y+w*.48)],[x-.5,side*(y+w*.48)]],z+h*.68,z+h*.91,i%2===0?'panel':'hull');}
    for(let i of [2,4,6]){const [x,y,w,z,h]=spine190[i];prism([[x-1.6,side*(y-w*.4)],[x+1.6,side*(y-w*.4)],[x+1.8,side*(y-w*.16)],[x-1.4,side*(y-w*.16)]],z+h*.94,z+h*1.07,'engine');}
@@ -580,6 +590,13 @@
    hull([[-77,y,5,2.5,2.6],[-74,y,5,3.1,3.1]],'engine');
    prism([[-59,side*2.5],[-49,side*3.7],[-43,side*4.1],[-51,side*2]],7,7.7,'panel');
    prism([[-44,side*3],[-36,side*4],[-30,side*5],[-37,side*2]],8,9,'panel');
+   // RC198: recessed reactor vents and fine longitudinal metallic inlays.
+   for(const [x,z,w] of [[-66,8.4,2.1],[-61,9,2.6],[-56,9.25,2.8],[-51,9.55,2.9],[-46,9.8,3]]){
+    prism([[x-1.3,y-w*.72],[x-.2,y-w*.76],[x+.6,y+w*.68],[x-.5,y+w*.72]],z,z+.32,'recess');
+    prism([[x-.2,y-w*.76],[x+.12,y-w*.76],[x+.90,y+w*.68],[x+.6,y+w*.68]],z+.10,z+.37,'bevel');
+   }
+   prism([[-68,side*2.1],[-55,side*3.3],[-48,side*4.1],[-55,side*2.7]],7.15,7.46,'goldEdge');
+   prism([[-40,side*4.3],[-32,side*5.2],[-26,side*5.0],[-32,side*4.7]],10.8,11.1,'goldEdge');
    // Forward weapon rails run along the claw instead of thickening the hull.
    hull([[10,side*30,7,1.5,1.6],[18,side*30,6.7,1.35,1.4],[31,side*28,5.5,1,1]],'hull');
    hull([[31,side*28,5.5,.95,.95],[37,side*27,5,.6,.6]],'rim');
@@ -590,8 +607,8 @@
    // Subtle rear bloom stays underneath the geometry.
    for(const side of [-1,1]){const [x,y]=project(rotate([-77,side*12,5])),g=c.createRadialGradient(x,y,0,x,y,9);g.addColorStop(0,'#d9ffff88');g.addColorStop(.28,'#5ceeff48');g.addColorStop(1,'#32bfff00');c.fillStyle=g;c.fillRect(x-9,y-9,18,18);}
    faces.sort((a,b)=>a.depth-b.depth);
-   for(const f of faces){const p=f.vs.map(project),base=metals[f.material]||metals.hull,lum=Math.max(.37,Math.min(1.55,.70+Math.max(0,dot(f.n,light))*.83)),glowing=f.material==='engine'||f.material==='glass';
-    const g=c.createLinearGradient(p[0][0],p[0][1],p[2][0],p[2][1]);const gilded=['panel','rim','gold','copper'].includes(f.material);g.addColorStop(0,shade(base,glowing?1.22:gilded?lum*1.46:lum*1.26));g.addColorStop(.30,shade(base,gilded?lum*1.18:lum));g.addColorStop(.64,shade(base,glowing?.95:lum*.86));g.addColorStop(1,shade(base,glowing?.65:lum*.52));path(c,p,g,glowing?'#8ed3dd':gilded?'#44341b':'#090c12',.45);
+   for(const f of faces){const p=f.vs.map(project),base=metals[f.material]||metals.hull,lum=Math.max(.37,Math.min(1.55,.70+Math.max(0,dot(f.n,light))*.83)),glowing=f.material==='engine'||f.material==='glass'||f.material==='optic';
+    const g=c.createLinearGradient(p[0][0],p[0][1],p[2][0],p[2][1]);const gilded=['panel','rim','gold','copper','goldEdge'].includes(f.material);g.addColorStop(0,shade(base,glowing?1.22:gilded?lum*1.46:lum*1.26));g.addColorStop(.30,shade(base,gilded?lum*1.18:lum));g.addColorStop(.64,shade(base,glowing?.95:lum*.86));g.addColorStop(1,shade(base,glowing?.65:lum*.52));path(c,p,g,glowing?'#8ed3dd':gilded?'#634a26':f.material==='bevel'?'#707881':'#090c12',gilded?.35:.42);
     const center=project(f.mid);
     if(!glowing&&f.vs.length===4){const e0=p[0],e1=p[1];c.beginPath();c.moveTo(e0[0]*.87+center[0]*.13,e0[1]*.87+center[1]*.13);c.lineTo(e1[0]*.87+center[0]*.13,e1[1]*.87+center[1]*.13);c.strokeStyle=shade(base,Math.min(1.6,lum*1.45));c.lineWidth=.45;c.stroke();}
     if(f.material==='paint'||f.material==='panel'){c.save();c.beginPath();p.forEach(([x,y],i)=>i?c.lineTo(x,y):c.moveTo(x,y));c.closePath();c.clip();c.fillStyle='rgba(215,231,242,.13)';for(let j=0;j<7;j++)c.fillRect(center[0]-5+j*1.7,center[1]-3+(j%3)*2,.9,.5);c.restore();}
