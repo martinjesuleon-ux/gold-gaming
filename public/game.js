@@ -510,25 +510,35 @@ function spaceRandom178(seed){let x=seed>>>0;return ()=>{x=(Math.imul(x,1664525)
 function spaceProfile178(theme,q,mode){return theme==='classic'?0:q==='low'?1:q==='medium'?1:mode===2||q==='ultra'?3:2;}
 function spaceCanvas178(w,h){const c=document.createElement('canvas');c.width=w;c.height=h;return c;}
 function spaceMist178(c,x,y,rx,ry,color,alpha,angle=0){c.save();try{c.translate(x,y);c.rotate(angle);c.scale(rx,ry);const g=c.createRadialGradient(0,0,0,0,0,1);g.addColorStop(0,color+'b0');g.addColorStop(.38,color+'65');g.addColorStop(.75,color+'18');g.addColorStop(1,color+'00');c.globalAlpha=alpha;c.fillStyle=g;c.fillRect(-1,-1,2,2);}finally{c.restore();}}
+// RC199: seeded terrain and cloud textures, baked once per map/quality.
+function spaceNoise199(seed){
+ const random=spaceRandom178(seed),n=128,grid=Float32Array.from({length:n*n},random);
+ return (x,y)=>{const ix=Math.floor(x),iy=Math.floor(y),u=x-ix,v=y-iy,fx=u*u*(3-2*u),fy=v*v*(3-2*v),at=(a,b)=>grid[((b&127)*n)+(a&127)];return (at(ix,iy)*(1-fx)+at(ix+1,iy)*fx)*(1-fy)+(at(ix,iy+1)*(1-fx)+at(ix+1,iy+1)*fx)*fy;};
+}
+function spaceFractal199(noise,x,y){let v=0,w=.53;for(let i=0;i<5;i++){v+=noise(x,y)*w;x=x*2.03+13.7;y=y*2.03+7.1;w*=.49;}return v;}
 function spacePlanet178(p,seed,level){
- const canvas=spaceCanvas178(512,512),c=canvas.getContext('2d');if(!c)return null;const rnd=spaceRandom178(seed),x=256,y=256,r=156,tau=Math.PI*2,ring=(seed%3!==1),tilt=-.27+(seed%5)*.08;
- const atm=c.createRadialGradient(x,y,r*.83,x,y,r*1.16);atm.addColorStop(0,p.planet[0]+'00');atm.addColorStop(.48,p.ring+'44');atm.addColorStop(.68,p.ring+'28');atm.addColorStop(1,p.ring+'00');c.fillStyle=atm;c.fillRect(0,0,512,512);
- function rings(front){c.save();try{c.translate(x,y);c.rotate(tilt);for(let i=0;i<9;i++){const rr=r+11+i*9;c.beginPath();c.ellipse(0,0,rr,rr*.29,0,front?0:Math.PI,front?Math.PI:tau);c.strokeStyle=p.ring;c.globalAlpha=(i%3===0?.19:.07)*(front?1:.6);c.lineWidth=i%3===0?3:1.7;c.stroke();}}finally{c.restore();}}
- if(ring)rings(false);
- c.save();try{c.beginPath();c.arc(x,y,r,0,tau);c.clip();
- const g=c.createRadialGradient(x-r*.53,y-r*.55,r*.06,x,y,r*1.17);g.addColorStop(0,p.planet[0]);g.addColorStop(.46,p.planet[1]);g.addColorStop(1,p.planet[2]);c.fillStyle=g;c.fillRect(90,90,332,332);
- for(let i=0;i<(level===3?125:65);i++){const yy=y-r+rnd()*r*2,xx=x-r+rnd()*r*2;spaceMist178(c,xx,yy,30+rnd()*110,4+rnd()*17,i%3?p.cloud[0]:p.planet[0],.16+rnd()*.13,tilt);}
- const shade=c.createLinearGradient(x-r,y-r,x+r,y+r);shade.addColorStop(0,'#00000000');shade.addColorStop(.37,'#00000000');shade.addColorStop(.75,'#02050ac9');shade.addColorStop(1,'#02050af5');c.fillStyle=shade;c.fillRect(90,90,332,332);
- }finally{c.restore();}
- c.globalAlpha=.6;c.strokeStyle=p.ring;c.lineWidth=1.3;c.beginPath();c.arc(x,y,r,Math.PI*.92,Math.PI*1.82);c.stroke();c.globalAlpha=1;if(ring)rings(true);return canvas;
+ const size=level===3?768:512,canvas=spaceCanvas178(size,size),c=canvas.getContext('2d');if(!c)return null;
+ const n=spaceNoise199(seed),cloud=spaceNoise199(seed^0xa39b3471),center=size*.5,r=size*.465,img=c.createImageData(size,size),d=img.data,land=[[91,105,92],[106,99,119],[120,100,76],[83,108,96]][seed%4],ocean=[[27,54,65],[36,43,65],[49,44,40],[24,53,58]][seed%4];
+ for(let y=0;y<size;y++)for(let x=0;x<size;x++){const u=(x-center)/r,v=(y-center)/r,rr=u*u+v*v;if(rr>1.045)continue;const i=(y*size+x)*4;
+  if(rr>1){const a=Math.max(0,1-(rr-1)/.045);d[i]=80;d[i+1]=170;d[i+2]=229;d[i+3]=Math.round(100*a*a);continue;}
+  const z=Math.sqrt(1-rr),lon=Math.atan2(u,z)*3.7,lat=Math.asin(v)*4.1,warp=spaceFractal199(n,lon+40,lat+20),terrain=spaceFractal199(n,lon+warp*2.9+8,lat+warp*2+19),detail=spaceFractal199(n,lon*6+45,lat*6+11);
+  const mix=Math.max(0,Math.min(1,(terrain-.43)*12)),ice=Math.max(0,(Math.abs(v)-.72)*2.6),cloudNoise=spaceFractal199(cloud,lon*2.1+warp*3+51,lat*3.3+warp*2+33),white=Math.max(0,Math.min(.86,(cloudNoise-.49)*5.2+ice*.4));
+  const illumination=Math.max(.025,Math.min(1.2,(z*.63-u*.54-v*.54)*1.85)),rim=Math.pow(1-z,3)*Math.max(.05,illumination)*.8;
+  for(let k=0;k<3;k++){const base=(ocean[k]*(1-mix)+land[k]*mix)*( .65+detail*.9),lit=(base*(1-white)+(175+k*9)*white)*illumination;d[i+k]=Math.min(255,lit+rim*[45,120,190][k]);}d[i+3]=Math.min(255,Math.round((1-rr)*r*255));
+ }c.putImageData(img,0,0);return canvas;
+}
+function spaceAsteroids199(seed,level){
+ const c=spaceCanvas178(768,512),g=c.getContext('2d');if(!g)return null;const rnd=spaceRandom178(seed^0x75a83f),count=level===3?100:55;
+ for(let i=0;i<count;i++){const t=rnd(),x=20+t*728,y=55+t*390+(rnd()-.5)*155,r=2+rnd()*rnd()*13,angle=rnd()*Math.PI*2;g.save();g.translate(x,y);g.rotate(angle);const shade=g.createLinearGradient(-r,-r,r,r);shade.addColorStop(0,'#546170');shade.addColorStop(.34,'#28313b');shade.addColorStop(1,'#080c12');g.fillStyle=shade;g.strokeStyle='#161d27';g.lineWidth=.6;g.beginPath();for(let j=0;j<7;j++){const a=j*Math.PI*2/7,d=r*(.72+rnd()*.45);j?g.lineTo(Math.cos(a)*d,Math.sin(a)*d*.8):g.moveTo(Math.cos(a)*d,Math.sin(a)*d*.8);}g.closePath();g.fill();g.stroke();g.restore();}
+ return c;
 }
 function spaceLayers178(map,level){
  const seed=spaceSeed178(map),key=seed+':'+level;if(spaceCache178.has(key)){const v=spaceCache178.get(key);spaceCache178.delete(key);spaceCache178.set(key,v);return v;}
  const p=spacePalettes178[seed%spacePalettes178.length],rnd=spaceRandom178(seed),w=level===3?1536:level===2?1200:768,h=Math.round(w*.66),neb=spaceCanvas178(w,h),c=neb.getContext('2d');if(!c)return null;
- const count=level===3?115:level===2?72:32;
+ const count=level===3?150:level===2?90:32;
  for(let i=0;i<count;i++){const u=rnd(),x=w*(.12+.76*u),y=h*(.20+.55*u+(rnd()-.5)*.37);spaceMist178(c,x,y,w*(.045+rnd()*.105),h*(.03+rnd()*.105),p.cloud[i%3],.14+rnd()*.22,-.3+rnd()*.6);}
  const dust=spaceCanvas178(512,512),d=dust.getContext('2d');if(d){for(let i=0;i<(level===3?180:75);i++){const x=rnd()*512,y=rnd()*512,r=.4+rnd()*1.3;d.globalAlpha=.05+rnd()*.24;d.fillStyle=i%4===0?p.ring:'#c4d6eb';d.beginPath();d.arc(x,y,r,0,Math.PI*2);d.fill();}d.globalAlpha=1;}
- const v={seed,neb,dust,planet:level>1?spacePlanet178(p,seed,level):null};while(spaceCache178.size>=SPACE_CACHE_MAX178)spaceCache178.delete(spaceCache178.keys().next().value);spaceCache178.set(key,v);return v;
+ const v={seed,neb,dust,planet:level>1?spacePlanet178(p,seed,level):null,asteroids:level>1?spaceAsteroids199(seed,level):null};while(spaceCache178.size>=SPACE_CACHE_MAX178)spaceCache178.delete(spaceCache178.keys().next().value);spaceCache178.set(key,v);return v;
 }
 function spaceParallax178(cam,w,h,worldSize,factor){const dx=(Number.isFinite(cam.x)?cam.x:0)-(Number.isFinite(worldSize?.w)?worldSize.w/2:0),dy=(Number.isFinite(cam.y)?cam.y:0)-(Number.isFinite(worldSize?.h)?worldSize.h/2:0);return {x:Math.max(-w*.23,Math.min(w*.23,-dx*factor)),y:Math.max(-h*.23,Math.min(h*.23,-dy*factor))};}
 function drawSpace178(c,w,h,cam,worldSize,map,level){
@@ -536,7 +546,8 @@ function drawSpace178(c,w,h,cam,worldSize,map,level){
  c.save();try{
  const far=spaceParallax178(cam,w,h,worldSize,.025),mid=spaceParallax178(cam,w,h,worldSize,.055),near=spaceParallax178(cam,w,h,worldSize,.12);
  const nw=Math.max(w*1.52,h*2.3),nh=nw*a.neb.height/a.neb.width;c.globalAlpha=level===1?.72:level===2?.88:1;c.drawImage(a.neb,(w-nw)/2+far.x,(h-nh)/2+far.y,nw,nh);
- if(a.planet){const size=Math.min(w*.72,h*.94)*(level===3?1.15:1),right=a.seed%2===0,x=w*(right?.83:.17)-size/2+mid.x,y=h*.28-size*.5+mid.y;c.globalAlpha=level===3?.88:.72;c.drawImage(a.planet,x,y,size,size);if(level===3){const moon=size*.21;c.globalAlpha=.30;c.drawImage(a.planet,w*(right?.26:.74)-moon/2+far.x,h*.68+far.y,moon,moon);}}
+ if(a.planet){const size=Math.max(w*.83,h*1.52),right=a.seed%2===0,x=w*(right?1.02:-.02)-size/2+mid.x,y=h*.48-size*.5+mid.y;c.globalAlpha=level===3?.91:.82;c.drawImage(a.planet,x,y,size,size);}
+ if(a.asteroids){const aw=Math.max(w*1.08,h*1.55),ah=aw*2/3;c.globalAlpha=level===3?.83:.65;c.drawImage(a.asteroids,(w-aw)/2+near.x,(h-ah)/2+near.y,aw,ah);}
  if(level===3){const span=512,ox=((near.x%span)+span)%span-span,oy=((near.y%span)+span)%span-span;c.globalAlpha=.44;for(let x=ox;x<w;x+=span)for(let y=oy;y<h;y+=span)c.drawImage(a.dust,x,y);}
  }finally{c.restore();}return true;
 }
