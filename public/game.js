@@ -1323,7 +1323,7 @@ function drawRsb164(c,l,t,detail){
   const muzzle={x:a.x+ux*start-uy*side*9,y:a.y+uy*start+ux*side*9};
   const flash=age-p.delay;if(flash>=0&&flash<90){const f=1-flash/90;dot(muzzle.x,muzzle.y,9*f+2,'#ff5313',f*.20*profile.glow);dot(muzzle.x,muzzle.y,4*f+1,'#ffe4a1',f*.86);}
   if(!p.active)continue;
-  const x=a.x+ux*(start+span*u)-uy*p.offset,y=a.y+uy*(start+span*u)+ux*p.offset,len=Math.min(p.length,7+span*u),width=profile.width;
+  const x=a.x+ux*(start+span*u)-uy*p.offset,y=a.y+uy*(start+span*u)+ux*p.offset,len=Math.min(p.length,7+span*u),width=profile.width*(l.enhanced===true?1.67:1);
   c.save();c.translate(x,y);c.rotate(Math.atan2(dy,dx));
   capsule(0,0,len+22,width*3.2,'#ff3108',.11*profile.glow);
   capsule(0,0,len+9,width*1.9,'#ff5412',.30*profile.glow);
