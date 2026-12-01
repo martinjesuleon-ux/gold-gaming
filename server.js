@@ -595,7 +595,7 @@ function createGame({password=process.env.ADMIN_PASSWORD||'',npcCount=42,boxCoun
   job.then(remaining=>{
    if(mineBased)(p.specialReady??={})[code]=Date.now()+(cpuEnabled(p,'MIN-T02')?30000:60000);
    if(players.get(p.id)!==p||p.deadUntil||p.zone!==zone||(code==='SMB-01'&&portalProtected(p)))return ack({ok:true,remaining});
-   if(code==='ISH-01')p.ishUntil=Date.now()+3000;
+   if(code==='ISH-01'){p.ishUntil=Date.now()+3000;io.to(zone).emit('gg143:shieldStart',{id:p.id,x:p.x,y:p.y});}
    else if(code==='SMB-01'){breakCloak(p);const spec=MINES.find(x=>x.id==='ACM-01');for(const n of [...npcs.values(),...players.values()])if(n!==p&&sameZone(p,n)&&distance(p,n)<=250&&n.hp>0&&!n.deadUntil&&!immune(n)&&!n.gateShielded&&(npcs.has(n.id)||canPvp(p,n,true))){Object.assign(n,mineImpact(n,spec,Date.now()));n.lastHit=Date.now();if(n.hp<=0)finishCombat(p,n,players.get(n.id)===n);}io.to(zone).emit('v18:mineBlast',{x:p.x,y:p.y,radius:250,code});}
    else{p.cloaked=true;p.attack=false;p.target=null;for(const n of npcs.values())if(n.target===p.id)n.target=null;}
    for(const [code,quantity] of Object.entries(remaining))io.to(p.id).emit('v13:ammoStock',{code,quantity});
@@ -1002,7 +1002,7 @@ function createGame({password=process.env.ADMIN_PASSWORD||'',npcCount=42,boxCoun
  if(iceTarget(p.target)){if(!icePilot(p)||!iceUnit(p.target)){p.target=null;p.attack=false;}else shootIce(p,now);continue;}
  if(hitacTarget(p.target)){if(!hitacPilot(p)||!hitacUnit(p.target)){p.target=null;p.attack=false;}else shootHitac(p,now);continue;}
  if(p.target===ballTarget){if(!spaceballGame||p.zone!=='4-4'){p.target=null;p.attack=false;}else shootBall(p,now);continue;}
- const n=npcs.get(p.target)||players.get(p.target),pvp=!!n&&players.get(n.id)===n;if(!n||!sameZone(p,n)||(pvp&&!canPvp(p,n)&&!groupMates(p,1800).includes(n))){p.target=null;p.attack=false;}else if(p.attack&&(!pvp||canPvp(p,n))&&!p.reloadPending&&!p.reloadRequested&&distance(p,n)<=(p.v13?600:650)&&now-p.lastShot>=(p.v13?(catalogV13.ammo.find(a=>a.id===p.ammo)?.intervalMs||1000):450)&&!p.shotPending&&!p.upgradePending){
+ const n=npcs.get(p.target)||players.get(p.target),pvp=!!n&&players.get(n.id)===n;if(!n||!sameZone(p,n)||(pvp&&(empBlocked(p,n)||(!canPvp(p,n)&&!groupMates(p,1800).includes(n))))){p.target=null;p.attack=false;}else if(p.attack&&(!pvp||canPvp(p,n))&&!p.reloadPending&&!p.reloadRequested&&distance(p,n)<=(p.v13?600:650)&&now-p.lastShot>=(p.v13?(catalogV13.ammo.find(a=>a.id===p.ammo)?.intervalMs||1000):450)&&!p.shotPending&&!p.upgradePending){
  p.lastShot=now;breakCloak(p);
  const finish=()=>finishCombat(p,n,pvp);
  if(n.gateShielded){p.attack=false;io.to(p.id).emit('notice','El jefe está protegido: elimina los demás alienígenas');}
