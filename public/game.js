@@ -1351,10 +1351,21 @@ function radarBackground181(g,r,map,theme,level){
 function radarMarkers181(state,me,portals,stations,now){const valid=p=>p&&Number.isFinite(p.x)&&Number.isFinite(p.y),range=me?.abilities?.recon?.until>now?6000:3000,near=p=>!!me&&Math.hypot(me.x-p.x,me.y-p.y)<=range;const out=[];
  for(const n of state.npcs||[])if(valid(n)&&!n.deadUntil&&n.hp!==0&&near(n))out.push({kind:n.type==='boss'?'boss':'npc',x:n.x,y:n.y,color:n.type==='boss'?'#ffae55':'#ff645f'});
  for(const p of state.players||[])if(valid(p)&&!p.deadUntil){if(p.id===me?.id){out.push({kind:'own',x:p.x,y:p.y,color:'#73ffda'});continue;}if(p.cloaked||p.abilities?.['ultimate-cloak']?.until>now||!near(p))continue;const enemy=!!me?.company&&!!p.company&&p.company!==me.company;out.push({kind:enemy?'enemy':'ally',x:p.x,y:p.y,color:enemy?'#ff344c':'#6bbcff'});}
- if(valid(state.base))out.push({kind:'base',x:state.base.x,y:state.base.y,color:state.base.color||'#6acfff'});
- for(const a of stations||[])if(valid(a)&&a.station)out.push({kind:'cbs',x:a.x,y:a.y,color:a.station.state==='protected'?'#8dc5ff':'#ffd166'});
- for(const p of portals||[])if(valid(p))out.push({kind:'portal',x:p.x,y:p.y,color:p.kind==='galaxy'?'#f0cc73':p.kind==='exit'?'#73ffae':'#7fe8ff'});
+ if(valid(state.base))out.push({kind:'base',x:state.base.x,y:state.base.y,color:state.base.color||'#6acfff',label:state.base.name||'BASE'});
+ for(const a of stations||[])if(valid(a)&&a.station)out.push({kind:'cbs',x:a.x,y:a.y,color:a.station.state==='protected'?'#8dc5ff':'#ffd166',label:'CBS'});
+ for(const p of portals||[])if(valid(p))out.push({kind:'portal',x:p.x,y:p.y,color:p.kind==='galaxy'?'#f0cc73':p.kind==='exit'?'#73ffae':'#7fe8ff',label:p.kind==='exit'?'SALIDA':String(p.to||'PORTAL')});
  const order={npc:0,boss:1,ally:2,enemy:3,base:4,cbs:5,portal:6,own:7};return out.sort((a,b)=>order[a.kind]-order[b.kind]);
+}
+function radarLandmark182(c,p,r,labels){
+ const k=p.kind;if(!['portal','base','cbs'].includes(k))return;
+ const x=Math.max(r.left+1,Math.min(r.left+r.width-1,r.left+p.x*r.sx)),y=Math.max(r.top+1,Math.min(r.top+r.height-1,r.top+p.y*r.sy));
+ c.save();try{c.translate(x,y);c.lineJoin='round';c.lineWidth=3.2;c.strokeStyle='#02070f';c.beginPath();
+ if(k==='portal'){c.arc(0,0,8,0,Math.PI*2);}else{const n=k==='base'?4:6;for(let i=0;i<n;i++){const a=i*Math.PI*2/n+Math.PI/4,xx=Math.cos(a)*9,yy=Math.sin(a)*9;i?c.lineTo(xx,yy):c.moveTo(xx,yy);}c.closePath();}
+ c.stroke();c.strokeStyle=p.color;c.lineWidth=1.7;c.stroke();}finally{c.restore();}
+ const label=String(p.label||'').slice(0,12);if(!label)return;
+ c.save();try{c.font='bold 9px system-ui';c.textAlign='center';c.textBaseline='middle';const half=c.measureText(label).width/2+3,xx=Math.max(r.left+half,Math.min(r.left+r.width-half,x));
+ for(const dy of [-15,15,-25,25]){const yy=y+dy,rect={x:xx-half,y:yy-6,w:2*half,h:12};if(rect.y<r.top||rect.y+rect.h>r.top+r.height||labels.some(v=>rect.x<v.x+v.w&&rect.x+rect.w>v.x&&rect.y<v.y+v.h&&rect.y+rect.h>v.y))continue;labels.push(rect);c.fillStyle='rgba(3,9,17,.82)';c.fillRect(rect.x,rect.y,rect.w,rect.h);c.fillStyle=p.color;c.fillText(label,xx,yy);break;}
+ }finally{c.restore();}
 }
 function radarIcon181(c,p,r){const x=Math.max(r.left+1,Math.min(r.left+r.width-1,r.left+p.x*r.sx)),y=Math.max(r.top+1,Math.min(r.top+r.height-1,r.top+p.y*r.sy)),k=p.kind; c.save();try{c.translate(x,y);c.strokeStyle=p.color;c.fillStyle=p.color;c.lineWidth=1.5;
  if(k==='portal'){c.fillStyle='#06121d';c.beginPath();c.arc(0,0,6,0,Math.PI*2);c.fill();c.stroke();c.fillStyle=p.color;c.beginPath();c.arc(0,0,2,0,Math.PI*2);c.fill();}
@@ -1384,7 +1395,7 @@ function radar(){
  const wallNow=Date.now();m.drawImage(radarGrid,0,0);
  function dot(x,y,c,radius){const px=left+x*sx,py=top+y*sy;if(theme==='classic'&&window.ggClassicHud){window.ggClassicHud.marker(m,px,py,c,radius);return;}m.fillStyle=c;m.beginPath();m.arc(px,py,radius,0,Math.PI*2);m.fill();}
  for(const mine of state.mines||[])dot(mine.x,mine.y,'#ff654b',1.5);
- for(const b of state.boxes)dot(b.x,b.y,b.kind==='pirate'?'#49f79a':b.kind==='paladio'?'#50dfdb':b.kind==='cargo'?(window.ggVisualTheme?.current()==='classic'?'#ef943d':'#9ecbff'):'#bc9551',b.kind==='pirate'||b.kind==='paladio'?2:1.2);
+ // RC182: no collectible or resource-box markers on the tactical minimap.
  if(petLocatorView?.map===state.map&&petLocatorView.until>wallNow&&petLocatorView.mode===petMode){const x=left+petLocatorView.x*sx,y=top+petLocatorView.y*sy;m.save();m.strokeStyle=petMode==='locate-resource'?'#62ffdc':'#ffb657';m.lineWidth=2;m.beginPath();m.arc(x,y,6,0,Math.PI*2);m.stroke();m.beginPath();m.moveTo(x-9,y);m.lineTo(x+9,y);m.moveTo(x,y-9);m.lineTo(x,y+9);m.stroke();m.restore();}
  if(icePing?.map===state.map&&icePing.until>wallNow)dot(icePing.x,icePing.y,'#4fff89',4);
  if(hitacPing?.map===state.map&&hitacPing.until>wallNow)dot(hitacPing.x,hitacPing.y,'#bc86ff',4);
@@ -1392,6 +1403,8 @@ function radar(){
  m.save();m.beginPath();m.rect(left,top,width,height);m.clip();m.strokeStyle=theme==='classic'?'#dce8ec':'#b8d5f5';m.globalAlpha=.7;m.strokeRect(left+(camera.x-W/2)*sx,top+(camera.y-H/2)*sy,W*sx,H*sy);m.restore();
  const markers=radarMarkers181(state,me,visiblePortals(),cbsMarkerMap===state.map&&!gateState.inside?cbsMarkers:[],wallNow);
  for(const p of markers)radarIcon181(m,p,r);
+ // Keep outlines visible even when the pilot overlaps a landmark.
+ const landmarkLabels=[];for(const p of markers)radarLandmark182(m,p,r,landmarkLabels);
 
  setHudText($('gg171-radar-map'),state.map||(gateState.inside?'GG '+gateState.gate.toUpperCase():'—'));
  setHudText($('gg171-radar-sector'),me?'Cuadrante '+radarSector(me.x,me.y,world.w,world.h):'Cuadrante —');
