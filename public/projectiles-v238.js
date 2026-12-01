@@ -177,19 +177,27 @@
  function countFor(shot){return shot.kind==='rocket'&&[3,5].includes(shot.count)?shot.count:1;}
  function salvoOffsets(count,progress){const n=[3,5].includes(count)?count:1;return Array.from({length:n},(_,i)=>(i-(n-1)/2)*12*Math.sin(Math.PI*clamp(progress,0,1)));}
  function playerColor(shot){return shot.allLF3===true&&['LCB-10','MCB-25'].includes(shot.ammo)?'#579dff':Object.hasOwn(colors,shot.ammo)?colors[shot.ammo]:'#83ffb5';}
+
+ // RC225 visual profiles only: fixed launch coordinates, no homing or extra damage.
+ const npcProfiles225=Object.freeze({
+ streuner:['#ff493c',3,24,1,'bolt'],lordakia:['#b87aff',3.5,29,2,'pulse'],saimon:['#ffad39',3,26,2,'bolt'],mordon:['#93ef53',5,34,1,'orb'],devolarium:['#c3e94a',5,42,2,'pulse'],sibelon:['#ff922d',6,44,2,'orb'],sibelonit:['#41f598',3.5,26,2,'bolt'],lordakium:['#d395ff',6,46,3,'pulse'],kristallin:['#55ceff',3.5,34,2,'crystal'],kristallon:['#39aaff',6,48,3,'crystal'],cubikon:['#ffcc52',7,42,1,'orb'],interceptor:['#ff6653',2.6,24,2,'bolt'],vagrant:['#e69c49',3,28,1,'bolt'],marauder:['#ff8a32',4,32,2,'bolt'],barracuda:['#49dbdf',4,36,2,'pulse'],saboteur:['#b76cff',4,34,2,'pulse'],annihilator:['#ff373c',5,42,3,'bolt'],'deadly battleray':['#ffc64e',7,48,3,'pulse'],hitac:['#da72ff',6,48,3,'pulse'],icy:['#8cecff',3,28,2,'crystal'],ice:['#58cfff',6,40,1,'crystal']});
+ function npcProfile225(name,kind){const raw=String(name||'').toLowerCase(),n=raw.replace(/^(boss|uber|emperor)[- ]+/,'');const key=n.startsWith('hitac')?'hitac':n.startsWith('ice')?'ice':n.startsWith('kristallin')?'kristallin':n;const a=npcProfiles225[key]||['#ff7766',3.5,24,1,'bolt'],elite=/^(boss|uber|emperor)[- ]/.test(raw)||kind==='boss';return {color:/^uber[- ]/.test(raw)?'#c28aff':/^boss[- ]/.test(raw)?'#ffd073':a[0],width:a[1]*(elite?1.25:1),trail:a[2],count:a[3],style:a[4]};}
+ function drawNpcShot225(ctx,s,h,tail,glow){const p=s.npcProfile;ctx.save();ctx.lineCap='round';ctx.globalCompositeOperation='lighter';if(s.impact!==null){const f=s.impact;ctx.globalAlpha=(1-f)*.85;ctx.strokeStyle=p.color;ctx.lineWidth=2;ctx.beginPath();ctx.arc(h.x,h.y,3+f*(p.width*3+9),0,Math.PI*2);ctx.stroke();ctx.globalAlpha=(1-f)*.5;ctx.fillStyle='#fff5e8';ctx.beginPath();ctx.arc(h.x,h.y,Math.max(1,p.width*(1-f)),0,Math.PI*2);ctx.fill();ctx.restore();return;}
+ const len=Math.max(1,Math.hypot(h.x-tail.x,h.y-tail.y));ctx.translate(h.x,h.y);ctx.rotate(s.angle);for(let i=0;i<p.count;i++){const y=(i-(p.count-1)/2)*(p.width*2+2);ctx.save();ctx.translate(0,y);ctx.strokeStyle=p.color;ctx.fillStyle=p.color;ctx.globalAlpha=.24*Math.max(.4,Math.min(1,glow));ctx.lineWidth=p.width*3;ctx.beginPath();ctx.moveTo(-len,0);ctx.lineTo(0,0);ctx.stroke();ctx.globalAlpha=.95;if(p.style==='orb'){ctx.beginPath();ctx.ellipse(-p.width*.65,0,p.width*1.6,p.width,0,0,Math.PI*2);ctx.fill();}else if(p.style==='pulse'){ctx.lineWidth=p.width*1.4;ctx.beginPath();ctx.moveTo(-len*.8,0);ctx.lineTo(0,0);ctx.stroke();}else{ctx.beginPath();ctx.moveTo(0,0);ctx.lineTo(-len*.28,-p.width);ctx.lineTo(-len,0);ctx.lineTo(-len*.28,p.width);ctx.closePath();ctx.fill();}ctx.globalAlpha=.9;ctx.strokeStyle='#f3fbff';ctx.lineWidth=Math.max(1,p.width*.45);ctx.beginPath();ctx.moveTo(-len*.45,0);ctx.lineTo(-1,0);ctx.stroke();ctx.restore();}ctx.restore();}
+
  function prepare(shot){
   if(!shot||![shot.x,shot.y,shot.tx,shot.ty,shot.born].every(Number.isFinite))return null;
   const prev=geometry.get(shot);
   if(prev&&prev.x===shot.x&&prev.y===shot.y&&prev.tx===shot.tx&&prev.ty===shot.ty&&prev.kind===shot.kind&&prev.ammo===shot.ammo&&prev.count===countFor(shot)&&prev.enhanced===(shot.enhanced===true)&&prev.allLF3===(shot.allLF3===true)&&prev.dual===(shot.dual===true))return prev;
-  const dx=shot.tx-shot.x,dy=shot.ty-shot.y,len=Math.hypot(dx,dy),rocket=shot.kind==='rocket',alien=!rocket&&shot.kind!=='player',angle=Math.atan2(dy,dx);
-  const g=Object.freeze({x:shot.x,y:shot.y,tx:shot.tx,ty:shot.ty,kind:shot.kind,ammo:shot.ammo,dual:shot.dual===true,count:countFor(shot),enhanced:shot.enhanced===true,allLF3:shot.allLF3===true,len,rocket,alien,angle,ux:len?dx/len:0,uy:len?dy/len:0,sideX:-Math.sin(angle),sideY:Math.cos(angle),travel:clamp(len/(rocket?3.8:7),rocket?100:45,rocket?330:200),impact:rocket?150:shot.dual?220:100,trail:rocket?30:alien?Math.min(shot.kind==='boss'?30:22,len*.65):Math.min(shot.dual?58:85,len*.65),color:rocket?(rocketColors[shot.ammo]||'#ffcf68'):shot.kind==='boss'?'#79aaff':shot.kind==='player'?playerColor(shot):'#ff7766'});
+  const dx=shot.tx-shot.x,dy=shot.ty-shot.y,len=Math.hypot(dx,dy),rocket=shot.kind==='rocket',alien=!rocket&&shot.kind!=='player',angle=Math.atan2(dy,dx),npcProfile=alien&&shot.npcName?npcProfile225(shot.npcName,shot.kind):null;
+  const g=Object.freeze({x:shot.x,y:shot.y,tx:shot.tx,ty:shot.ty,kind:shot.kind,ammo:shot.ammo,dual:shot.dual===true,count:countFor(shot),enhanced:shot.enhanced===true,allLF3:shot.allLF3===true,len,rocket,alien,npcProfile,angle,ux:len?dx/len:0,uy:len?dy/len:0,sideX:-Math.sin(angle),sideY:Math.cos(angle),travel:clamp(len/(rocket?3.8:7),rocket?100:45,rocket?330:200),impact:rocket?150:shot.dual?220:100,trail:rocket?30:alien?Math.min(npcProfile?.trail||(shot.kind==='boss'?30:22),len*.65):Math.min(shot.dual?58:85,len*.65),color:npcProfile?.color||(rocket?(rocketColors[shot.ammo]||'#ffcf68'):shot.kind==='boss'?'#79aaff':shot.kind==='player'?playerColor(shot):'#ff7766')});
   geometry.set(shot,g);return g;
  }
  function sample(shot,now){
   if(!Number.isFinite(now))return null;const g=prepare(shot);if(!g)return null;
   const age=now-shot.born;if(age<0||age>=g.travel+g.impact)return null;
   const progress=clamp(age/g.travel,0,1),head=g.len*progress,tail=Math.max(0,head-g.trail);
-  return {rocket:g.rocket,alien:g.alien,kind:g.kind,ammo:g.ammo,dual:g.dual,count:g.count,enhanced:g.enhanced,progress,tailProgress:g.len?tail/g.len:0,angle:g.angle,sideX:g.sideX,sideY:g.sideY,head:{x:g.x+g.ux*head,y:g.y+g.uy*head},tail:{x:g.x+g.ux*tail,y:g.y+g.uy*tail},impact:age>=g.travel?clamp((age-g.travel)/g.impact,0,1):null,color:g.color};
+  return {rocket:g.rocket,alien:g.alien,npcProfile:g.npcProfile,kind:g.kind,ammo:g.ammo,dual:g.dual,count:g.count,enhanced:g.enhanced,progress,tailProgress:g.len?tail/g.len:0,angle:g.angle,sideX:g.sideX,sideY:g.sideY,head:{x:g.x+g.ux*head,y:g.y+g.uy*head},tail:{x:g.x+g.ux*tail,y:g.y+g.uy*tail},impact:age>=g.travel?clamp((age-g.travel)/g.impact,0,1):null,color:g.color};
  }
  // Cull the currently rendered trail, not the entire original shot path.
  function visible(s,camera,w,h,padding=45){
@@ -222,7 +230,7 @@
   return at(keys,(h.x+tail.x)/2,(h.y+tail.y)/2,s.angle,{width:length,height:s.alien?10:s.dual?(wide?25:7):wide?30:6});
  }
  function draw(ctx,s,screen,glow=1,classic=false){
-  if(!s)return;const h=screen(s.head.x,s.head.y),tail=screen(s.tail.x,s.tail.y);
+  if(!s)return;const h=screen(s.head.x,s.head.y),tail=screen(s.tail.x,s.tail.y);if(s.npcProfile){drawNpcShot225(ctx,s,h,tail,glow);return;}
   ctx.save();ctx.strokeStyle=s.color;ctx.fillStyle=s.color;ctx.shadowColor=s.color;ctx.shadowBlur=s.alien?0:9*glow;ctx.lineCap='round';
   if(s.impact!==null){const f=s.impact;ctx.globalAlpha=(1-f)*.85;ctx.lineWidth=2;ctx.beginPath();ctx.arc(h.x,h.y,2+f*(s.rocket?24:13),0,Math.PI*2);ctx.stroke();}
   else if(s.alien){
