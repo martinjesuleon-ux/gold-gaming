@@ -396,13 +396,33 @@ async function formationMenu(){
  body.append(grid,button('VOLVER AL HANGAR',()=>open('Hangar')),button('ACTUALIZAR',()=>formationMenu()));
  }catch(e){body.replaceChildren(el('p',e.message));}
 }
+// Original vector technology badges, drawn once per panel opening.
+function techArt153(code,name){
+ const canvas=el('canvas',null,'gg-tech-art153');canvas.width=200;canvas.height=108;canvas.setAttribute('role','img');canvas.setAttribute('aria-label',name);
+ const c=canvas.getContext('2d');if(!c)return canvas;
+ const palette={'backup-shields':'#64d8ff','battle-repair':'#64f0ae','energy-leech':'#d084ff','precision-targeter':'#ffd36f'},col=palette[code]||'#c1d8ec';
+ const bg=c.createRadialGradient(100,54,2,100,54,100);bg.addColorStop(0,'#20374a');bg.addColorStop(1,'#09101a');c.fillStyle=bg;c.fillRect(0,0,200,108);
+ c.save();c.translate(100,54);c.lineWidth=1;c.strokeStyle='#315168';for(let i=-90;i<=90;i+=15){c.beginPath();c.moveTo(i,-54);c.lineTo(i,54);c.stroke();}for(let i=-45;i<=45;i+=15){c.beginPath();c.moveTo(-100,i);c.lineTo(100,i);c.stroke();}
+ c.strokeStyle=col;c.globalAlpha=.45;for(const radius of [40,47]){c.beginPath();c.arc(0,0,radius,.2,Math.PI*1.8);c.stroke();}c.globalAlpha=1;c.shadowColor=col;c.shadowBlur=13;c.lineWidth=3;c.fillStyle='#142a3b';
+ if(code==='backup-shields'){c.beginPath();c.moveTo(0,-34);c.lineTo(28,-22);c.lineTo(25,7);c.quadraticCurveTo(20,25,0,36);c.quadraticCurveTo(-20,25,-25,7);c.lineTo(-28,-22);c.closePath();c.fill();c.stroke();c.lineWidth=1.5;for(const r of [9,18]){c.beginPath();for(let k=0;k<6;k++){const a=k*Math.PI/3;const x=r*Math.cos(a),y=r*Math.sin(a);k?c.lineTo(x,y):c.moveTo(x,y);}c.closePath();c.stroke();}}
+ else if(code==='battle-repair'){c.fillRect(-24,-18,48,36);c.strokeRect(-24,-18,48,36);c.fillStyle=col;c.fillRect(-5,-12,10,24);c.fillRect(-12,-5,24,10);for(const sign of [-1,1]){c.beginPath();c.moveTo(sign*24,0);c.lineTo(sign*37,15);c.lineTo(sign*31,26);c.stroke();}}
+ else if(code==='energy-leech'){for(let i=0;i<3;i++){const a=i*Math.PI*2/3;c.beginPath();c.arc(0,0,29,a,a+1.5);c.stroke();c.beginPath();c.moveTo(28*Math.cos(a+1.5),28*Math.sin(a+1.5));c.lineTo(10*Math.cos(a+2),10*Math.sin(a+2));c.stroke();}c.fillStyle=col;c.beginPath();c.arc(0,0,9,0,Math.PI*2);c.fill();}
+ else {c.beginPath();c.arc(0,0,23,0,Math.PI*2);c.stroke();for(let i=0;i<4;i++){const a=i*Math.PI/2;c.beginPath();c.moveTo(Math.cos(a)*13,Math.sin(a)*13);c.lineTo(Math.cos(a)*37,Math.sin(a)*37);c.stroke();}c.fillStyle=col;c.beginPath();c.arc(0,0,3,0,Math.PI*2);c.fill();}
+ c.restore();return canvas;
+}
 async function assemblyMenu(){
- body.replaceChildren(el('h2','Ensamblaje'),el('p','Cargando recetas…'));
- try{const d=await api('assembly');if(!modal.open||mode!=='Ensamblaje')return;body.replaceChildren(el('h2','Ensamblaje'),el('p','Tecnologías de un solo uso. Fabrica las unidades y actívalas durante una partida.'));
- const grid=el('div',null,'gg13-grid'),desc={'backup-shields':'75.000 puntos de escudo al instante','battle-repair':'10.000 PV/s durante 10 s','energy-leech':'Recupera 10 % del daño efectivo de armas durante 30 min','precision-targeter':'Mejor puntería durante 15 min'};
- for(const [code,r] of Object.entries(d.recipes)){const tile=el('section',null,'gg13-tile'),q=el('input'),stock=d.stock[code]||0;q.type='number';q.min=1;q.max=999;q.value=1;const total=el('p');const update=()=>{total.textContent=fmt(Number(q.value)*r.price)+' '+r.currency+' · '+Number(q.value)*3+' s';};q.oninput=update;update();
- const craft=button('ENSAMBLAR',async()=>{if(busy||!q.checkValidity())return;busy=true;try{await api('assembly',{code,quantity:Number(q.value),requestId:crypto.randomUUID()});await refresh();status.textContent=balance();await assemblyMenu();}catch(e){status.textContent=e.message;}finally{busy=false;}});
- const until=d.active[code]?.until||0,ready=d.active[code]?.readyAt||0,now=Date.now();const use=button('ACTIVAR',async()=>{if(busy)return;busy=true;try{await window.gg19Tech(code);await assemblyMenu();}catch(e){status.textContent=e.message;}finally{busy=false;}});use.disabled=!stock||until>now||ready>now;tile.append(el('h3',r.name),el('p',desc[code]),el('p','Disponibles: '+fmt(stock)+' · Recarga: '+r.cooldown/1000+' s'),el('p',until>now?'Activa '+Math.ceil((until-now)/1000)+' s':ready>now?'Recargando '+Math.ceil((ready-now)/1000)+' s':'Disponible'),q,total,craft,use);grid.append(tile);}
+ body.replaceChildren(el('h2','Ensamblaje · tecnologías'),el('p','Cargando recetas…'));
+ try{const d=await api('assembly');if(!modal.open||mode!=='Ensamblaje')return;body.replaceChildren(el('h2','Ensamblaje · tecnologías'),el('p','Fabrica unidades, recógelas y activa cada tecnología con su propia recarga.'));
+ const grid=el('div',null,'gg13-grid gg-tech-grid153'),desc={'backup-shields':'75.000 puntos de escudo al instante','battle-repair':'10.000 PV/s durante 10 s','energy-leech':'Recupera 10 % del daño efectivo de armas durante 30 min','precision-targeter':'Mejor puntería durante 15 min'};
+ const duration=ms=>ms>=60000?Math.round(ms/60000)+' min':ms>0?ms/1000+' s':'Instantáneo';
+ const updates=[];
+ for(const [code,r] of Object.entries(d.recipes)){const tile=el('section',null,'gg13-tile gg-tech-card153'),q=el('input'),stock=d.stock[code]||0;tile.dataset.tech=code;q.type='number';q.min=1;q.max=999;q.value=1;q.setAttribute('aria-label','Cantidad de '+r.name);const total=el('p',null,'gg-tech-price153');const update=()=>{total.textContent=q.checkValidity()?fmt(Number(q.value)*r.price)+' '+r.currency+' · '+Number(q.value)*3+' s':'Cantidad inválida';};q.oninput=update;update();
+ const craft=button('ENSAMBLAR',async()=>{if(busy||!q.checkValidity())return;busy=true;craft.disabled=true;try{await api('assembly',{code,quantity:Number(q.value),requestId:crypto.randomUUID()});await refresh();status.textContent=balance();await assemblyMenu();}catch(e){status.textContent=e.message;}finally{busy=false;craft.disabled=false;}});
+ const until=d.active[code]?.until||0,ready=d.active[code]?.readyAt||0;const use=button('ACTIVAR',async()=>{if(busy)return;busy=true;use.disabled=true;try{await window.gg19Tech(code);await assemblyMenu();}catch(e){status.textContent=e.message;}finally{busy=false;paint();}});
+ const phase=el('p',null,'gg-tech-state153'),meter=el('progress');meter.max=100;meter.setAttribute('aria-label','Estado de '+r.name);const paint=()=>{const now=Date.now(),active=until>now,cooling=ready>now;tile.dataset.phase=active?'active':cooling?'cooldown':stock?'ready':'empty';phase.textContent=active?'ACTIVA · '+Math.ceil((until-now)/1000)+' s':cooling?'RECARGA · '+Math.ceil((ready-now)/1000)+' s':stock?'LISTA PARA ACTIVAR':'SIN UNIDADES';meter.value=active?Math.max(0,Math.min(100,(until-now)/Math.max(1,r.duration)*100)):cooling?Math.max(0,Math.min(100,100-(ready-now)/Math.max(1,r.cooldown)*100)):stock?100:0;use.disabled=busy||!stock||active||cooling;};paint();updates.push(paint);
+ const info=el('div',null,'gg-tech-info153');for(const [label,value] of [['DISPONIBLES',fmt(stock)],['DURACIÓN',duration(r.duration)],['RECARGA',duration(r.cooldown)]]){const cell=el('div');cell.append(el('small',label),el('strong',value));info.append(cell);}
+ const actions=el('div',null,'gg-tech-actions153');actions.append(q,craft,use);tile.append(techArt153(code,r.name),el('h3',r.name),el('p',desc[code]||''),info,phase,meter,total,actions);grid.append(tile);}
+ const timer=setInterval(()=>{if(!grid.isConnected||!modal?.open||mode!=='Ensamblaje'){clearInterval(timer);return;}updates.forEach(fn=>fn());},500);
  body.append(grid);
  const run=async(path,data,reload=false)=>{if(busy)return;busy=true;try{await api(path,data);await refresh();if(reload)window.dispatchEvent(new Event('gg13:loadout'));await assemblyMenu();}catch(e){status.textContent=e.message;}finally{busy=false;}};
  body.append(el('h3','Pedidos de tecnologías'));
