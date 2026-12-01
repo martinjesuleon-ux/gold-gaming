@@ -60,12 +60,12 @@
  function pilotPosition(history,now){
   if(!history?.samples.length||!Number.isFinite(now))return null;
   const s=history.samples,first=s[0],last=s.at(-1);
-  const delay=clamp((history.remoteDelay??REMOTE_DELAY)-20,100,220);
-  const desired=clamp(now-history.offset-delay,first.t,last.t+50);
+  const delay=clamp((history.remoteDelay??REMOTE_DELAY)-65,55,175);
+  const desired=clamp(now-history.offset-delay,first.t,last.t+75);
   const c=history.pilotClock;
   if(!c||now<c.now||now-c.now>500){history.pilotClock={now,t:desired};return sampleAt(s,desired);}
   const dt=now-c.now,error=desired-(c.t+dt);
-  const rate=clamp(1+error/250,.82,1.18);
+  const rate=clamp(1+error/180,.80,1.24);
   c.t=clamp(c.t+dt*rate,first.t,last.t+50);c.now=now;
   return sampleAt(s,c.t);
  }
