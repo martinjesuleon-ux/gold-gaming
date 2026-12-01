@@ -185,7 +185,7 @@ function createInventory(pool,{uridiumFactor=async()=>1,gateSpecialFactor=async(
    if(mountedConfigs.changed){h.configs=mountedConfigs.configs;await c.query('UPDATE gg_v13_hangar SET configs=$2 WHERE account_id=$1',[id,JSON.stringify(h.configs)]);}
    const stats=configurations(h.ship,h.configs,new Map(items.map(i=>[i.instanceId,i])));
    const d=catalog.designs.find(d=>d.id===h.design&&d.ship===h.ship&&items.some(i=>i.category==='ship-designs'&&i.code===d.id));
-   const f=await formations.read(c,id),dr=await drones.read(c,id,h.active),mounted=new Set((h.configs[h.active]?.drones||[]).map(d=>d.id));return {ship:h.ship,pilotBonus:pilotBonus((await pilot.read(c,id)).skills),droneVisuals:dr.drones.filter(d=>mounted.has(d.instanceId)).map(d=>({code:d.code,design:d.design,rank:d.rank})),formation:f.active,formationReadyAt:f.readyAt,nextUpgradeAt:upgrades.nextDue,design:d?.id||null,designBonus:d?.bonus||{},active:h.active,...stats[h.active]};
+   const f=await formations.read(c,id),dr=await drones.read(c,id,h.active),mounted=new Set((h.configs[h.active]?.drones||[]).map(d=>d.id));return {ship:h.ship,pilotBonus:pilotBonus((await pilot.read(c,id)).skills),droneVisuals:dr.drones.filter(d=>mounted.has(d.instanceId)).map(d=>({code:d.code,design:d.design,rank:d.rank})),formation:f.active,formationReadyAt:f.readyAt,nextUpgradeAt:upgrades.nextDue,design:d?.id||null,designBonus:{...(catalog.ships.find(s=>s.id===h.ship)?.bonus||{}),...(d?.bonus||{})},active:h.active,...stats[h.active]};
   });
  }
  async function useCpu(id,code,destination=null,arrival=null){
