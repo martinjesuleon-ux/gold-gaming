@@ -127,6 +127,22 @@
       "currency": "uridium"
     },
     {
+      "id": "nave-chile",
+      "name": "Nave Chile",
+      "hp": 356000,
+      "speed": 300,
+      "lasers": 15,
+      "generators": 15,
+      "extras": 3,
+      "cargo": 1500,
+      "price": 80000,
+      "currency": "uridium",
+      "bonus": {
+        "damage": 1.05,
+        "honor": 1.1
+      }
+    },
+    {
       "id": "spearhead",
       "name": "Spearhead",
       "hp": 200000,
