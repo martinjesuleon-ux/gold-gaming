@@ -691,7 +691,13 @@
  function vantImage204(kind,color){const key=vantKey204(kind,color);if(!key||typeof root.Image!=='function')return null;if(!vantArt204.has(key)){const image=new root.Image();image.decoding='async';image.src=vantTextureUrl204(kind,color);vantArt204.set(key,image);}return vantArt204.get(key);}
  function drawVant204(c,kind,color){if(root.ggVisualTheme?.current()==='classic')return false;const image=vantImage204(kind,color);if(!image?.complete||!image.naturalWidth||!image.naturalHeight)return false;const w=kind.startsWith('drone-zeus')?34:kind.startsWith('drone-apis')?32:30,h=w*image.naturalHeight/image.naturalWidth;c.save();try{c.imageSmoothingEnabled=true;c.imageSmoothingQuality='high';c.drawImage(image,-w/2,-h/2,w,h);}finally{c.restore();}return true;}
  for(const code of ['iris','apis','zeus'])for(const color of ['#aab4bd',...Object.keys(vantSkins204)])vantImage204('drone-'+code,color);
- function draw(c,kind,color,angle=0,assetKey){if(drawVant204(c,kind,color))return;if(root.ggVisualTheme?.current()!=='classic'&&goliathKey201(kind)&&drawGoliathTexture201(c,kind))return;if(root.ggClassicPack?.draw(c,assetKey||'sprite:'+kind,{angle,rotated:true,time:performance.now()})||(assetKey&&root.ggClassicPack?.draw(c,'sprite:'+kind,{angle,rotated:true,time:performance.now()})))return;const s=sprite(kind,color,angle),undo=((kind==='classic-ship-goliath'&&root.ggVisualTheme?.current()==='classic'&&!!root.ggClassicArt?.directionalGoliath)||((kind==='ship-nostromo'||!!goliathKey201(kind))&&root.ggVisualTheme?.current()!=='classic'))&&Number.isFinite(angle)&&angle!==0;// RC187: retain the residual rotation between directional sprite frames.
+ // RC217: high-resolution pre-rendered Leonov, shared by flight and hangar.
+ let leonovImage217=null;
+ function leonovTextureUrl217(kind){return kind==='ship-leonov'?'/assets/leonov-rc217/base.webp':null;}
+ function loadLeonov217(kind){const url=leonovTextureUrl217(kind);if(!url||typeof root.Image!=='function')return null;if(!leonovImage217){leonovImage217=new root.Image();leonovImage217.decoding='async';leonovImage217.src=url;}return leonovImage217;}
+ function drawLeonov217(c,kind){const image=loadLeonov217(kind);if(!image?.complete||!image.naturalWidth||!image.naturalHeight)return false;const w=120,h=w*image.naturalHeight/image.naturalWidth;c.save();try{c.imageSmoothingEnabled=true;c.imageSmoothingQuality='high';c.drawImage(image,-w/2,-h/2,w,h);}finally{c.restore();}return true;}
+ loadLeonov217('ship-leonov');
+ function draw(c,kind,color,angle=0,assetKey){if(drawVant204(c,kind,color))return;if(root.ggVisualTheme?.current()!=='classic'&&drawLeonov217(c,kind))return;if(root.ggVisualTheme?.current()!=='classic'&&goliathKey201(kind)&&drawGoliathTexture201(c,kind))return;if(root.ggClassicPack?.draw(c,assetKey||'sprite:'+kind,{angle,rotated:true,time:performance.now()})||(assetKey&&root.ggClassicPack?.draw(c,'sprite:'+kind,{angle,rotated:true,time:performance.now()})))return;const s=sprite(kind,color,angle),undo=((kind==='classic-ship-goliath'&&root.ggVisualTheme?.current()==='classic'&&!!root.ggClassicArt?.directionalGoliath)||((kind==='ship-nostromo'||!!goliathKey201(kind))&&root.ggVisualTheme?.current()!=='classic'))&&Number.isFinite(angle)&&angle!==0;// RC187: retain the residual rotation between directional sprite frames.
  if(undo){c.save();c.rotate(-Math.round(angle*32/(2*Math.PI))*2*Math.PI/32);}c.drawImage(s.canvas,-s.size/2,-s.size/2,s.size,s.size);if(undo)c.restore();}
  function portal(c,color,t,kind){
   if((kind&&root.ggClassicPack?.draw(c,'portal:'+kind,{time:t}))||root.ggClassicPack?.draw(c,'portal:default',{time:t}))return;
@@ -796,8 +802,8 @@
  }
  // RC206: fixed distances from the hull, independent of orbit, heading and formation.
  function pilotHudLayout206(visual,scale=1){
-  const kind=String(visual?.kind||''),large=!!goliathKey201(kind),k=Number.isFinite(scale)&&scale>0?scale:1;
-  return {top:Math.round((large?96:65)*k),title:Math.round((large?98:66)*k),name:Math.round((large?114:82)*k),width:large?64:52};
+  const kind=String(visual?.kind||''),large=!!goliathKey201(kind),leonov=!!leonovTextureUrl217(kind),k=Number.isFinite(scale)&&scale>0?scale:1;
+  return {top:Math.round((large?96:leonov?77:65)*k),title:Math.round((large?98:leonov?83:66)*k),name:Math.round((large?114:leonov?99:82)*k),width:large?64:leonov?60:52};
  }
  function labelLayout(o,visual,npc,scale=1,angle=0,offsets=[]){
   const kind=visual.kind,base=kind==='crystal-elite'?44:/^classic-(sibelon|lordakium|deadly-battleray|annihilator)/.test(kind)?46:kind.startsWith('classic-kristallon')?47:kind.startsWith('classic-kristallin')?40:kind.startsWith('classic-devolarium')?45:kind.startsWith('classic-mordon')?40:kind.startsWith('classic-cubikon')?47:kind==='cube'?35:(kind.startsWith('ship-')||kind.startsWith('classic-ship-'))?46:36;
@@ -816,5 +822,5 @@
  }
  function nameWidth(ctx,cache,name){const font=ctx.font;if(cache.name!==name||cache.font!==font||!Number.isFinite(cache.width)){cache.name=name;cache.font=font;cache.width=ctx.measureText(name).width;}return cache.width;}
  function safeRatio(value,max){return Number.isFinite(value)&&Number.isFinite(max)&&max>0?Math.max(0,Math.min(1,value/max)):0;}
- root.ggGraphics161={draw,drawLeonovAura216,pilotHudLayout206,vantHud205,vantHudData205,drawVant204,vantTextureUrl204,goliathTextureUrl201,goliathImage201,goliathPortrait188:(c,color)=>goliathMesh188(c,color,true),nostromoPortrait183:(c,color)=>nostromoDetail184(c,color,true),portal,droneColor,droneKind,droneAppearance,npcStyle,playerStyle,formationOffsets,labelLayout,cachedLabelLayout,nameWidth,safeRatio,sky};
+ root.ggGraphics161={draw,drawLeonovAura216,leonovTextureUrl217,pilotHudLayout206,vantHud205,vantHudData205,drawVant204,vantTextureUrl204,goliathTextureUrl201,goliathImage201,goliathPortrait188:(c,color)=>goliathMesh188(c,color,true),nostromoPortrait183:(c,color)=>nostromoDetail184(c,color,true),portal,droneColor,droneKind,droneAppearance,npcStyle,playerStyle,formationOffsets,labelLayout,cachedLabelLayout,nameWidth,safeRatio,sky};
 })(window);
