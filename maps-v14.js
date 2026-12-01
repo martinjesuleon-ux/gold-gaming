@@ -64,4 +64,23 @@ function mapJumpArrival(from,to,position,w=12000,h=8000){
  const nearest=exits.reduce((best,p)=>!best||Math.hypot(p.x-x,p.y-y)<Math.hypot(best.x-x,best.y-y)?p:best,null);
  return nearest?{x:nearest.x,y:nearest.y,portalId:nearest.id}:{x:w-650,y:h/2,portalId:null};
 }
-module.exports={MAPS,routes,portals,portalArrival,mapJumpArrival,requiredLevel,population,boxFactor,GALAXY_ORDER,homeBase,galaxyPortals};
+
+const physicalCache239=new Map();
+function physicalPortals239(map,w=12000,h=8000){
+ const key=map+':'+w+':'+h;if(physicalCache239.has(key))return physicalCache239.get(key);
+ const list=portals(map,w,h);
+ for(const r of routes.filter(r=>r.to===map&&!list.some(p=>p.to===r.from))){
+  const source=portals(r.from,w,h).find(p=>p.to===map),a=Math.atan2(h/2-source.y,w/2-source.x);
+  let best=null,score=Infinity;
+  for(let i=0;i<72;i++){const angle=i*2*Math.PI/72,x=Math.round(w/2+Math.cos(angle)*(w/2-650)),y=Math.round(h/2+Math.sin(angle)*(h/2-650));if(list.some(p=>Math.hypot(p.x-x,p.y-y)<560))continue;const d=Math.abs(Math.atan2(Math.sin(angle-a),Math.cos(angle-a)));if(d<score){score=d;best={x,y};}}
+  if(!best)throw Error('Portal de llegada sin espacio');
+  list.push({...best,id:'arrival:'+r.from+'>'+map,kind:'arrival',from:map,to:r.from});
+ }
+ physicalCache239.set(key,list);return list;
+}
+function linkedPortalArrival239(route,w=12000,h=8000){
+ if(!route||!routes.some(r=>r.from===route.from&&r.to===route.to))return null;
+ const p=physicalPortals239(route.to,w,h).find(p=>p.id===route.to+'>'+route.from||p.id==='arrival:'+route.from+'>'+route.to);
+ return p?{x:p.x,y:p.y,portalId:p.id}:null;
+}
+module.exports={MAPS,routes,portals,physicalPortals239,linkedPortalArrival239,portalArrival,mapJumpArrival,requiredLevel,population,boxFactor,GALAXY_ORDER,homeBase,galaxyPortals};
