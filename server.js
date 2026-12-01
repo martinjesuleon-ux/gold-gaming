@@ -449,7 +449,8 @@ function createGame({password=process.env.ADMIN_PASSWORD||'',npcCount=42,boxCoun
   job.then(()=>{pending.delete(job);later(()=>spawnBox(point(),b.zone),6500);},()=>{pending.delete(job);later(()=>spawnBox(point(),b.zone),6500);io.to(p.id).emit('notice','No se pudo confirmar la recompensa');});
  }
  function emitReward(p,title,payout){
-  const amounts={};for(const key of ['xp','honor','credits','uridium']){const n=Number(payout?.[key]);if(payout?.[key]!=null&&Number.isFinite(n)&&n!==0)amounts[key]=n;}
+  const amounts={};for(const key of ['xp','honor','credits','uridium','ammo','disks','xenomit','vouchers','keys']){const n=Number(payout?.[key]);if(payout?.[key]!=null&&Number.isFinite(n)&&n!==0)amounts[key]=n;}
+  if(typeof payout?.item==='string'&&payout.item){amounts.item=payout.item;amounts.itemQuantity=payout.itemQuantity||1;}if(payout?.extras&&typeof payout.extras==='object')amounts.extras=payout.extras;
   if(Object.keys(amounts).length)io.to(p.id).emit('v171:reward',{title,amounts});
   else io.to(p.id).emit('notice',title);
  }
