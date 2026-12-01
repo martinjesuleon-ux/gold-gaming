@@ -474,7 +474,7 @@ function ship(v,isMe,npc,dt=0){
  const visual=npc?graphics.npcStyle(o.name,o.type):graphics.playerStyle(o.ship,o.design,isMe);
  const targetOffsets=npc?[]:graphics.formationOffsets(o.droneCount,o.formation),offsets=npc?[]:(v.droneOffsets=window.ggCompanions237?.formation(v.droneOffsets,targetOffsets,dt)||targetOffsets),layout=graphics.cachedLabelLayout(v.labelLayoutCache||(v.labelLayoutCache={}),o,visual,npc,size,targetOffsets);
  ctx.save();ctx.translate(p.x,p.y);ctx.scale(size,size);ctx.rotate(v.a);if(!npc)window.ggThruster143?.draw(ctx,o.ship,v.thrustPower||0,performance.now(),qualityProfiles[quality].glow);if(window.ggVisualTheme?.current()==='classic'&&window.ggClassicPack){const key=npc?'npc:'+String(o.name||'').trim().toLowerCase().replace(/[^a-z0-9]+/g,'-'):undefined;graphics.draw(ctx,visual.kind,visual.color,v.a,key);}else if(visual.kind==='classic-ship-goliath')graphics.draw(ctx,visual.kind,visual.color,v.a);else graphics.draw(ctx,visual.kind,visual.color);
- if(!npc)drawFormation(o,offsets,v.a);ctx.restore();if(!npc){const now=Date.now(),stamp=performance.now();instantShield143(o,p,layout.ring,stamp);for(const code of ['battle-repair','energy-leech','precision-targeter'])if(Number(o.technologies?.[code]?.until)>now)techAura153(ctx,p,layout.ring,stamp,code,quality==='low'?0:Math.min(combatDetail143(),state.players.length>24?.4:1));}
+ if(!npc)drawFormation(o,offsets,v.a);ctx.restore();if(!npc){const now=Date.now(),stamp=performance.now();instantShield143(o,p,layout.ring,stamp);const detail=quality==='low'?0:Math.min(combatDetail143(),state.players.length>24?.4:1);for(const code of ['battle-repair','energy-leech','precision-targeter'])if(Number(o.technologies?.[code]?.until)>now){volume156.draw(ctx,code,p.x,p.y,Math.max(25,layout.ring*1.85),stamp,techVolumeMode156(detail),.92);techAura153(ctx,p,layout.ring,stamp,code,detail);}}
  if(!isMe&&selected===o.id){ctx.strokeStyle='#ff725e';ctx.lineWidth=1.5;ctx.setLineDash([6,4]);ctx.beginPath();ctx.arc(p.x,p.y,layout.ring,0,Math.PI*2);ctx.stroke();ctx.setLineDash([]);}
  if(isMe){ctx.strokeStyle='#71ecc04d';ctx.beginPath();ctx.arc(p.x,p.y,layout.ring,0,Math.PI*2);ctx.stroke();}
  const top=p.y-layout.top,bw=layout.width,classic=window.ggVisualTheme?.current()==='classic';ctx.save();if(classic&&window.ggClassicHud){window.ggClassicHud.vitals(ctx,p.x,top,bw,graphics.safeRatio(o.hp,o.maxHp),graphics.safeRatio(o.shield,o.maxShield));}else{ctx.fillStyle='#101a28';ctx.fillRect(p.x-bw/2,top,bw,4);ctx.fillRect(p.x-bw/2,top+6,bw,4);
@@ -543,6 +543,79 @@ let mineEffects=[],techEffects153=[];
 const leechTrails154=new Map();
 socket.on('gg153:techFx',e=>{if(!joined||!['backup-shields','battle-repair','energy-leech','precision-targeter'].includes(e?.code))return;appendEffect(techEffects153,e,1800,48);});
 // World-space afterglow: bounded history, sampled independently of the frame rate.
+// RC156: shared, throttled WebGL atlas for volumetric technology coronas.
+function volumeProfile156(preference,theme,quality,detail){
+ if(preference==='2d'||quality==='low'||detail<.35)return null;
+ return preference==='3d'?2:theme==='classic'?0:1;
+}
+function createVolume156(doc){
+ const codes=['energy-leech','backup-shields','battle-repair','precision-targeter'],size=112,width=size*4;
+ let gl=null,cache=null,ctx=null,uniforms=null,failed=false,stamp=-Infinity,profile=-1;
+ function setup(){
+  try{
+   const c=doc.createElement('canvas');c.width=width;c.height=size;
+   gl=c.getContext('webgl',{alpha:false,antialias:false,depth:false,stencil:false,preserveDrawingBuffer:false});
+   if(!gl)throw Error('WebGL unavailable');
+   c.addEventListener('webglcontextlost',e=>{e.preventDefault();failed=true;});
+   cache=doc.createElement('canvas');cache.width=width;cache.height=size;ctx=cache.getContext('2d');
+   if(!ctx)throw Error('Canvas unavailable');
+   const vs='attribute vec2 a;varying vec2 uv;void main(){uv=a;gl_Position=vec4(a,0.,1.);}';
+   const fs=`precision mediump float;
+ varying vec2 uv;uniform float time,mode,kind;
+ float sq(float x){return x*x;}
+ vec3 base(){if(kind<.5)return vec3(.64,.13,1.);if(kind<1.5)return vec3(.08,.62,1.);if(kind<2.5)return vec3(.08,1.,.42);return vec3(1.,.59,.08);}
+ void main(){
+  vec2 q=uv*1.18;float rr=dot(q,q);
+  if(rr>1.){gl_FragColor=vec4(0.,0.,0.,1.);return;}
+  float depth=sqrt(max(0.,1.-rr)),n=mode<.5?8.:mode<1.5?12.:20.;
+  vec3 acc=vec3(0.);float theta=atan(q.y,q.x+.0001);
+  for(int i=0;i<20;i++){
+   if(float(i)>=n)break;
+   float z=-depth+(float(i)+.5)*2.*depth/n;
+   float rad=length(vec3(q,z*1.18));
+   float fil=pow(max(0.,sin(theta*8.+z*11.+time*2.2+sin(theta*3.-time)*1.5)),6.);
+   float fine=pow(max(0.,sin(theta*16.-z*18.-time*2.8)),9.);
+   float shell=exp(-sq((rad-.73)*11.));
+   float density=shell*(.16+fil*1.3+fine*.4);
+   if(kind>.5&&kind<1.5)density=shell*(.30+fil*.85);
+   if(kind>1.5&&kind<2.5)density=shell*(.18+pow(.5+.5*sin(z*17.-time*4.),6.)*1.3);
+   if(kind>2.5)density=shell*(.1+pow(max(0.,sin(theta*8.+time)),10.)*.8);
+   vec3 tint=mix(base(),kind<.5?vec3(.24,1.,1.):vec3(.88,1.,1.),.15+.22*(.5+.5*sin(z*10.+time)));
+   acc+=tint*density*2.*depth/n;
+  }
+  float center=smoothstep(.16,.50,length(q));float edge=1.-smoothstep(.82,1.,length(q));
+  vec3 col=(1.-exp(-acc*(mode<.5?1.4:mode<1.5?2.1:3.2)))*center*edge;
+  gl_FragColor=vec4(col,1.);
+ }`;
+   function shader(type,src){const sh=gl.createShader(type);gl.shaderSource(sh,src);gl.compileShader(sh);if(!gl.getShaderParameter(sh,gl.COMPILE_STATUS))throw Error('Shader compilation failed');return sh;}
+   const program=gl.createProgram(),v=shader(gl.VERTEX_SHADER,vs),f=shader(gl.FRAGMENT_SHADER,fs);gl.attachShader(program,v);gl.attachShader(program,f);gl.linkProgram(program);gl.deleteShader(v);gl.deleteShader(f);
+   if(!gl.getProgramParameter(program,gl.LINK_STATUS))throw Error('Shader link failed');
+   gl.useProgram(program);const buffer=gl.createBuffer();gl.bindBuffer(gl.ARRAY_BUFFER,buffer);gl.bufferData(gl.ARRAY_BUFFER,new Float32Array([-1,-1,3,-1,-1,3]),gl.STATIC_DRAW);const a=gl.getAttribLocation(program,'a');gl.enableVertexAttribArray(a);gl.vertexAttribPointer(a,2,gl.FLOAT,false,0,0);
+   uniforms=Object.fromEntries(['time','mode','kind'].map(k=>[k,gl.getUniformLocation(program,k)]));
+   return true;
+  }catch{failed=true;return false;}
+ }
+ function draw(c,code,x,y,r,t,mode,alpha=1){
+  const id=codes.indexOf(code);if(failed||id<0||mode===null||![x,y,r,t,alpha].every(Number.isFinite)||r<=0||alpha<=0)return false;
+  if(!gl&&!setup())return false;
+  try{
+   if(t-stamp>=75||t<stamp||mode!==profile){
+    gl.uniform1f(uniforms.time,(t%60000)/1000);gl.uniform1f(uniforms.mode,mode);
+    for(let i=0;i<codes.length;i++){gl.viewport(i*size,0,size,size);gl.uniform1f(uniforms.kind,i);gl.drawArrays(gl.TRIANGLES,0,3);}
+    ctx.clearRect(0,0,width,size);ctx.drawImage(gl.canvas,0,0);stamp=t;profile=mode;
+   }
+   c.save();try{c.globalCompositeOperation='lighter';c.globalAlpha=Math.min(1,alpha);c.drawImage(cache,id*size,0,size,size,x-r,y-r,2*r,2*r);}finally{c.restore();}
+   return true;
+  }catch{failed=true;return false;}
+ }
+ return {draw,status:()=>failed?'2D':gl?'WebGL':'Pendiente'};
+}
+let volumePreference156='auto';try{const v=localStorage.getItem('gg.tech.volume156');if(['auto','3d','2d'].includes(v))volumePreference156=v;}catch{}
+const volume156=createVolume156(document);
+function techVolumeMode156(detail){return volumeProfile156(volumePreference156,window.ggVisualTheme?.current(),quality,detail);}
+function setupVolume156(){const host=document.querySelector('.pilot-actions');if(!host||document.getElementById('gg156-volume'))return;const b=document.createElement('button');b.id='gg156-volume';b.type='button';b.className='small';b.title='Efectos de tecnología: automático según tema, GOLD 3D experimental o 2D de respaldo';function paint(){b.textContent=volumePreference156==='3d'?'FX: GOLD 3D':volumePreference156==='2d'?'FX: 2D':'FX: AUTO';}b.onclick=()=>{volumePreference156=({auto:'3d','3d':'2d','2d':'auto'})[volumePreference156];try{localStorage.setItem('gg.tech.volume156',volumePreference156);}catch{}paint();};paint();host.prepend(b);}
+document.addEventListener('DOMContentLoaded',setupVolume156);
+window.gg156VolumeStatus=()=>({preference:volumePreference156,renderer:volume156.status()});
 function sampleLeech154(history,x,y,t){
  if(![x,y,t].every(Number.isFinite))return [];
  let a=history.filter(p=>t-p.t>=0&&t-p.t<1350),last=a[a.length-1];
@@ -592,6 +665,7 @@ function drawTech153(t){
   const p=screen(v?.x??e.x,v?.y??e.y),drain=e.code==='energy-leech'&&Number.isFinite(e.tx)&&Number.isFinite(e.ty),life=drain?900:1800,f=(t-e.born)/life;if(f<0||f>=1)continue;
   const q=drain?screen(e.tx,e.ty):p,a=1-f;if(!intersectsViewport(p,190)&&!intersectsViewport(q,190))continue;
   const color=e.code==='backup-shields'?'#65dcff':e.code==='battle-repair'?'#62f4a9':e.code==='energy-leech'?'#d98bff':'#ffd378',tau=Math.PI*2;
+  if(!drain)volume156.draw(ctx,e.code,p.x,p.y,e.code==='backup-shields'?24+90*(1-f):42+45*f,t,techVolumeMode156(detail),a);
   ctx.save();ctx.globalCompositeOperation='lighter';ctx.lineCap='round';
   if(drain){
    const dx=p.x-q.x,dy=p.y-q.y,len=Math.hypot(dx,dy)||1,streams=detail>.6?3:1,amp=Math.min(35,len*.12);
