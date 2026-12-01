@@ -25,21 +25,23 @@
  const premiumProfiles=Object.freeze({
   base:['#61d8fa','#b7efff','spark'],Diminisher:['#ff4609','#ffdf38','ember'],Venom:['#d9e516','#fff58a','mist'],Sentinel:['#33c9ff','#c2f5ff','hex'],Spectrum:['#b74bff','#f6bdff','prism'],Solace:['#39ff72','#d9ffdc','cross'],Exalted:['#ff2347','#ffd56a','royal'],Veteran:['#a6c4e4','#f3f8ff','spark'],Bastion:['#187aff','#75e6ff','hex'],Enforcer:['#ff8b13','#ffe2a6','flare']
  });
+ const nationalLanes203=Object.freeze({"Champion":["#d3a24b","#fff2bd","#d3a24b"],"Champion-albania":["#ff253c","#636a76","#ff253c"],"Champion-austria":["#f03a46","#ffffff","#f03a46"],"Champion-belgium":["#5a626d","#ffdc26","#ed3040"],"Champion-croatia":["#ed3040","#ffffff","#2867ee"],"Champion-czechia":["#ffffff","#ed3040","#2867ee"],"Champion-england":["#ffffff","#ed3040","#ffffff"],"Champion-france":["#2867ee","#ffffff","#ed3040"],"Champion-germany":["#626974","#ed3040","#ffcf29"],"Champion-hungary":["#ed3040","#ffffff","#37b96b"],"Champion-iceland":["#2867ee","#ffffff","#ed3040"],"Champion-ireland":["#2ed56b","#ffffff","#ff922e"],"Champion-italy":["#2ed56b","#ffffff","#ed3040"],"Champion-northern-ireland":["#ffffff","#ed3040","#ffffff"],"Champion-poland":["#ffffff","#ed3040","#ed3040"],"Champion-portugal":["#2ed56b","#ffcf29","#ed3040"],"Champion-romania":["#2867ee","#ffcf29","#ed3040"],"Champion-russia":["#ffffff","#2867ee","#ed3040"],"Champion-slovakia":["#ffffff","#2867ee","#ed3040"],"Champion-spain":["#ed3040","#ffcf29","#ed3040"],"Champion-sweden":["#2867ee","#ffcf29","#2867ee"],"Champion-switzerland":["#ed3040","#ffffff","#ed3040"],"Champion-turkey":["#ed3040","#ffffff","#ed3040"],"Champion-ukraine":["#2867ee","#ffcf29","#2867ee"],"Champion-usa":["#2867ee","#ffffff","#ed3040"],"Champion-wales":["#ffffff","#ed3040","#2ed56b"],"Champion-chile":["#2867ee","#ffffff","#ed3040"],"Champion-argentina":["#6ac7ff","#ffffff","#6ac7ff"],"Champion-brazil":["#2ed56b","#ffcf29","#2867ee"],"Champion-mexico":["#2ed56b","#ffffff","#ed3040"]});
+ const extraProfiles203=Object.freeze({Centaur:['#bb8348','#ffdc9f','spark'],Saturn:['#ab72ff','#f3ccff','prism'],Goal:['#31d56d','#ffffff','spark'],Referee:['#d5e1ed','#ffffff','spark'],Kick:['#ff912a','#ffedbe','flare']});
  const premiumCache=new Map();
- function premiumTexture(doc,key){
+ function premiumTexture(doc,key,profile=premiumProfiles[key]){
   if(premiumCache.has(key))return premiumCache.get(key);
-  const profile=premiumProfiles[key],canvas=doc.createElement('canvas');canvas.width=160;canvas.height=56;const c=canvas.getContext('2d');if(!c)return null;
+  const canvas=doc.createElement('canvas');canvas.width=160;canvas.height=56;const c=canvas.getContext('2d');if(!c)return null;
   const g=c.createLinearGradient(152,28,0,28);g.addColorStop(0,profile[1]);g.addColorStop(.20,profile[0]);g.addColorStop(.60,profile[0]+'66');g.addColorStop(1,profile[0]+'00');
   c.fillStyle=g;c.beginPath();c.moveTo(154,28);c.quadraticCurveTo(115,1,0,28);c.quadraticCurveTo(115,55,154,28);c.fill();
   const inner=c.createLinearGradient(152,28,54,28);inner.addColorStop(0,'#ffffff');inner.addColorStop(.35,profile[1]);inner.addColorStop(1,profile[0]+'00');c.fillStyle=inner;c.beginPath();c.moveTo(154,28);c.quadraticCurveTo(124,17,54,28);c.quadraticCurveTo(124,39,154,28);c.fill();premiumCache.set(key,canvas);return canvas;
  }
  function drawPremium(ctx,design,power,time,glow=1,doc=root.document){
-  const key=design||'base',p=premiumProfiles[key];if(!p||!Number.isFinite(time))return false;
-  const art=premiumTexture(doc,key);if(!art)return false;
+  const key=design||'base',lanes=Object.hasOwn(nationalLanes203,key)?nationalLanes203[key]:null,p=Object.hasOwn(premiumProfiles,key)?premiumProfiles[key]:Object.hasOwn(extraProfiles203,key)?extraProfiles203[key]:lanes?[lanes[0],lanes[1],'royal']:null;if(!p||!Number.isFinite(time))return false;
+  const arts=lanes?lanes.map(color=>premiumTexture(doc,'national:'+color,[color,'#fff6e8','royal'])):[premiumTexture(doc,key,p)];if(arts.some(a=>!a))return false;
   const v=Math.max(0,Math.min(1,Number(power)||0)),q=Math.max(0,Math.min(1,Number(glow)||0));
   ctx.save();try{ctx.globalCompositeOperation='lighter';
-   for(let lane=-1;lane<=1;lane++){const y=lane*11.5,x=-67+Math.abs(lane)*3,length=(13+v*39)*(1+.07*Math.sin(time*.024+lane*1.6)),width=7+v*8;ctx.globalAlpha=.65+.35*v;ctx.drawImage(art,x-length*.95,y-width*.5,length,width);}
-   const count=q>.6?10:q>.15?5:2;for(let i=0;i<count;i++){const age=((time*.0018+i/count)%1+1)%1,lane=i%3-1,x=-74-age*(15+v*64),y=lane*11.5+Math.sin(i*12.9+age*3)*(2+age*8),r=(1-age)*(1.3+q*1.2);ctx.globalAlpha=(1-age)*(.22+.65*v)*(.4+.6*q);ctx.fillStyle=i%3===0?p[1]:p[0];ctx.strokeStyle=ctx.fillStyle;ctx.lineWidth=1;
+   for(let lane=-1;lane<=1;lane++){const y=lane*11.5,x=-67+Math.abs(lane)*3,length=(13+v*39)*(1+.07*Math.sin(time*.024+lane*1.6)),width=7+v*8;ctx.globalAlpha=.65+.35*v;ctx.drawImage(arts[lanes?lane+1:0],x-length*.95,y-width*.5,length,width);}
+   const count=q>.6?10:q>.15?5:2;for(let i=0;i<count;i++){const age=((time*.0018+i/count)%1+1)%1,lane=i%3-1,x=-74-age*(15+v*64),y=lane*11.5+Math.sin(i*12.9+age*3)*(2+age*8),r=(1-age)*(1.3+q*1.2);ctx.globalAlpha=(1-age)*(.22+.65*v)*(.4+.6*q);ctx.fillStyle=lanes?lanes[lane+1]:i%3===0?p[1]:p[0];ctx.strokeStyle=ctx.fillStyle;ctx.lineWidth=1;
     if(p[2]==='cross'){ctx.fillRect(x-r*.45,y-r,r*.9,r*2);ctx.fillRect(x-r,y-r*.45,r*2,r*.9);}
     else if(p[2]==='hex'||p[2]==='prism'){ctx.beginPath();const n=p[2]==='hex'?6:4;for(let j=0;j<n;j++){const a=j*Math.PI*2/n;j?ctx.lineTo(x+Math.cos(a)*r,y+Math.sin(a)*r):ctx.moveTo(x+Math.cos(a)*r,y+Math.sin(a)*r);}ctx.closePath();ctx.stroke();}
     else if(p[2]==='mist'){ctx.globalAlpha*=.5;ctx.beginPath();ctx.arc(x,y,2+r*2,0,Math.PI*2);ctx.fill();}
@@ -48,5 +50,5 @@
    }
   }finally{ctx.restore();}return true;
  }
- const api={anchors,level,draw,drawPremium,premiumProfiles};if(typeof module!=='undefined'&&module.exports)module.exports=api;else root.ggThruster143=api;
+ const api={anchors,level,draw,drawPremium,premiumProfiles,nationalLanes203,extraProfiles203};if(typeof module!=='undefined'&&module.exports)module.exports=api;else root.ggThruster143=api;
 })(typeof globalThis!=='undefined'?globalThis:this);
