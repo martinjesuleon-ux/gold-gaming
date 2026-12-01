@@ -706,9 +706,9 @@
  loadPhoenix219('ship-phoenix');
 
  // RC220: pre-rendered alien hulls, one cached image per species/tier.
- const npcWidths220=Object.freeze({streuner:68,lordakia:74,saimon:80,mordon:86}),npcImages220=new Map();
+ const npcWidths220=Object.freeze({streuner:68,lordakia:74,saimon:80,mordon:86,devolarium:98,sibelon:112,sibelonit:82,lordakium:106}),npcImages220=new Map();
  function npcKey220(name,type){const raw=String(name||'').trim(),n=raw.toLowerCase(),tier=/^uber[- ]/.test(n)?'uber':/^boss[- ]/.test(n)||type==='boss'?'boss':'normal',species=n.replace(/^(boss|uber)[- ]+/,'');if(/(?:^|[- ])StreuneR$/.test(raw)||!Object.hasOwn(npcWidths220,species))return null;return {key:species+'-'+tier,species,tier};}
- function npcImage220(key){if(typeof root.Image!=='function')return null;if(!npcImages220.has(key)){const image=new root.Image();image.decoding='async';image.src='/assets/npc-rc220/'+key+'.webp';npcImages220.set(key,image);}return npcImages220.get(key);}
+ function npcImage220(key){if(typeof root.Image!=='function')return null;if(!npcImages220.has(key)){const image=new root.Image();image.decoding='async';const species=key.split('-')[0],wave=['devolarium','sibelon','sibelonit','lordakium'].includes(species)?221:220;image.src='/assets/npc-rc'+wave+'/'+key+'.webp';npcImages220.set(key,image);}return npcImages220.get(key);}
  function drawNpc220(c,name,type){if(root.ggVisualTheme?.current()==='classic')return false;const spec=npcKey220(name,type);if(!spec)return false;const image=npcImage220(spec.key);if(!image?.complete||!image.naturalWidth||!image.naturalHeight)return false;const w=npcWidths220[spec.species],h=w*image.naturalHeight/image.naturalWidth;c.save();try{c.imageSmoothingEnabled=true;c.imageSmoothingQuality='high';c.drawImage(image,-w/2,-h/2,w,h);}finally{c.restore();}return true;}
  for(const species of Object.keys(npcWidths220))for(const tier of ['normal','boss','uber'])npcImage220(species+'-'+tier);
 
@@ -822,10 +822,11 @@
  }
  function labelLayout(o,visual,npc,scale=1,angle=0,offsets=[]){
   const kind=visual.kind,base=kind==='crystal-elite'?44:/^classic-(sibelon|lordakium|deadly-battleray|annihilator)/.test(kind)?46:kind.startsWith('classic-kristallon')?47:kind.startsWith('classic-kristallin')?40:kind.startsWith('classic-devolarium')?45:kind.startsWith('classic-mordon')?40:kind.startsWith('classic-cubikon')?47:kind==='cube'?35:(kind.startsWith('ship-')||kind.startsWith('classic-ship-'))?46:36;
-  let above=Math.max(base,goliathKey201(kind)?84:base)*scale,below=above;
+  const spec=npc&&root.ggVisualTheme?.current()!=='classic'?npcKey220(o.name,o.type):null,hdRadius=spec&&['devolarium','sibelon','sibelonit','lordakium'].includes(spec.species)?npcWidths220[spec.species]*.64:base;
+  let above=Math.max(base,hdRadius,goliathKey201(kind)?84:base)*scale,below=above;
   // Use the full rotational envelope, not the current angle, for stable labels.
   if(!npc)for(const {x,y} of offsets){const r=Math.hypot(x,y)*scale;above=Math.max(above,r+15*scale);below=Math.max(below,r+19*scale);}
-  return {top:Math.ceil(above+14),name:Math.ceil(below+15),width:o.type==='boss'?90:58,ring:Math.ceil(base*scale+4)};
+  return {top:Math.ceil(above+14),name:Math.ceil(below+15),width:o.type==='boss'?90:58,ring:Math.ceil(Math.max(base,hdRadius)*scale+4)};
  }
  // Per-entity cache: target formation offsets are immutable and shared by formationOffsets.
  // Exclude heading, health and animated companion positions; none affect the stable envelope.
