@@ -723,7 +723,7 @@
  // RC231 original national hull, facing +X; shared across visual modes.
  let chileImage231=null;
  function chileTextureUrl231(kind){return kind==='ship-nave-chile'?'/assets/nave-chile-rc231/base.webp':null;}
- function drawChile231(c,kind){if(!chileTextureUrl231(kind))return false;if(!chileImage231&&typeof root.Image==='function'){chileImage231=new root.Image();chileImage231.decoding='async';chileImage231.src=chileTextureUrl231(kind);}if(!chileImage231?.complete||!chileImage231.naturalWidth){return false;}const w=148,h=w*chileImage231.naturalHeight/chileImage231.naturalWidth;c.save();try{c.imageSmoothingEnabled=true;c.imageSmoothingQuality='high';c.drawImage(chileImage231,-w/2,-h/2,w,h);}finally{c.restore();}return true;}
+ function drawChile231(c,kind){if(!chileTextureUrl231(kind))return false;if(!chileImage231&&typeof root.Image==='function'){chileImage231=new root.Image();chileImage231.decoding='async';chileImage231.src=chileTextureUrl231(kind);}if(!chileImage231?.complete||!chileImage231.naturalWidth){return false;}const w=116,h=w*chileImage231.naturalHeight/chileImage231.naturalWidth*.84;c.save();try{c.imageSmoothingEnabled=true;c.imageSmoothingQuality='high';c.drawImage(chileImage231,-w/2,-h/2,w,h);}finally{c.restore();}return true;}
  function draw(c,kind,color,angle=0,assetKey){if(drawVant204(c,kind,color))return;if(kind==='ship-nave-chile'){if(drawChile231(c,kind))return;kind='ship-goliath-basic188';}if(root.ggVisualTheme?.current()!=='classic'&&drawPhoenix219(c,kind))return;if(root.ggVisualTheme?.current()!=='classic'&&drawLeonov217(c,kind))return;if(root.ggVisualTheme?.current()!=='classic'&&goliathKey201(kind)&&drawGoliathTexture201(c,kind))return;if(root.ggClassicPack?.draw(c,assetKey||'sprite:'+kind,{angle,rotated:true,time:performance.now()})||(assetKey&&root.ggClassicPack?.draw(c,'sprite:'+kind,{angle,rotated:true,time:performance.now()})))return;const s=sprite(kind,color,angle),undo=((kind==='classic-ship-goliath'&&root.ggVisualTheme?.current()==='classic'&&!!root.ggClassicArt?.directionalGoliath)||((kind==='ship-nostromo'||!!goliathKey201(kind))&&root.ggVisualTheme?.current()!=='classic'))&&Number.isFinite(angle)&&angle!==0;// RC187: retain the residual rotation between directional sprite frames.
  if(undo){c.save();c.rotate(-Math.round(angle*32/(2*Math.PI))*2*Math.PI/32);}c.drawImage(s.canvas,-s.size/2,-s.size/2,s.size,s.size);if(undo)c.restore();}
  function portal(c,color,t,kind){
@@ -794,8 +794,8 @@
  };
  function formationOffsets(count,formation,kind){
   const n=Math.min(10,Math.max(0,Math.floor(Number(count)||0))),f=Object.hasOwn(formationShapes,formation)?formation:'normal';
-  const wide=typeof kind==='string'&&(kind==='ship-nave-chile'||!!goliathKey201(kind)),leonov=kind==='ship-leonov',key=f+':'+n+((f==='normal'||f==='ring')?(wide?':wide195':leonov?':leonov218':''):'');if(formationCache.has(key))return formationCache.get(key);
-  const shape=formationShapes[f],circular=f==='ring'||f==='normal',radius=f==='ring'?(wide?122:leonov?104:114):(wide?108:leonov?77:82);
+  const chile=kind==='ship-nave-chile',wide=typeof kind==='string'&&!!goliathKey201(kind),leonov=kind==='ship-leonov',key=f+':'+n+((f==='normal'||f==='ring')?(chile?':chile232':wide?':wide195':leonov?':leonov218':''):'');if(formationCache.has(key))return formationCache.get(key);
+  const shape=formationShapes[f],circular=f==='ring'||f==='normal',radius=f==='ring'?(chile?104:wide?122:leonov?104:114):(chile?86:wide?108:leonov?77:82);
   const offsets=!n?[]:circular?Array.from({length:n},(_,i)=>{const a=2*Math.PI*i/n;return {x:Math.cos(a)*radius,y:Math.sin(a)*radius};}):shape.slice(0,n).map(([x,y])=>({x:-y*19,y:x*19}));
   const frozen=Object.freeze(offsets.map(Object.freeze));formationCache.set(key,frozen);return frozen;
  }
@@ -829,13 +829,13 @@
  }
  // RC206: fixed distances from the hull, independent of orbit, heading and formation.
  function pilotHudLayout206(visual,scale=1){
-  const kind=String(visual?.kind||''),large=kind==='ship-nave-chile'||!!goliathKey201(kind),leonov=!!leonovTextureUrl217(kind),k=Number.isFinite(scale)&&scale>0?scale:1;
-  return {top:Math.round((large?96:leonov?77:65)*k),title:Math.round((large?98:leonov?83:66)*k),name:Math.round((large?114:leonov?99:82)*k),width:large?64:leonov?60:52};
+  const kind=String(visual?.kind||''),chile=kind==='ship-nave-chile',large=!!goliathKey201(kind),leonov=!!leonovTextureUrl217(kind),k=Number.isFinite(scale)&&scale>0?scale:1;
+  return {top:Math.round((chile?78:large?96:leonov?77:65)*k),title:Math.round((chile?82:large?98:leonov?83:66)*k),name:Math.round((chile?96:large?114:leonov?99:82)*k),width:chile?60:large?64:leonov?60:52};
  }
  function labelLayout(o,visual,npc,scale=1,angle=0,offsets=[]){
-  const kind=visual.kind,base=kind==='crystal-elite'?44:/^classic-(sibelon|lordakium|deadly-battleray|annihilator)/.test(kind)?46:kind.startsWith('classic-kristallon')?47:kind.startsWith('classic-kristallin')?40:kind.startsWith('classic-devolarium')?45:kind.startsWith('classic-mordon')?40:kind.startsWith('classic-cubikon')?47:kind==='cube'?35:(kind.startsWith('ship-')||kind.startsWith('classic-ship-'))?46:36;
+  const kind=visual.kind,base=kind==='ship-nave-chile'?62:kind==='crystal-elite'?44:/^classic-(sibelon|lordakium|deadly-battleray|annihilator)/.test(kind)?46:kind.startsWith('classic-kristallon')?47:kind.startsWith('classic-kristallin')?40:kind.startsWith('classic-devolarium')?45:kind.startsWith('classic-mordon')?40:kind.startsWith('classic-cubikon')?47:kind==='cube'?35:(kind.startsWith('ship-')||kind.startsWith('classic-ship-'))?46:36;
   const spec=npc&&root.ggVisualTheme?.current()!=='classic'?npcKey220(o.name,o.type):null,hdRadius=spec&&(['devolarium','sibelon','sibelonit','lordakium','kristallin','kristallon','cubikon','kristallin-infectado'].includes(spec.species)||pirateSpecies223.has(spec.species)||kucurbiumSpecies226.has(spec.species)||specialSpecies227.has(spec.species)||frontierSpecies228.has(spec.species)||eliteSpecies229.has(spec.species)||legendarySpecies230.has(spec.species)||Object.hasOwn(eventAliases230,spec.species))?npcWidths220[spec.species]*.72:base;
-  let above=Math.max(base,hdRadius,(kind==='ship-nave-chile'||goliathKey201(kind))?84:base)*scale,below=above;
+  let above=Math.max(base,hdRadius,goliathKey201(kind)?84:base)*scale,below=above;
   // Use the full rotational envelope, not the current angle, for stable labels.
   if(!npc)for(const {x,y} of offsets){const r=Math.hypot(x,y)*scale;above=Math.max(above,r+15*scale);below=Math.max(below,r+19*scale);}
   return {top:Math.ceil(above+14),name:Math.ceil(below+15),width:o.type==='boss'?90:58,ring:Math.ceil(Math.max(base,hdRadius)*scale+4)};
