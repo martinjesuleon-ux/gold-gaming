@@ -86,7 +86,7 @@
  }catch{}}
  function impact(kind,x,y,camera,own=false){try{if(!['death','shield'].includes(kind)||!ctx||ctx.state!=='running')return;const sp=spatial({x,y,tx:x,ty:y},camera,own),key='impact:'+kind,now=ctx.currentTime;if(now-(lastRemote.get(key)??-Infinity)<.09)return;if(voice(kind,sp.gain*.8,sp.pan,1,0,own))lastRemote.set(key,now);}catch{}}
  function technology(code,x,y,camera,own=false,drain=false){try{
-  const layers=techSounds167[code];if(!layers||!ctx||ctx.state!=='running'||!Number.isFinite(x)||!Number.isFinite(y))return;
+  const aliases={'repair-hp':'battle-repair','repair-shield':'backup-shields','repair-pod':'battle-repair','draw-fire':'SMB-01','fortify':'ISH-01','protect':'backup-shields','travel':'precision-targeter','recon':'precision-targeter','jam':'EMP-01','mark':'precision-targeter','ultimate-cloak':'energy-leech','weaken':'energy-leech','fortress':'ISH-01','nano-repair':'battle-repair','prism':'backup-shields','singularity':'energy-leech','afterburner':'SMB-01'};const layers=techSounds167[code]||techSounds167[aliases[code]];if(!layers||!ctx||ctx.state!=='running'||!Number.isFinite(x)||!Number.isFinite(y))return;
   const sp=spatial({x,y,tx:x,ty:y},camera,own),key='tech:'+code,now=ctx.currentTime;if(sp.gain<.025||now-(lastRemote.get(key)??-Infinity)<(drain?.75:.24))return;
   let ok=false;for(const [kind,volume,rate,delay] of layers)ok=voice(kind,sp.gain*volume*(drain?.65:1),sp.pan,rate,delay,own)||ok;if(ok)lastRemote.set(key,now);
  }catch{}}
