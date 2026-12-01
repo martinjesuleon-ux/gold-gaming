@@ -10,7 +10,7 @@ const clamp=(n,min,max)=>Math.max(min,Math.min(max,n)),distance=(a,b)=>Math.hypo
 const {createJoinReservations}=require('./join-reservations-v203');const {buildZoneSnapshots,snapshotFor}=require('./zone-snapshot-v163');const {groupByZone,nearestEligible}=require('./npc-targeting-v163');const {BoxIndex,petEligible,petResourceEligible}=require('./box-index-v163');const {runDue}=require('./event-calendar-v158');const {runMaintenance,onceAsync,trackPending,drainPending}=require('./stability-v160');const {upcomingEvents,createSnapshotCache}=require('./event-feed-v159');const {pirateEventsForDay}=require('./loot-v14');
 const {encoder:networkEncoder}=require('./public/network-state-v280');const {createTickMetrics}=require('./tick-metrics-v283');const {performance}=require('node:perf_hooks');
 function createGame({password=process.env.ADMIN_PASSWORD||'',npcCount=42,boxCount=75,accounts=createAccounts(process.env.DATABASE_URL)}={}){
- const app=express(),server=http.createServer(app),io=new Server(server,{maxHttpBufferSize:8192});const hadesLobbies=createHadesLobbies(),groups=createGroups();const players=new Map(),npcs=new Map(),boxes=new BoxIndex(),mines=new Map(),active=new Map(),joinReservations=createJoinReservations({capacity:40}),pending=new Set(),unpersistedDeaths=new Map();const stateEncoders=new WeakMap();const snapshotCadence=require('./snapshot-cadence-v305').createSnapshotCadence(process.env.GG_STAGGER_SNAPSHOTS==='1');const tickMetrics=createTickMetrics();const stateDelivery={opportunities:0,missingSocket:0,backpressureSkipped:0,keyframeAttempts:0,deltaAttempts:0,legacyAttempts:0};let seq=0,tick=0,closing=false;const timers=new Set(),attempts=new Map();
+ const app=express(),server=http.createServer(app),io=new Server(server,{maxHttpBufferSize:8192});const hadesLobbies=createHadesLobbies(),groups=createGroups();const players=new Map(),npcs=new Map(),boxes=new BoxIndex(),mines=new Map(),active=new Map(),joinReservations=createJoinReservations({capacity:40}),pending=new Set(),unpersistedDeaths=new Map();const stateEncoders=new WeakMap();const snapshotCadence=require('./snapshot-cadence-v305').createSnapshotCadence(process.env.GG_STAGGER_SNAPSHOTS==='1');const tickMetrics=createTickMetrics();const stateDelivery={opportunities:0,missingSocket:0,backpressureSkipped:0,keyframeAttempts:0,deltaAttempts:0,legacyAttempts:0};let seq=0,tick=0,closing=false;const timers=new Set(),attempts=new Map();const ajpCooldowns=new Map(),AJP_CHARGE_MS=10000,AJP_COOLDOWN_MS=60000;
  const {createLobby:makeUBALobby,accept:acceptUBA,advance:advanceUBA,forfeit:forfeitUBA,expireOffer}=require('./uba-v126');const {createArena,command:arenaCommand,tickArenaPaid,viewArena}=require('./uba-arena-v128');
  const ubaEligible=p=>!!p&&players.get(p.id)===p&&p.level>=14&&!p.invasionReturn&&!ubaSettling.has(p.accountId)&&!p.deadUntil&&!p.gate&&!p.gatePending&&!p.hadesPending&&!p.godMode&&!p.shotPending&&!p.reloadPending&&!p.upgradePending&&!p.cbsBusy&&!p.petPending;
  const ubaLobby=makeUBALobby({eligible:ubaEligible}),arenas=new Map(),ubaSettling=new Set();
@@ -584,16 +584,25 @@ function createGame({password=process.env.ADMIN_PASSWORD||'',npcCount=42,boxCoun
  socket.on('v18:advancedJump',(destination,ack)=>{
   if(typeof ack!=='function'||!allowed())return;
   const p=players.get(socket.id),now=Date.now();
-  if(!p||!p.cpus?.includes('AJP-01')||p.gate||p.gatePending||p.deadUntil||p.upgradePending||p.shotPending||p.reloadPending||p.attack||now-p.lastHit<5000)return ack({ok:false,error:'Equipa AJP-01 y espera a estar fuera de combate'});
+  if(!p||closing||!p.cpus?.includes('AJP-01')||p.gate||p.gatePending||p.deadUntil||p.logoutSaving||p.ubaReturn||p.invasionReturn||p.upgradePending||p.shotPending||p.reloadPending||!outOfCombat161(p,now,5000))return ack({ok:false,error:'Equipa AJP-01 y espera a estar fuera de combate'});
+  if(p.ajpPreparing)return ack({ok:false,error:'Ya hay un salto en preparación'});
+  const readyAt=ajpCooldowns.get(p.accountId)||0;if(readyAt>now)return ack({ok:false,error:'AJP-01 en enfriamiento: '+Math.ceil((readyAt-now)/1000)+' s'});
   if(typeof destination!=='string'||!Object.hasOwn(MAPS,destination)||destination===p.zone||/^5-|^B-L/.test(destination)||/^5-|^B-L/.test(p.zone))return ack({ok:false,error:'Mapa no permitido para AJP'});
   const incomingRoutes=Object.keys(MAPS).flatMap(map=>portals(map,WORLD.w,WORLD.h)).filter(r=>r.to===destination);
   const level=incomingRoutes.length?Math.min(...incomingRoutes.map(r=>requiredLevel(r,p.company))):1;
   if(p.level<level)return ack({ok:false,error:'Necesitas nivel '+level});
+  const origin=p.zone,config=p.activeConfig,charge={destination,endsAt:now+AJP_CHARGE_MS};p.ajpPreparing=charge;p.dest=null;
+  io.to(p.id).emit('notice','AJP-01: preparando salto a '+destination+' · 10 s');
+  later(()=>{
+  if(p.ajpPreparing!==charge)return;p.ajpPreparing=null;
+  if(closing||players.get(p.id)!==p)return;
+  if(!p.cpus?.includes('AJP-01')||p.zone!==origin||p.activeConfig!==config||p.gate||p.gatePending||p.deadUntil||p.logoutSaving||p.ubaReturn||p.invasionReturn||p.upgradePending||p.shotPending||p.reloadPending||p.attack||p.hp<=0||Math.max(p.lastHit||0,p.lastShot||0,p.lastRocket||0,p.lastRocketShot||0)>=now||p.level<level)return ack({ok:false,error:'Salto cancelado: combate, cambio de configuración o estado no válido'});
   // AJP arrival is server-selected inside the destination map, not at a portal.
   const arrival={x:Math.round(500+Math.random()*(WORLD.w-1000)),y:Math.round(500+Math.random()*(WORLD.h-1000))};
   p.gatePending=true;p.dest=null;p.attack=false;
   const job=p.writes.catch(()=>{}).then(()=>accounts.useCpu(p.accountId,'AJP-01',destination,{...arrival,angle:p.angle,dest:null}));p.writes=job;pending.add(job);
-  job.then(remaining=>{if(players.get(p.id)!==p)return;changeMap(p,destination,arrival);p.protectedUntil=Date.now()+3000;missionEvent(p,'map',destination);io.to(p.id).emit('v13:ammoStock',{code:'jump-voucher',quantity:remaining['jump-voucher']});ack({ok:true,map:destination});}).catch(e=>ack({ok:false,error:e.status?e.message:'No se pudo guardar el salto'})).finally(()=>{p.gatePending=false;pending.delete(job);});
+  job.then(remaining=>{const until=Date.now()+AJP_COOLDOWN_MS;ajpCooldowns.set(p.accountId,until);later(()=>{if(ajpCooldowns.get(p.accountId)===until)ajpCooldowns.delete(p.accountId);},AJP_COOLDOWN_MS);if(players.get(p.id)!==p)return;changeMap(p,destination,arrival);p.protectedUntil=Date.now()+3000;missionEvent(p,'map',destination);io.to(p.id).emit('v13:ammoStock',{code:'jump-voucher',quantity:remaining['jump-voucher']});ack({ok:true,map:destination,cooldownMs:AJP_COOLDOWN_MS});}).catch(e=>ack({ok:false,error:e.status?e.message:'No se pudo guardar el salto'})).finally(()=>{p.gatePending=false;pending.delete(job);});
+  },AJP_CHARGE_MS);
  });
  socket.on('v235:cpuToggle',(data,ack)=>{
   if(typeof ack!=='function'||!allowed())return;const p=players.get(socket.id);
@@ -916,7 +925,7 @@ function createGame({password=process.env.ADMIN_PASSWORD||'',npcCount=42,boxCoun
   const links=maps.flatMap(m=>portals(m.id,WORLD.w,WORLD.h).map(r=>({from:r.from,to:r.to,level:requiredLevel(r,p.company)})));
   const advancedJump=!!p.cpus?.includes('AJP-01');
   const jumpTargets=Object.fromEntries(maps.map(m=>{const incoming=links.filter(r=>r.to===m.id);return [m.id,{allowed:m.id!==p.zone&&!/^5-|^B-L/.test(m.id)&&!/^5-|^B-L/.test(p.zone),level:incoming.length?Math.min(...incoming.map(r=>r.level)):1}];}));
-  ack({ok:true,current:MAPS[p.zone]?p.zone:null,company:p.company,level:p.level,insideGate:!!p.gate,advancedJump,jumpTargets,maps,links});
+  ack({ok:true,current:MAPS[p.zone]?p.zone:null,company:p.company,level:p.level,insideGate:!!p.gate,advancedJump,jumpTargets,ajpCooldownMs:Math.max(0,(ajpCooldowns.get(p.accountId)||0)-Date.now()),maps,links});
  });
  socket.on('v14:jump',(portalId,ack)=>{
   if(typeof ack!=='function'||!allowed())return;const p=players.get(socket.id);
