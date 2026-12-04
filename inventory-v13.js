@@ -8,6 +8,7 @@ const {DEFS,GATES,SHARED,KRONOS,REWARDS,PLAYABLE,PROVISIONAL,WAVES,spinGate,item
 const {quote,configurations}=require('./equipment-v13');
 const {assertShipDoesNotUsePet,hasMountedGear}=require('./pet-equipment-rules-v173');
 const catalog=require('./data/catalog-v13.json');
+const {mountOwnedDrones}=require('./auto-drones-rc111');
 const fail=(message,status=400)=>Object.assign(new Error(message),{status});
 const {specialGateQuantity,multiply}=require('./uridium-event-v157');
 function createInventory(pool,{uridiumFactor=async()=>1,gateSpecialFactor=async()=>1}={}){
@@ -125,6 +126,12 @@ function createInventory(pool,{uridiumFactor=async()=>1,gateSpecialFactor=async(
    }else{
     for(let i=0;i<q.quantity;i++)await c.query('INSERT INTO gg_v13_inventory(account_id,instance_id,code,category) VALUES($1,$2,$3,$4)',[id,crypto.randomUUID(),code,category==='designs'?'ship-designs':category]);
    }
+   if(category==='drones'){
+    const owned=(await c.query("SELECT instance_id AS \"instanceId\",code,category FROM gg_v13_inventory WHERE account_id=$1 AND category='drones' ORDER BY instance_id",[id])).rows;
+    const hangar=(await c.query('SELECT ship,configs FROM gg_v13_hangar WHERE account_id=$1',[id])).rows[0];
+    const mounted=mountOwnedDrones(hangar?.configs||[[],[]],owned);
+    if(mounted.changed)await c.query('INSERT INTO gg_v13_hangar(account_id,ship,configs) VALUES($1,$2,$3) ON CONFLICT(account_id) DO UPDATE SET configs=EXCLUDED.configs',[id,hangar?.ship||'phoenix',JSON.stringify(mounted.configs)]);
+   }
    if(category==='cpus'){const uses=catalog.cpus.find(x=>x.id===code)?.uses;if(uses)await addStack(c,id,code+'-uses',uses);}
    const result={ok:true,...q,balance,request:{category,code,quantity,targetLevel:targetLevel??null}};
    await c.query('INSERT INTO gg_v13_purchases(account_id,request_id,response) VALUES($1,$2,$3)',[id,requestId,JSON.stringify(result)]);
@@ -172,6 +179,8 @@ function createInventory(pool,{uridiumFactor=async()=>1,gateSpecialFactor=async(
    const h=(await c.query('SELECT ship,configs,active,design FROM gg_v13_hangar WHERE account_id=$1',[id])).rows[0];
    if(!h)return null;
    const items=(await c.query("SELECT i.instance_id AS \"instanceId\",i.code,i.category,i.level,i.drone_points AS points,d.code AS design,d2.code AS \"design2\" FROM gg_v13_inventory i LEFT JOIN gg_v13_inventory d ON d.account_id=i.account_id AND d.instance_id=i.drone_design AND d.category='drone-designs' LEFT JOIN gg_v13_inventory d2 ON d2.account_id=i.account_id AND d2.instance_id=i.drone_design_config2 AND d2.category='drone-designs' WHERE i.account_id=$1",[id])).rows;
+   const mountedConfigs=mountOwnedDrones(h.configs,items);
+   if(mountedConfigs.changed){h.configs=mountedConfigs.configs;await c.query('UPDATE gg_v13_hangar SET configs=$2 WHERE account_id=$1',[id,JSON.stringify(h.configs)]);}
    const stats=configurations(h.ship,h.configs,new Map(items.map(i=>[i.instanceId,i])));
    const d=catalog.designs.find(d=>d.id===h.design&&d.ship===h.ship&&items.some(i=>i.category==='ship-designs'&&i.code===d.id));
    const f=await formations.read(c,id),dr=await drones.read(c,id,h.active),mounted=new Set((h.configs[h.active]?.drones||[]).map(d=>d.id));return {ship:h.ship,pilotBonus:pilotBonus((await pilot.read(c,id)).skills),droneVisuals:dr.drones.filter(d=>mounted.has(d.instanceId)).map(d=>({code:d.code,design:d.design,rank:d.rank})),formation:f.active,formationReadyAt:f.readyAt,nextUpgradeAt:upgrades.nextDue,design:d?.id||null,designBonus:d?.bonus||{},active:h.active,...stats[h.active]};

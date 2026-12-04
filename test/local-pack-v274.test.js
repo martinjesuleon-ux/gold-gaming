@@ -33,3 +33,31 @@ test('local pack publishes revision after import and clear for existing arsenal 
  assert.equal(m.revision(),0);await m.load(file);assert.equal(m.revision(),1);assert.equal(m.has(asset.key),true);
  await m.load(file);assert.equal(m.revision(),2);m.clear();assert.equal(m.revision(),3);assert.equal(m.has(asset.key),false);assert.deepEqual(events,['gg:localPack','gg:localPack','gg:localPack']);
 });
+
+ test('Champion shop uses exact local country sprite only when a dedicated icon is absent',async()=>{
+ let fallback=0;const window={ggVisualTheme:{current:()=> 'classic'},ggClassicPack:{draw(){return false},shop(){fallback++;return false},cover(){return false}},Image:class{set src(v){this.source=v;this.naturalWidth=112;this.naturalHeight=112;this.onload();}}};
+ vm.runInNewContext(fs.readFileSync(require('node:path').join(__dirname,'../public/local-pack-v274.js'),'utf8'),{window});
+ const asset=(key,data)=>({key,source:'local.png',data:'data:image/webp;base64,'+data});
+ const assets=[asset('sprite:classic-ship-goliath:Champion-chile','AAAA'),asset('sprite:classic-ship-goliath:Champion-france','BBBB'),asset('shop:designs:Champion-france','CCCC')];
+ await window.ggLocalPack.load({size:100,text:async()=>JSON.stringify({version:1,assets})});
+ const drawn=[],c={save(){},restore(){},setTransform(){},clearRect(){},translate(){},drawImage(img){drawn.push(img.source)}};
+ assert.equal(window.ggClassicPack.shop(c,'designs','Champion-chile',144,96),true);
+ assert.equal(drawn.at(-1),'data:image/webp;base64,AAAA');
+ assert.equal(window.ggClassicPack.shop(c,'designs','Champion-france',144,96),true);
+ assert.equal(drawn.at(-1),'data:image/webp;base64,CCCC');
+ assert.equal(window.ggClassicPack.shop(c,'designs','Champion-brazil',144,96),false);
+ assert.equal(fallback,1);
+ });
+
+ test('local ship orientation is selective and can be calibrated without changing movement',async()=>{
+ const window={ggVisualTheme:{current:()=> 'classic'},ggClassicPack:{draw(){return false},shop(){return false},cover(){return false}},Image:class{set src(v){this.naturalWidth=120;this.naturalHeight=30;this.onload();}}};
+ vm.runInNewContext(fs.readFileSync(require('node:path').join(__dirname,'../public/local-pack-v274.js'),'utf8'),{window});
+ const asset=id=>({key:'sprite:classic-ship-'+id,source:'local.png',data:'data:image/webp;base64,AAAA',mode:'directional',frames:4,columns:4});
+ await window.ggLocalPack.load({size:100,text:async()=>JSON.stringify({version:1,assets:['nostromo','vengeance','goliath','aegis'].map(asset)})});
+ const coords=[],rot=[],c={save(){},restore(){},rotate(a){rot.push(a)},drawImage(img,x){coords.push(x)}};
+ for(const id of ['nostromo','vengeance','goliath','aegis'])assert.equal(window.ggClassicPack.draw(c,asset(id).key,{angle:0,rotated:true}),true);
+ assert.deepEqual(coords,[60,60,0,0]);assert.ok(rot.every(a=>a===0));
+ window.ggLocalPack.setShipHeading('nostromo',90);
+ window.ggClassicPack.draw(c,asset('nostromo').key,{angle:0,rotated:true});assert.equal(coords.at(-1),30);
+ assert.throws(()=>window.ggLocalPack.setShipHeading('nostromo',45),/Orientación/);
+ });
