@@ -4,7 +4,60 @@
  const sampleNames=Object.freeze({laser:'laserLarge_000',pet:'laserSmall_003',npc:'laserLarge_003',rocket:'thrusterFire_000',launcher:'laserLarge_004',death:'lowFrequency_explosion_001',shield:'forceField_002'});
  const launcher=new Set(['ECO-10','SAR-01','SAR-02','HSTRM-01','UBR-100','CBR']);
  const techSounds167=Object.freeze({'energy-leech':[['shield',.44,.63,0],['laser',.22,.56,.12]],'battle-repair':[['shield',.38,1.35,0],['shield',.25,1.7,.12]],'backup-shields':[['shield',.65,.83,0],['shield',.37,1.32,.16]],'precision-targeter':[['shield',.36,1.85,0],['pet',.19,1.4,.11]],'EMP-01':[['shield',.70,.63,0],['laser',.27,.58,.08]],'SMB-01':[['death',.78,.83,0],['shield',.26,.67,.10]],'ISH-01':[['shield',.65,.76,0],['shield',.32,1.20,.14]]});
- const pitch={'LCB-10':1,'MCB-25':1.04,'MCB-50':1.13,'UCB-100':.88,'RSB-75':1.23,'SAB-50':.78};
+ // Original Gold Gaming weapon palette: duration, power, frequency, body, texture.
+ const weaponProfiles=Object.freeze({
+ 'LCB-10':['beam',.20,.43,1020,.16,.12],
+ 'MCB-25':['beam',.25,.51,880,.24,.17],
+ 'MCB-50':['beam',.31,.60,740,.34,.23],
+ 'UCB-100':['beam',.39,.71,590,.48,.29],
+ 'RSB-75':['burst',.48,.80,820,.52,.34],
+ 'SAB-50':['drain',.35,.56,710,.30,.18],
+ 'R-310':['rocket',.31,.43,210,.22,.29],
+ 'PLT-2026':['rocket',.40,.53,185,.32,.36],
+ 'PLT-2021':['rocket',.49,.64,155,.44,.44],
+ 'PLT-3030':['rocket',.61,.76,125,.60,.51],
+ 'PLD-8':['electric',.38,.55,670,.23,.29],
+ 'DCR-250':['electric',.44,.61,390,.38,.32],
+ 'R-IC3':['electric',.52,.65,1060,.34,.25],
+ 'ECO-10':['rocket',.34,.48,205,.27,.30],
+ 'HSTRM-01':['rocket',.46,.62,165,.43,.40],
+ 'UBR-100':['rocket',.56,.72,140,.54,.47],
+ 'SAR-01':['drain',.31,.47,540,.24,.22],
+ 'SAR-02':['drain',.43,.63,430,.43,.27],
+ 'CBR':['rocket',.52,.69,150,.49,.45]
+ });
+ function weaponKey(l,kind){
+  if(!['laser','rocket','launcher'].includes(kind))return kind;
+  const fallback=kind==='laser'?'LCB-10':kind==='launcher'?'ECO-10':'R-310';
+  return 'weapon:'+(Object.hasOwn(weaponProfiles,l.ammo)?l.ammo:fallback);
+ }
+ function synthWeapon(code){
+  const profile=weaponProfiles[code];if(!profile)throw Error('Unknown weapon');
+  const [style,duration,power,base,body,texture]=profile,n=Math.ceil(duration*RATE),out=new Float32Array(n);
+  let seed=2166136261;for(const ch of code)seed=Math.imul(seed^ch.charCodeAt(0),16777619)>>>0;
+  let lo=0,slow=0,prev=0,phase=0,sub=0,metal=0,peak=0;
+  for(let i=0;i<n;i++){
+   const t=i/RATE;seed=(Math.imul(seed,1664525)+1013904223)>>>0;
+   const noise=seed/2147483648-1;lo+=.14*(noise-lo);slow+=.032*(noise-slow);
+   const air=noise-lo,attack=1-Math.exp(-t*600),tail=clamp((duration-t)/.035,0,1);let v=0;
+   if(style==='rocket'){
+    const f=base*(.45+1.45*Math.exp(-t*15));phase+=2*Math.PI*f/RATE;sub+=2*Math.PI*(44+base*.26*Math.exp(-t*11))/RATE;
+    const ignition=Math.exp(-t*34),thrust=Math.exp(-t/(duration*.38)),rumble=Math.exp(-t/(duration*.44));
+    v=attack*(ignition*(.52*Math.sin(phase)+.48*lo+.12*air)+thrust*(texture*(1.6*lo+.6*slow)+.06*air)+body*rumble*(.8*Math.sin(sub)+.6*slow));
+    v+=attack*.09*Math.sin(phase*2.03)*Math.exp(-t*20);
+   }else{
+    const f=style==='drain'?base*(.65+.6*t/duration+1.0*Math.exp(-t*35)):base*(.38+1.65*Math.exp(-t*25));
+    phase+=2*Math.PI*f/RATE;sub+=2*Math.PI*(48+base*.13*Math.exp(-t*18))/RATE;metal+=2*Math.PI*(f*1.47+90)/RATE;
+    const pulse=style==='burst'?Math.max(0,...[0,.065,.13].map(d=>t<d?0:(1-Math.exp(-(t-d)*420))*Math.exp(-(t-d)*25))):Math.exp(-t/(duration*.22));
+    const core=style==='drain'?Math.sin(phase+.7*Math.sin(metal))* (.68+.32*Math.sin(2*Math.PI*31*t)):Math.sin(phase+.48*Math.sin(metal));
+    const spark=style==='electric'?.26*(noise-prev):.12*air;
+    v=attack*(pulse*(.62*core+.15*Math.sin(phase*2.01)+spark+texture*.48*lo)+body*Math.exp(-t/(duration*.4))*(.72*Math.sin(sub)+.34*slow)+texture*.13*Math.sin(metal)*Math.exp(-t*13));
+   }
+   prev=noise;v*=tail;out[i]=v;peak=Math.max(peak,Math.abs(v));
+  }
+  for(let i=0;i<n;i++)out[i]=out[i]*power/Math.max(peak,.001);
+  return out;
+ }
  function classify(l){return l.kind==='rocket'?(l.launcher===true||launcher.has(l.ammo)?'launcher':'rocket'):l.kind==='player'?(l.pilotShot===false?'pet':'laser'):'npc';}
  function spatial(l,c,own){if(own)return {gain:1,pan:0};if(!c||![c.x,c.y,l.x,l.y,l.tx,l.ty].every(Number.isFinite))return {gain:0,pan:0};const d=Math.min(Math.hypot(l.x-c.x,l.y-c.y),Math.hypot(l.tx-c.x,l.ty-c.y));return {gain:.76*Math.pow(clamp(1-d/1150,0,1),1.55),pan:clamp((l.x-c.x)/650,-.85,.85)};}
  function synth(kind){
@@ -31,7 +84,7 @@
    out[i]=clamp(v*(kind==='engine'?1:clamp((1-t/duration)*7,0,1)),-.85,.85);
   }return out;
  }
- if(typeof module!=='undefined'&&module.exports){module.exports={classify,spatial,synth,MAX,sampleNames,techSounds167};return;}
+ if(typeof module!=='undefined'&&module.exports){module.exports={classify,spatial,synth,synthWeapon,weaponProfiles,weaponKey,MAX,sampleNames,techSounds167};return;}
  const defaults={weapons:100,impacts:75,engine:25},channel=k=>k==='engine'?'engine':k==='death'||k==='shield'?'impacts':'weapons';
  let prefs={enabled:true,volume:35,npc:true,...defaults};try{const p=JSON.parse(root.localStorage.getItem(KEY)||'null');if(p)prefs={enabled:p.enabled!==false,volume:Number.isFinite(p.volume)?clamp(p.volume,0,100):35,npc:p.npc!==false,...Object.fromEntries(Object.entries(defaults).map(([k,v])=>[k,Number.isFinite(p[k])?clamp(p[k],0,100):v]))};}catch{}
  let ctx=null,master=null,buffers=new Map(),voices=new Set(),lastRemote=new Map(),unlocking=null,lastError='',played=0,engineNode=null,engineGain=null,sampled=0,sampling=null,sampleContext=null;
@@ -60,7 +113,7 @@
   const timeout=new Promise((_,reject)=>{const timer=root.setTimeout(()=>reject(Error('El navegador no activó el audio; vuelve a pulsar Probar')),2200);Promise.resolve(resumed).then(()=>root.clearTimeout(timer),()=>root.clearTimeout(timer));});
   unlocking=Promise.race([resumed,timeout]).then(()=>{
    if(ctx.state!=='running')throw Error('Motor de audio '+ctx.state);
-   if(!buffers.size){const next=new Map();for(const k of ['laser','pet','npc','rocket','launcher','death','shield','engine']){const pcm=synth(k),b=ctx.createBuffer(1,pcm.length,RATE);b.getChannelData(0).set(pcm);next.set(k,b);}buffers=next;}
+   if(!buffers.size){const next=new Map();for(const k of ['laser','pet','npc','rocket','launcher','death','shield','engine']){const pcm=synth(k),b=ctx.createBuffer(1,pcm.length,RATE);b.getChannelData(0).set(pcm);next.set(k,b);}for(const code of Object.keys(weaponProfiles)){const pcm=synthWeapon(code),b=ctx.createBuffer(1,pcm.length,RATE);b.getChannelData(0).set(pcm);next.set('weapon:'+code,b);}buffers=next;}
    lastError='';loadSamples();return true;
   }).catch(e=>{lastError=e.message;return false;}).finally(()=>{unlocking=null;});
   return unlocking;
@@ -80,9 +133,9 @@
   if(!prefs.enabled||!ctx||ctx.state!=='running'||root.document.hidden)return;
   const kind=classify(l);if(kind==='npc'&&!prefs.npc)return;const own=!!meId&&l.sourceId===meId,sp=spatial(l,camera,own);if(sp.gain<.025)return;
   if(!own){const now=ctx.currentTime,prev=lastRemote.get(kind)??-Infinity;if(now-prev<(kind==='npc'?.085:.045))return;lastRemote.set(kind,now);}
-  if(kind==='launcher'){const n=[3,5].includes(l.count)?l.count:1;for(let i=0;i<n;i++)voice(kind,sp.gain*.56,clamp(sp.pan+(i-(n-1)/2)*.06,-.9,.9),1+i*.028,i*.038,own);}
-  else if(kind==='laser'&&l.ammo==='RSB-75'){for(let i=0;i<3;i++)voice('laser',sp.gain*(i===0?.66:.36),sp.pan,.82+i*.12,i*.11,own);}
-  else voice(kind,sp.gain,sp.pan,kind==='laser'?(pitch[l.ammo]||1):1,0,own);
+  const key=weaponKey(l,kind);
+  if(kind==='launcher'){const n=[3,5].includes(l.count)?l.count:1;for(let i=0;i<n;i++)voice(key,sp.gain*(n===1?1:.68/Math.sqrt(n)),clamp(sp.pan+(i-(n-1)/2)*.09,-.9,.9),1+i*.023,i*.055,own);}
+  else voice(key,sp.gain,sp.pan,1,0,own);
  }catch{}}
  function impact(kind,x,y,camera,own=false){try{if(!['death','shield'].includes(kind)||!ctx||ctx.state!=='running')return;const sp=spatial({x,y,tx:x,ty:y},camera,own),key='impact:'+kind,now=ctx.currentTime;if(now-(lastRemote.get(key)??-Infinity)<.09)return;if(voice(kind,sp.gain*.8,sp.pan,1,0,own))lastRemote.set(key,now);}catch{}}
  function technology(code,x,y,camera,own=false,drain=false){try{
@@ -96,7 +149,9 @@
   const toggle=doc.createElement('input');toggle.type='checkbox';toggle.checked=prefs.enabled;const label=doc.createElement('label');label.append(toggle,doc.createTextNode(' Activar efectos de sonido'));toggle.onchange=()=>{prefs.enabled=toggle.checked;save();if(prefs.enabled)void unlock();else stop();};
   const volume=doc.createElement('input');volume.type='range';volume.min='0';volume.max='100';volume.step='5';volume.value=String(prefs.volume);volume.setAttribute('aria-label','Volumen de combate');const cap=doc.createElement('span');cap.textContent='Volumen: '+prefs.volume+' %';const vl=doc.createElement('label');vl.append(cap,volume);volume.oninput=()=>{prefs.volume=Number(volume.value);cap.textContent='Volumen: '+prefs.volume+' %';save();};
   const npc=doc.createElement('input');npc.type='checkbox';npc.checked=prefs.npc;const nl=doc.createElement('label');nl.append(npc,doc.createTextNode(' Sonido de disparos NPC'));npc.onchange=()=>{prefs.npc=npc.checked;save();};section.append(label,vl,nl);for(const [key,name] of [['weapons','Armas'],['impacts','Escudos y explosiones'],['engine','Propulsión']]){const range=doc.createElement('input'),cap=doc.createElement('span'),wrap=doc.createElement('label');range.type='range';range.min='0';range.max='100';range.step='5';range.value=String(prefs[key]);range.setAttribute('aria-label','Volumen '+name);cap.textContent=name+': '+prefs[key]+' %';wrap.append(cap,range);range.oninput=()=>{prefs[key]=Number(range.value);cap.textContent=name+': '+prefs[key]+' %';save();};section.append(wrap);}const output=doc.createElement('p');output.setAttribute('role','status');output.textContent='Pulsa Probar para activar y verificar el audio.';section.append(output);
-  for(const [kind,name] of [['laser','Láser'],['rocket','Cohete'],['launcher','Lanzamisiles'],['npc','NPC'],['death','Explosión'],['shield','Escudo'],['engine','Propulsión']]){const b=doc.createElement('button');b.type='button';b.textContent='Probar '+name;b.onclick=async()=>{output.textContent='Activando audio…';if(!prefs.enabled||prefs.volume===0){output.textContent='Activa el sonido y sube el volumen.';return;}if(!await unlock()){output.textContent=lastError||'No se pudo activar el audio.';return;}let ok=false;try{if(kind==='launcher'){for(let i=0;i<5;i++)ok=voice(kind,.55,0,1+i*.028,i*.038,true)||ok;}else ok=voice(kind,1,0,1,0,true);}catch(e){lastError=e.message;}output.textContent=ok?'Reproduciendo '+name+' · motor activo · '+ctx.sampleRate+' Hz · volumen '+prefs.volume+' % · muestras CC0 '+sampled+'/7 · sonidos emitidos '+played:'No se inició la reproducción: '+(lastError||'revisa la pestaña y el volumen');};section.append(b);}
+  for(const [kind,name] of [['laser','Láser'],['rocket','Cohete'],['launcher','Lanzamisiles'],['npc','NPC'],['death','Explosión'],['shield','Escudo'],['engine','Propulsión']]){const b=doc.createElement('button');b.type='button';b.textContent='Probar '+name;b.onclick=async()=>{output.textContent='Activando audio…';if(!prefs.enabled||prefs.volume===0){output.textContent='Activa el sonido y sube el volumen.';return;}if(!await unlock()){output.textContent=lastError||'No se pudo activar el audio.';return;}let ok=false;try{if(kind==='launcher'){for(let i=0;i<5;i++)ok=voice('weapon:ECO-10',.68/Math.sqrt(5),0,1+i*.023,i*.055,true)||ok;}else ok=voice(weaponKey({},kind),1,0,1,0,true);}catch(e){lastError=e.message;}output.textContent=ok?'Reproduciendo '+name+' · motor activo · '+ctx.sampleRate+' Hz · volumen '+prefs.volume+' % · muestras CC0 '+sampled+'/7 · sonidos emitidos '+played:'No se inició la reproducción: '+(lastError||'revisa la pestaña y el volumen');};section.append(b);}
+  const palette=doc.createElement('div'),heading=doc.createElement('h3');heading.textContent='Arsenal espacial GOLD · prueba por munición';palette.append(heading);
+  for(const code of Object.keys(weaponProfiles)){const b=doc.createElement('button');b.type='button';b.textContent='Probar '+code;b.onclick=async()=>{if(!await unlock()){output.textContent=lastError||'Activa el audio';return;}const ok=voice('weapon:'+code,1,0,1,0,true);output.textContent=ok?'Arsenal GOLD · '+code:'No se inició la reproducción';};palette.append(b);}section.append(palette);
   return section;
  }
  root.ggCombatAudio={shot,impact,technology,engine,controls,unlock,diagnostic};
