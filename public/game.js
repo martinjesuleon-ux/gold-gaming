@@ -2091,14 +2091,14 @@ function radarBackground181(g,r,map,theme,level){
  }finally{g.restore();}
 }
 function radarMarkers181(state,me,portals,stations,now){const valid=p=>p&&Number.isFinite(p.x)&&Number.isFinite(p.y),range=me?.abilities?.recon?.until>now?6000:3000,near=p=>!!me&&Math.hypot(me.x-p.x,me.y-p.y)<=range;const out=[];
- for(const n of state.npcs||[])if(valid(n)&&!n.deadUntil&&n.hp!==0&&near(n))out.push({kind:n.type==='boss'?'boss':'npc',x:n.x,y:n.y,color:n.type==='boss'?'#ffae55':'#ff645f'});
+ for(const n of state.npcs||[])if(valid(n)&&!n.deadUntil&&n.hp!==0){const titan=n.type==='boss'&&n.name==='BOSS · TITAN';if(titan&&n.hp>0)out.push({kind:'titan',x:n.x,y:n.y,color:'#ff3030'});else if(!titan&&near(n))out.push({kind:n.type==='boss'?'boss':'npc',x:n.x,y:n.y,color:n.type==='boss'?'#ffae55':'#ff645f'});}
  for(const p of state.players||[])if(valid(p)&&!p.deadUntil){if(p.id===me?.id){out.push({kind:'own',x:p.x,y:p.y,color:'#73ffda'});continue;}if(!near(p))continue;const enemy=!!me?.company&&!!p.company&&p.company!==me.company;out.push({kind:enemy?'enemy':'ally',x:p.x,y:p.y,color:enemy?'#ff344c':'#6bbcff'});}
  if(valid(state.base))out.push({kind:'base',x:state.base.x,y:state.base.y,color:state.base.color||'#6acfff',label:state.base.name||'BASE'});
  for(const a of stations||[])if(valid(a)&&a.station)out.push({kind:'cbs',x:a.x,y:a.y,color:a.station.state==='protected'?'#8dc5ff':'#ffd166',label:'CBS'});
  for(const p of portals||[])if(valid(p))out.push({kind:'portal',x:p.x,y:p.y,color:p.kind==='galaxy'?'#f0cc73':p.kind==='exit'?'#73ffae':'#7fe8ff',label:p.kind==='exit'?'SALIDA':String(p.to||'PORTAL')});
  const ball=state.spaceball?.ball;
  if(valid(ball))out.push({kind:'spaceball',x:ball.x,y:ball.y,color:'#ffe298'});
- const order={npc:0,boss:1,ally:2,enemy:3,base:4,cbs:5,portal:6,own:7,spaceball:8};return out.sort((a,b)=>order[a.kind]-order[b.kind]);
+ const order={npc:0,boss:1,ally:2,enemy:3,base:4,cbs:5,portal:6,own:7,spaceball:8,titan:9};return out.sort((a,b)=>order[a.kind]-order[b.kind]);
 }
 function radarLandmark182(c,p,r,labels){
  const k=p.kind;if(!['portal','base','cbs'].includes(k))return;
@@ -2114,6 +2114,7 @@ function radarLandmark182(c,p,r,labels){
 function radarIcon181(c,p,r){const x=Math.max(r.left+1,Math.min(r.left+r.width-1,r.left+p.x*r.sx)),y=Math.max(r.top+1,Math.min(r.top+r.height-1,r.top+p.y*r.sy)),k=p.kind; c.save();try{c.translate(x,y);c.strokeStyle=p.color;c.fillStyle=p.color;c.lineWidth=1.5;
  if(k==='portal'){c.fillStyle='#06121d';c.beginPath();c.arc(0,0,6,0,Math.PI*2);c.fill();c.stroke();c.fillStyle=p.color;c.beginPath();c.arc(0,0,2,0,Math.PI*2);c.fill();}
  else if(k==='base'||k==='cbs'){c.fillStyle='#091421';c.beginPath();const n=k==='base'?4:6;for(let i=0;i<n;i++){const a=i*Math.PI*2/n+Math.PI/4,px=Math.cos(a)*7,py=Math.sin(a)*7;i?c.lineTo(px,py):c.moveTo(px,py);}c.closePath();c.fill();c.stroke();c.fillStyle=p.color;c.fillRect(-2,-2,4,4);if(k==='cbs'){c.beginPath();c.arc(0,0,8,0,Math.PI*2);c.lineWidth=.8;c.stroke();}}
+ else if(k==='titan'){c.beginPath();c.arc(0,0,7.5,0,Math.PI*2);c.fill();c.strokeStyle='#ffd0d0';c.lineWidth=1.2;c.stroke();}
  else if(k==='enemy'||k==='boss'){const size=k==='enemy'?4:3.8;c.beginPath();c.moveTo(0,-size);c.lineTo(size,0);c.lineTo(0,size);c.lineTo(-size,0);c.closePath();c.fill();c.strokeStyle='#330810';c.lineWidth=.8;c.stroke();}
  else if(k==='spaceball'){c.fillStyle='#24180c';c.beginPath();c.arc(0,0,6,0,Math.PI*2);c.fill();c.stroke();c.fillStyle=p.color;c.beginPath();c.arc(0,0,3,0,Math.PI*2);c.fill();}
  else if(k==='own'){c.fillStyle='#09232b';c.beginPath();c.arc(0,0,5,0,Math.PI*2);c.fill();c.stroke();c.fillStyle=p.color;c.beginPath();c.arc(0,0,2.2,0,Math.PI*2);c.fill();}
