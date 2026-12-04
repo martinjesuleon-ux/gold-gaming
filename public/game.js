@@ -569,11 +569,13 @@ function radar(){
  if(hitacPing?.map===state.map&&hitacPing.until>wallNow)dot(hitacPing.x,hitacPing.y,'#bc86ff',4);
  if(state.base)dot(state.base.x,state.base.y,state.base.color,6);
  const me=state.players.find(p=>p.id===meId),recon=me?.abilities?.recon?.until>wallNow,range=recon?6000:3000;
- for(const n of state.npcs)if(!me||distance(me,n)<=range)dot(n.x,n.y,n.type==='boss'?'#6b9fff':'#ef785b',n.type==='boss'?3.5:2);
+ for(const n of state.npcs)if(!(n.type==='boss'&&n.name==='BOSS · TITAN')&&(!me||distance(me,n)<=range))dot(n.x,n.y,n.type==='boss'?'#6b9fff':'#ef785b',n.type==='boss'?3.5:2);
  for(const p of state.players)if(!p.deadUntil&&(!me||distance(me,p)<=range))dot(p.x,p.y,p.id===meId?'#6df3b4':'#79baff',p.id===meId?3:2);
  m.strokeStyle=theme==='classic'?'#dce8ec':'#b8d5f5';m.strokeRect(left+(camera.x-W/2)*sx,top+(camera.y-H/2)*sy,W*sx,H*sy);
  // Portals remain visible at any radar range and are drawn above other markers.
  for(const p of visiblePortals()){const x=left+p.x*sx,y=top+p.y*sy;m.save();m.fillStyle='#081321';m.strokeStyle=p.kind==='galaxy'?'#f0cc73':'#7fe8ff';m.lineWidth=2;m.beginPath();m.arc(x,y,6,0,Math.PI*2);m.fill();m.stroke();m.fillStyle=m.strokeStyle;m.beginPath();m.arc(x,y,2,0,Math.PI*2);m.fill();m.restore();}
+ // TITAN remains visible anywhere on its current map, even beyond normal radar range.
+ for(const n of state.npcs)if(n.type==='boss'&&n.name==='BOSS · TITAN'&&n.hp>0){m.save();m.beginPath();m.arc(left+n.x*sx,top+n.y*sy,6.5,0,Math.PI*2);m.fillStyle='#ff3030';m.fill();m.strokeStyle='#ffd0d0';m.lineWidth=1;m.stroke();m.restore();}
  setHudText($('gg171-radar-map'),state.map||(gateState.inside?'GG '+gateState.gate.toUpperCase():'—'));
  setHudText($('gg171-radar-sector'),me?'Cuadrante '+radarSector(me.x,me.y,world.w,world.h):'Cuadrante —');
 }
