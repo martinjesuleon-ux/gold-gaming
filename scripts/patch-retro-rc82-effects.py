@@ -47,7 +47,11 @@ rep(a,a+"\n  if(old.get(p.id)?.cloaked&&!p.cloaked){if(retroDecloak82.length>=32
 a="function drawPilotShieldImpacts(t){"
 rep(a,a+"\n pruneEffects(retroDecloak82,t,1000);for(const e of retroDecloak82){const v=entities.get('p'+e.id),f=(t-e.born)/1000;if(!v||v.data.deadUntil||v.data.cloaked||f<0||f>=1)continue;const q=screen(v.x,v.y);if(intersectsViewport(q,100))drawRetroEffect82(ctx,'impact:decloak:rc82',q.x,q.y,140,retroFrame82(f,20,20));}")
 a="mineEffects=[];techEffects153=[];leechTrails154.clear();"
-rep(a,"mineEffects=[];techEffects153=[];retroDecloak82.length=0;leechTrails154.clear();")
+reset="mineEffects=[];techEffects153=[];retroDecloak82.length=0;leechTrails154.clear();"
+if a in g:
+ if g.count(a)!=2:raise SystemExit('Anclas de reinicio incompatibles')
+ g=g.replace(a,reset)
+elif g.count(reset)!=2:raise SystemExit('Anclas de reinicio ausentes')
 h=(src/'index.html').read_text()
 for name in ['local-pack-v274.js','game.js']:
  pattern=r'((?:\./)?'+re.escape(name)+r')(\?[^"\']*)?(?=["\'])'
