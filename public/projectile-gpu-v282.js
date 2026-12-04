@@ -31,7 +31,7 @@
      poly([[-7,-2.8],[-10,-4],[-9,0],[-10,4],[-7,2.8]],x,y,angle,rgb('#b9c8d4'));
      poly([[-7,-1.5],[-2,-1.5],[-2,1.5],[-7,1.5]],x,y,angle,c);
     }continue;
-   }const w=s.alien?(s.kind==='boss'?5:3.5):(s.ammo==='RSB-75'?3.5:2)*(s.enhanced?3:1),c=rgb(s.color);
+   }const w=s.alien?(s.kind==='boss'?5:3.5):(s.ammo==='RSB-75'?3.5:2)*(s.enhanced?5:1),c=rgb(s.color);
    const hull=(r)=>s.alien?[[0,0],[-l*.30,-r],[-l*.72,-r*.72],[-l,0],[-l*.72,r*.72],[-l*.30,r]]:[[0,0],[-l*.16,-r],[-l*.72,-r*.65],[-l,0],[-l*.72,r*.65],[-l*.16,r]];
    if(!s.alien&&glow>0)poly(hull(w+6*glow),h.x,h.y,s.angle,c,.18*glow);
    poly(hull(w),h.x,h.y,s.angle,c);

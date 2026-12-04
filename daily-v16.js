@@ -1,4 +1,5 @@
 'use strict';
+const {grantTime}=require('./boosters-v112');
 // Daily calendar transcribed from supplied wiki. UTC reset is a provisional server choice.
 const DAYS=[
  {credits:25000},{uridium:100},{'LCB-10':1000},{'gate-energy':250},{uridium:200},{'R-310':50},{credits:100000,'green-key':1},
@@ -18,7 +19,7 @@ function createDaily(pool){
  const reward=DAYS[day-1];
  const balance=(await c.query('UPDATE player_progress SET credits=credits+$2,uridium=uridium+$3,updated_at=now() WHERE account_id=$1 RETURNING credits,uridium',[id,reward.credits||0,reward.uridium||0])).rows[0];
  for(const [code,quantity] of Object.entries(reward)){if(code==='credits'||code==='uridium')continue;
- if(code.endsWith('-seconds'))await c.query('INSERT INTO gg_v16_entitlements(account_id,code,seconds) VALUES($1,$2,$3) ON CONFLICT(account_id,code) DO UPDATE SET seconds=gg_v16_entitlements.seconds+EXCLUDED.seconds',[id,code,quantity]);
+ if(code.endsWith('-seconds'))await grantTime(c,id,code,quantity);
  else await c.query('INSERT INTO gg_v13_ammo(account_id,code,quantity) VALUES($1,$2,$3) ON CONFLICT(account_id,code) DO UPDATE SET quantity=gg_v13_ammo.quantity+EXCLUDED.quantity',[id,code,quantity]);}
  await c.query('INSERT INTO gg_v16_daily(account_id,day,last_day) VALUES($1,$2,$3) ON CONFLICT(account_id) DO UPDATE SET day=EXCLUDED.day,last_day=EXCLUDED.last_day',[id,day,utcDay(now)]);
  await c.query('COMMIT');return {day,claimedToday:true,already:false,reward,balance,calendar:DAYS,reset:'UTC'};

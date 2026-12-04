@@ -45,7 +45,25 @@ function initial(now){return {levels:Object.fromEntries(MODULES.map(k=>[k,1])),e
 // Intermediate storage capacities use collector-rate ×48. Production uses a continuous,
 // capped simulation, in at most one-hour increments, to preserve dependencies.
 // Exact starting levels and upgrade costs are not supplied by the wiki; upgrades deferred.
+function skylabUpgradeQuote(lab,code){
+ if(!MODULES.includes(code))return null;
+ const level=lab.levels[code];
+ if(!Number.isInteger(level)||level<1||level>=20)return null;
+ const nextLevel=level+1;
+ const resources=Object.fromEntries(RAW.map(ore=>[ore,1000*level]));
+ const requiredBaseLevel=code==='basic'||lab.levels.basic>=nextLevel?null:nextLevel;
+ return {nextLevel,credits:50000*level*level,durationMs:300000*level,resources,requiredBaseLevel};
+}
 function tick(lab,now){
+ const upgrade=lab.upgrade;
+ if(upgrade&&upgrade.readyAt<=now){
+  produce(lab,Math.max(lab.at,upgrade.readyAt));
+  lab.levels[upgrade.code]=upgrade.nextLevel;
+  delete lab.upgrade;
+ }
+ return produce(lab,now);
+}
+function produce(lab,now){
  const elapsed=Math.max(0,Math.min(7*86400000,now-lab.at));
  let remaining=elapsed/3600000;
  const stock=lab.stock,fraction=lab.fraction,levels=lab.levels;
@@ -79,7 +97,7 @@ function createMinerals(pool){
  async function add(c,id,k,n){if(!n)return;await c.query('INSERT INTO gg_v13_ammo(account_id,code,quantity) VALUES($1,$2,$3) ON CONFLICT(account_id,code) DO UPDATE SET quantity=gg_v13_ammo.quantity+EXCLUDED.quantity',[id,k,n]);}
  async function take(c,id,k,n){const r=await c.query('UPDATE gg_v13_ammo SET quantity=quantity-$3 WHERE account_id=$1 AND code=$2 AND quantity>=$3 RETURNING quantity',[id,k,n]);if(!r.rowCount)throw fail('Mineral insuficiente: '+k);}
  async function settleTransport(c,id,p,lab){const shipment=lab.shipment;if(!shipment||Date.now()<shipment.readyAt)return;const plan=transportPlan(shipment,await cargo(c,id),await maxCargo(c,id),p.credits,await premiumRead(c,id),Date.now());if(!plan)return;if(plan.blocked){shipment.blocked=true;return;}if(plan.fee){const debit=await c.query('UPDATE player_progress SET credits=credits-$2 WHERE account_id=$1 AND credits>=$2 RETURNING credits',[id,plan.fee]);if(!debit.rows[0])throw fail('Créditos insuficientes');p.credits=debit.rows[0].credits;}for(const [k,n] of Object.entries(plan.delta)){if(n<0)await take(c,id,k,-n);else if(n>0)await add(c,id,k,n);}lab.lastDelivery={code:shipment.code,quantity:shipment.quantity,changes:plan.delta,conversions:plan.conversions,fee:plan.fee,deliveredAt:Date.now()};delete lab.shipment;}
- async function view(c,id,p,lab){const metrics=tick(lab,Date.now());await settleTransport(c,id,p,lab);await save(c,id,lab);const b=await cargo(c,id),limit=await maxCargo(c,id);return {lab,metrics,cargo:b,cargoUsed:cargoUsed(b),capacity:limit,premium:await premiumRead(c,id),limits:Object.fromEntries(MINERALS.filter(k=>k!=='paladio').map(k=>[k,capacity(lab.levels.storage,k)])),rates:Object.fromEntries(PRODUCTION.map(k=>[k,RATES[lab.levels[k]]/(RECIPES[k]?20:1)])),prices:PRICES,recipes:RECIPES,balance:{credits:p.credits,uridium:p.uridium},honor:Number(p.honor),provisional:true};}
+ async function view(c,id,p,lab){const metrics=tick(lab,Date.now());await settleTransport(c,id,p,lab);await save(c,id,lab);const b=await cargo(c,id),limit=await maxCargo(c,id);return {lab,metrics,upgradeQuotes:Object.fromEntries(MODULES.map(code=>[code,skylabUpgradeQuote(lab,code)])),cargo:b,cargoUsed:cargoUsed(b),capacity:limit,premium:await premiumRead(c,id),limits:Object.fromEntries(MINERALS.filter(k=>k!=='paladio').map(k=>[k,capacity(lab.levels.storage,k)])),rates:Object.fromEntries(PRODUCTION.map(k=>[k,RATES[lab.levels[k]]/(RECIPES[k]?20:1)])),prices:PRICES,recipes:RECIPES,balance:{credits:p.credits,uridium:p.uridium},honor:Number(p.honor),provisional:true};}
  async function collect(id,contents,owner){
  return tx(id,async(c,p)=>{
   const b=await cargo(c,id),limit=await maxCargo(c,id),taken=fitCargo(contents,limit-cargoUsed(b));
@@ -136,7 +154,21 @@ function createMinerals(pool){
  return tx(id,async(c,p)=>{
  const prior=(await c.query('SELECT response FROM gg_v17_mineral_requests WHERE account_id=$1 AND request_id=$2',[id,d.requestId])).rows[0];if(prior)return prior.response;
  const lab=await labRow(c,id);tick(lab,Date.now());await settleTransport(c,id,p,lab);const b=await cargo(c,id),limit=await maxCargo(c,id),k=d.code,n=d.quantity;
- if(d.action==='toggle'){if(!PRODUCTION.includes(k)||typeof d.enabled!=='boolean')throw fail('Módulo inválido');lab.enabled[k]=d.enabled;}
+ if(d.action==='upgrade-module'){
+  const quote=skylabUpgradeQuote(lab,k);
+  if(!quote)throw fail('Módulo inválido o nivel máximo alcanzado');
+  if(lab.upgrade)throw fail('Ya hay una mejora en curso');
+  if(quote.requiredBaseLevel)throw fail('Primero sube el Módulo Base al nivel '+quote.requiredBaseLevel);
+  for(const [ore,quantity] of Object.entries(quote.resources)){
+   if((lab.stock[ore]||0)<quantity)throw fail('Mineral insuficiente en el Skylab: '+ore);
+  }
+  if(d.nextLevel!==quote.nextLevel)throw fail('El nivel cambió. Actualiza Skylab.');
+  const debit=await c.query('UPDATE player_progress SET credits=credits-$2 WHERE account_id=$1 AND credits>=$2 RETURNING credits',[id,quote.credits]);
+  if(!debit.rows[0])throw fail('Créditos insuficientes');
+  p.credits=debit.rows[0].credits;
+  for(const [ore,quantity] of Object.entries(quote.resources))lab.stock[ore]-=quantity;
+  lab.upgrade={code:k,nextLevel:quote.nextLevel,readyAt:Date.now()+quote.durationMs};
+ }else if(d.action==='toggle'){if(!PRODUCTION.includes(k)||typeof d.enabled!=='boolean')throw fail('Módulo inválido');lab.enabled[k]=d.enabled;}
  else{
  if(!MINERALS.includes(k)||!Number.isSafeInteger(n)||n<1||n>1000000)throw fail('Cantidad inválida');
  if(d.action==='transfer'){

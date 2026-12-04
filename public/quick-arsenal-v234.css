@@ -49,3 +49,9 @@
 @media(max-width:800px){#hud .arsenal[data-quick-arsenal=true]{width:calc(100vw - 72px)!important}#hud .gg-quick-wrap{--slot:clamp(26px,6.4vw,42px)}}
 
 #hud .gg-quick-wrap .gg-premium-slots{gap:2px;margin:0;padding:0;background:transparent}#hud .gg-quick-wrap .gg-premium-slots .gg-quick-slot[data-shortcut]::after{content:attr(data-shortcut);position:absolute;bottom:1px;right:1px;color:#ffe4a0;background:#06101a;font:700 8px/10px monospace;pointer-events:none}#hud .gg-quick-wrap .gg-premium-slots .gg-quick-slot{border-color:#b99a51}
+
+#hud .gg-quick-tray[data-group=other] { flex-wrap:wrap; max-height:calc(3 * var(--slot) + 8px); overflow-y:auto; }
+#hud .gg-pet-shortcut { position:relative; display:grid; place-items:center; width:76%; aspect-ratio:1; color:#ffce73; background:#e9a53a; clip-path:polygon(50% 0,95% 24%,95% 76%,50% 100%,5% 76%,5% 24%); }
+#hud .gg-pet-shortcut::before { content:''; position:absolute; inset:1.5px; background:#162633; clip-path:inherit; }
+#hud .gg-pet-shortcut > * { position:relative; pointer-events:none; }
+#hud .gg-quick-wrap .gg-pet-shortcut canvas { width:94%; height:84%; margin:0; object-fit:contain; filter:grayscale(1) sepia(1) saturate(2.7); }

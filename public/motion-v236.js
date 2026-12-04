@@ -9,13 +9,19 @@
   if(last&&serverTime<=last.t)return history;
   const sample={x:p.x,y:p.y,a:p.angle,t:serverTime};
   if(!last||serverTime-last.t>750||Math.hypot(p.x-last.x,p.y-last.y)>1100)
-   return {samples:[sample],offset:received-serverTime,cursor:null,remoteDelay:REMOTE_DELAY,lastReceived:received};
+   return {samples:[sample],offset:received-serverTime,cursor:null,remoteDelay:REMOTE_DELAY,localInterval:100,localJitter:0,lastReceived:received};
   // Follow changes in arrival jitter gradually, rather than restarting the visual clock.
   history.offset+=clamp((received-serverTime-history.offset)*.12,-5,5);
   // Buffer irregular remote updates, recovering slowly after the connection settles.
   const gap=Math.max(serverTime-last.t,received-history.lastReceived);
   const target=clamp(gap+20,REMOTE_DELAY,REMOTE_DELAY_MAX);
   history.remoteDelay=clamp(history.remoteDelay+clamp(target-history.remoteDelay,-4,20),REMOTE_DELAY,REMOTE_DELAY_MAX);
+  // The local pilot normally receives 100 ms snapshots. Track delivery jitter
+  // separately from server cadence so the playback buffer does not run dry.
+  const interval=serverTime-last.t,arrival=received-history.lastReceived;
+  history.localInterval=(history.localInterval??100)*.88+clamp(interval,30,250)*.12;
+  const jitter=clamp(Math.abs(arrival-interval),0,180);
+  history.localJitter=Math.max(jitter,(history.localJitter??0)*.94);
   history.lastReceived=received;
   history.samples.push(sample);if(history.samples.length>LIMIT)history.samples.shift();
   return history;
@@ -60,13 +66,15 @@
  function pilotPosition(history,now){
   if(!history?.samples.length||!Number.isFinite(now))return null;
   const s=history.samples,first=s[0],last=s.at(-1);
-  const delay=clamp((history.remoteDelay??REMOTE_DELAY)-20,100,220);
-  const desired=clamp(now-history.offset-delay,first.t,last.t+50);
+  const delay=clamp((history.localInterval??100)+8+(history.localJitter??0)*.8,90,220);
+  const ceiling=last.t+90;
+  const desired=clamp(now-history.offset-delay,first.t,ceiling);
   const c=history.pilotClock;
   if(!c||now<c.now||now-c.now>500){history.pilotClock={now,t:desired};return sampleAt(s,desired);}
   const dt=now-c.now,error=desired-(c.t+dt);
-  const rate=clamp(1+error/250,.82,1.18);
-  c.t=clamp(c.t+dt*rate,first.t,last.t+50);c.now=now;
+  // Avoid aggressive catch-up oscillations and keep a monotonic render clock.
+  const rate=clamp(1+error/450,.86,1.12);
+  c.t=clamp(Math.max(c.t,c.t+dt*rate),first.t,ceiling);c.now=now;
   return sampleAt(s,c.t);
  }
  const api={record,position,pilotPosition,angle,anticipate,preview,steer,combatHeading};if(typeof module!=='undefined'&&module.exports)module.exports=api;else root.ggMotion236=api;

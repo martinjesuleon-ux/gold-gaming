@@ -3,7 +3,7 @@
 const SUPPORT=Object.freeze({
  'G-AR1':[{price:2500,range:700},{price:6000,range:1500},{price:25000,range:3000}],
  'G-RL1':[{price:2500,range:2000},{price:6000,range:3000},{price:25000,range:5000}],
- 'G-EL1':[{price:null,range:2000},{price:12500,range:3000},{price:50000,range:5000}],
+ 'G-EL1':[{price:6000,range:2000},{price:12500,range:3000},{price:50000,range:5000}],
  'G-REP1':[{price:2500,repairPerSecond:2000,durationMs:120000},{price:6000,repairPerSecond:6000,durationMs:45000},{price:12500,repairPerSecond:12000,durationMs:30000}],
  'CSR-02':[{price:20000,repairPerSecond:10000,durationMs:5000,redirect:.65,cooldownMs:45000,fuel:200},{price:30000,repairPerSecond:15000,durationMs:5000,redirect:.75,cooldownMs:30000,fuel:400},{price:55000,repairPerSecond:25000,durationMs:5000,redirect:.85,cooldownMs:15000,fuel:750}],
  'CGM-02':[{price:20000,redirect:.65,fuelFactor:1.35},{price:30000,redirect:.75,fuelFactor:1.35},{price:65000,redirect:.85,fuelFactor:1.35}],
@@ -25,8 +25,8 @@ function locateNearest(origin,entities,range,accept=()=>true){
  }
  return best;
 }
-function repairEnabled(id){const rules=require('./pet-test-kit-v175');return rules.gearEnabled(id)&&rules.vitalsEnabled(id)&&(rules.testKitEnabled(id)||process.env.GG_PET_SUPPORT_REPAIR_ENABLED==='1');}
-function resourceEnabled(id){const rules=require('./pet-test-kit-v175');return rules.gearEnabled(id)&&(rules.testKitEnabled(id)||process.env.GG_PET_RESOURCE_GEAR_ENABLED==='1');}
-function locatorEnabled(id){const rules=require('./pet-test-kit-v175');return rules.gearEnabled(id)&&(rules.testKitEnabled(id)||process.env.GG_PET_LOCATORS_ENABLED==='1');}
+function repairEnabled(id){const rules=require('./pet-test-kit-v175');return rules.gearEnabled(id)&&rules.vitalsEnabled(id)&&(rules.testKitEnabled(id)||process.env.GG_PET_SUPPORT_REPAIR_ENABLED!=='0');}
+function resourceEnabled(id){const rules=require('./pet-test-kit-v175');return rules.gearEnabled(id)&&(rules.testKitEnabled(id)||process.env.GG_PET_RESOURCE_GEAR_ENABLED!=='0');}
+function locatorEnabled(id){const rules=require('./pet-test-kit-v175');return rules.gearEnabled(id)&&(rules.testKitEnabled(id)||process.env.GG_PET_LOCATORS_ENABLED!=='0');}
 function locatorMarker(origin,entities,range,mode,now){const n=locateNearest(origin,entities,range,e=>mode==='locate-resource'?['cargo','paladio'].includes(e.kind)&&!e.pending&&(!e.expires||e.expires>now)&&(e.kind!=='cargo'||e.owner===origin.accountId)&&Object.values(e.contents||{}).some(n=>Number(n)>0):mode==='locate-enemy'&&!e.accountId&&e.hp>0&&!e.gateShielded);return n?{x:n.x,y:n.y,map:origin.zone,name:mode==='locate-resource'?(n.kind==='paladio'?'Paladio':'Carga propia'):String(n.name||'Alienígena'),distance:Math.round(Math.hypot(n.x-origin.x,n.y-origin.y)),range,mode}:null;}
 module.exports={SUPPORT,supportSpec,repairHull,locateNearest,repairEnabled,resourceEnabled,locatorEnabled,locatorMarker};

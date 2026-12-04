@@ -16,7 +16,37 @@ const purchaseJournal=createPurchaseJournal({getItem:key=>sessionStorage.getItem
 function syncShopAccount(id){if(id===shopAccountId)return;shopAccountId=id||null;pendingShopPurchase=purchaseJournal.load(shopAccountId);}
 function setShopPurchase(request,accountId=shopAccountId){purchaseJournal.save(accountId,request);if(accountId===shopAccountId)pendingShopPurchase=request;}
 function sameShopPurchase(a,b){return a.category===b.category&&a.code===b.code&&a.quantity===b.quantity&&(a.targetLevel??null)===(b.targetLevel??null);}
-function button(text,fn){const b=el('button',text);b.type='button';b.onclick=fn;return b;}
+function rememberMenuScroll(){
+ if(!modal?.open||!body)return ()=>{};
+ const section=mode;
+ const positions=[modal,body,...body.querySelectorAll('*')].filter(node=>node.scrollTop||node.scrollLeft).map(node=>{
+  const path=[];
+  for(let current=node;current!==modal;current=current.parentElement){
+   path.unshift(Array.prototype.indexOf.call(current.parentElement.children,current));
+  }
+  return {node,path,top:node.scrollTop,left:node.scrollLeft};
+ });
+ return asyncAction=>{
+  if(!modal.open||mode!==section)return;
+  for(const saved of positions){
+   const target=saved.node.isConnected?saved.node:saved.path.reduce((parent,index)=>parent?.children[index],modal);
+   if(!target||target.tagName!==saved.node.tagName)continue;
+   if(!asyncAction||target!==saved.node||!target.scrollTop)target.scrollTop=saved.top;
+   if(!asyncAction||target!==saved.node||!target.scrollLeft)target.scrollLeft=saved.left;
+  }
+ };
+}
+function button(text,fn){
+ const b=el('button',text);b.type='button';
+ b.onclick=event=>{
+  const restore=rememberMenuScroll();
+  const result=fn?.call(b,event);
+  if(result?.then)return Promise.resolve(result).finally(()=>restore(true));
+  restore(false);
+  return result;
+ };
+ return b;
+}
 function shopPrice(total){return state?.premium?Math.ceil(total*.95):total;}
 function balance(){return 'Créditos: '+fmt(state.balance.credits)+'   |   Uridium: '+fmt(state.balance.uridium);}
 function createRefreshQueue(read,publish){let active=null,queued=null;
@@ -26,17 +56,39 @@ function createRefreshQueue(read,publish){let active=null,queued=null;
 }
 const refresh=createRefreshQueue(()=>api('inventory'),value=>{state=value;syncShopAccount(value.accountId);window.dispatchEvent(new CustomEvent('gg13:inventory',{detail:state}));});window.gg13RefreshInventory=refresh;
 window.addEventListener('gg13:lootRefresh',()=>{if(!busy&&modal?.open&&mode==='Inventario')refresh().then(()=>{if(!busy&&modal?.open&&mode==='Inventario')render();}).catch(()=>{});});
-async function open(which,gate){if(busy)return;if(modal?.open){if(mode===which&&!gate)return;modal.close();}groupPush=null;mode=which;if(gate)pendingGate=gate; if(!modal){modal=el('dialog',null,'gg13');const head=el('header');head.append(el('strong','GOLD GAMING • V2.0 RC20'),button('Cerrar',()=>{if(!busy)modal.close();}));body=el('main');status=el('footer');status.setAttribute('role','status');modal.append(head,body,status);modal.addEventListener('cancel',e=>{if(busy)e.preventDefault();});document.body.append(modal);}modal.classList.toggle('gg-hangar-wide',which==='Hangar');modal.showModal();body.replaceChildren(el('p','Cargando…'));status.textContent='';busy=true;try{cat=await api('catalog');await refresh();if(which==='Hangar')hangarFleet=await api('drones');render();}catch(e){body.replaceChildren(el('p',e.message));}finally{busy=false;}}
-function render(){body.replaceChildren();status.textContent=balance();if(mode==='Hielo'){iceMenu();return;}if(mode==='Hitac'){hitacMenu();return;}if(mode==='Spaceball'){spaceballMenu();return;}if(mode==='Invasión'){invasionMenu();return;}if(mode==='UBA'){ubaMenu();return;}if(mode==='Clasificación'){rankingMenu();return;}if(mode==='Subastas'){auctionMenu();return;}if(mode==='Estaciones CBS'){stationMenu();return;}if(mode==='Boosters'){boosterMenu();return;}if(mode==='Piloto'){pilotMenu();return;}if(mode==='VANT'){formationMenu();return;}if(mode==='Ensamblaje'){assemblyMenu();return;}if(mode==='Chip'){cpuMenu();return;}if(mode==='Minas'){mineMenu();return;}if(mode==='Controlador'){adminController();return;}if(mode==='Habilidades'){abilityMenu();return;}if(mode==='Portales'){gates();return;}if(mode==='Facción'){faction();return;}if(mode==='Grupo'){socialGroup();return;}if(mode==='Clan'){clanMenu();return;}if(mode==='Misiones'){missionMenu();return;}if(mode==='Registro'){activityMenu();return;}if(mode==='Registro diario'){dailyMenu();return;}if(mode==='Banco'){bankMenu();return;}if(mode==='Referidos'){referralMenu();return;}if(mode==='Potenciación'){upgradeMenu();return;}if(['Skylab','Refinación','Comercio'].includes(mode)){mineralMenu(mode);return;}if(mode==='Tienda'||mode==='Discos de registro'||mode==='Llaves de botín')shop(mode==='Discos de registro'?'pilotDisks':mode==='Llaves de botín'?'lootKeys':'ships');else if(mode==='Hangar')hangar();else inventory();}
-function shop(initialCategory='ships'){const visual=window.ggShopVisual;const layout=el('div',null,'gg13-shop'),nav=el('aside'),grid=el('section',null,'gg13-grid'),detail=el('section',null,'gg13-detail');layout.append(nav,grid,detail);body.append(el('h2','Tienda de equipamiento'),layout);let activeCategory=initialCategory;const search=el('input');search.type='search';search.placeholder='Buscar artículo…';search.setAttribute('aria-label','Buscar artículo');nav.append(search);search.oninput=()=>list(activeCategory);const categoryButtons=new Map();
+async function open(which,gate){if(busy)return;if(modal?.open){if(mode===which&&!gate)return;modal.close();}groupPush=null;mode=which;if(which==='Perfil del piloto')pilotTab='skills';if(gate)pendingGate=gate; if(!modal){modal=el('dialog',null,'gg13');const head=el('header');head.append(el('strong','GOLD GAMING • V2.0 RC20'),button('Cerrar',()=>{if(!busy)modal.close();}));body=el('main');status=el('footer');status.setAttribute('role','status');modal.append(head,body,status);modal.addEventListener('cancel',e=>{if(busy)e.preventDefault();});document.body.append(modal);}modal.classList.toggle('gg-group-window',which==='Grupo');modal.dataset.ggWindowKey='menu:'+which;modal.classList.toggle('gg-hangar-wide',which==='Hangar');modal.classList.toggle('gg-boosters-window',which==='Boosters');modal.classList.toggle('gg-ability-panel',which==='Habilidades');modal.setAttribute('closedby','closerequest');modal.show();body.replaceChildren(el('p','Cargando…'));status.textContent='';busy=true;try{cat=await api('catalog');await refresh();if(which==='Hangar')hangarFleet=await api('drones');render();}catch(e){body.replaceChildren(el('p',e.message));}finally{busy=false;}}
+function render(){body.replaceChildren();status.textContent=balance();if(mode==='Hielo'){iceMenu();return;}if(mode==='Hitac'){hitacMenu();return;}if(mode==='Spaceball'){spaceballMenu();return;}if(mode==='Invasión'){invasionMenu();return;}if(mode==='UBA'){ubaMenu();return;}if(mode==='Clasificación'){rankingMenu();return;}if(mode==='Subastas'){auctionMenu();return;}if(mode==='Estaciones CBS'){stationMenu();return;}if(mode==='Boosters'){boosterMenu();return;}if(mode==='Perfil del piloto'||mode==='Logros'){pilotMenu();return;}if(mode==='VANT'){formationMenu();return;}if(mode==='Ensamblaje'){assemblyMenu();return;}if(mode==='Chip'){cpuMenu();return;}if(mode==='Minas'){mineMenu();return;}if(mode==='Controlador'){adminController();return;}if(mode==='Habilidades'){abilityMenu();return;}if(mode==='Portales'){gates();return;}if(mode==='Facción'){faction();return;}if(mode==='Grupo'){socialGroup();return;}if(mode==='Clan'){clanMenu();return;}if(mode==='Misiones'){missionMenu();return;}if(mode==='Registro'){activityMenu();return;}if(mode==='Registro diario'){dailyMenu();return;}if(mode==='Banco'){bankMenu();return;}if(mode==='Referidos'){referralMenu();return;}if(mode==='Potenciación'){upgradeMenu();return;}if(['Skylab','Refinación','Comercio'].includes(mode)){mineralMenu(mode);return;}if(mode==='Tienda'||mode==='Discos de registro'||mode==='Llaves de botín')shop(mode==='Discos de registro'?'pilotDisks':mode==='Llaves de botín'?'lootKeys':'ships');else if(mode==='Hangar')hangarGallery207();else inventory();}
+function shop(initialCategory='ships'){const visual=window.ggShopVisual;const layout=el('div',null,'gg13-shop'),nav=el('aside'),grid=el('section',null,'gg13-grid'),detail=el('section',null,'gg13-detail');layout.append(nav,grid,detail);body.append(el('h2','Tienda de equipamiento'),layout);let activeCategory=initialCategory,formationCatalog195=null,listEpoch195=0;const search=el('input');search.type='search';search.placeholder='Buscar artículo…';search.setAttribute('aria-label','Buscar artículo');nav.append(search);search.oninput=()=>list(activeCategory);const categoryButtons=new Map();
 function gearCard(id,tiers,targetLevel){
- const owned=state.items.find(i=>i.category==='petGear'&&i.code===id)?.level||0,info=tiers[targetLevel-1],unlocked=state.petLevel>=[0,4,8][targetLevel-1],canBuy=state.items.some(i=>i.category==='pet')&&targetLevel===owned+1&&(!owned||state.petGearLevelsEnabled)&&!!info&&unlocked&&(id!=='G-REP1'||state.petRepairGearEnabled)&&(id!=='G-AR1'||state.petResourceGearEnabled)&&(!['G-RL1','G-EL1'].includes(id)||state.petLocatorGearEnabled)&&(!['CSR-02','CGM-02'].includes(id)||state.petComboGearEnabled)&&(id!=='G-TRA1'||state.petTraderEnabled);
+ const owned=state.items.find(i=>i.category==='petGear'&&i.code===id)?.level||0,info=tiers[targetLevel-1],unlocked=state.petLevel>=[0,4,8][targetLevel-1],canBuy=state.items.some(i=>i.category==='pet')&&targetLevel>owned&&(targetLevel===1||state.petGearLevelsEnabled)&&!!info&&unlocked&&(id!=='G-REP1'||state.petRepairGearEnabled)&&(id!=='G-AR1'||state.petResourceGearEnabled)&&(!['G-RL1','G-EL1'].includes(id)||state.petLocatorGearEnabled)&&(!['CSR-02','CGM-02'].includes(id)||state.petComboGearEnabled)&&(id!=='G-TRA1'||state.petTraderEnabled);
  return {id,name:({'G-AL1':'Auto-botín','G-KK1':'Kamikaze','G-REP1':'Reparación del P.E.T.','G-AR1':'Auto-recurso','G-RL1':'Localizador de recursos','G-EL1':'Localizador de enemigos','CSR-02':'Combo reparación de nave','CGM-02':'Combo guardia','G-TRA1':'Comerciante de carga'}[id]||id)+' · '+id,price:canBuy?info.price:null,currency:'uridium',targetLevel,ownedLevel:owned,gearInfo:info,levelLocked:!!info&&!unlocked,tiers};
 }
 const sections={pilotDisks:'log-disk',lootKeys:'green-key'};
-function list(section){activeCategory=section;const code=sections[section],category=code?'consumables':section;for(const [key,b] of categoryButtons)b.setAttribute('aria-pressed',String(key===section));grid.replaceChildren();detail.replaceChildren(el('p','Selecciona un artículo para ver sus características y precio antes de comprar.'));for(const p of (code?(cat.consumables||[]).filter(p=>p.id===code):category==='petGear'?Object.entries(cat.petGearLevels||{}).map(([id,tiers])=>gearCard(id,tiers,Math.min(3,(state.items.find(i=>i.category==='petGear'&&i.code===id)?.level||0)+1))):category==='fuel'?[{id:'pet-fuel',name:'Combustible P.E.T.',price:state.items.some(i=>i.category==='pet')?.25:null,currency:'uridium'}]:category==='pet'?[{id:'pet-10',name:'P.E.T. 10',hp:50000,price:state.items.some(i=>i.category==='pet')?null:50000,currency:'uridium'}]:category==='drones'?['flax','iris'].map(id=>({id,name:id.toUpperCase(),...cat.drones[id],price:cat.drones[id].prices[state.items.filter(i=>i.category==='drones'&&['flax','iris'].includes(i.code)).length]??null})):cat[category])){if(p.retired===true)continue;if(!((p.name||p.id)+' '+p.id+' '+visual.describe(category,p)).toLowerCase().includes(search.value.trim().toLowerCase()))continue;const card=button('',()=>select(category,p));card.className='gg-shop-card';card.style.setProperty('--item-color',visual.itemColor(category,p));card.append(visual.art(category,p),el('strong',p.name||p.id),el('span',visual.describe(category,p),'gg-item-summary'),el('small',p.price==null?(p.acquisition==='admin'?'Asignación por administrador':'No disponible para compra'):fmt(shopPrice(p.price))+' '+(p.currency==='credits'?'Créditos':'Uridium')+(category==='resources'?' / '+fmt(p.packSize)+' unidades':'')));grid.append(card);if(code)select(category,p);}}
-function select(category,p){detail.style.setProperty('--item-color',visual.itemColor(category,p));detail.replaceChildren(el('h3',p.name||p.id),visual.art(category,p),el('p',visual.describe(category,p)));const statList=el('dl',null,'gg-shop-stats');for(const [label,value] of visual.stats(p)){statList.append(el('dt',label),el('dd',value));}detail.append(statList);if(category==='petGear'){const levels=el('div',null,'gg-hangar-tabs');levels.setAttribute('aria-label','Nivel del módulo');for(let n=1;n<=3;n++){const tier=p.tiers?.[n-1],b=button('Nivel '+n,()=>{if(!busy)select(category,gearCard(p.id,p.tiers,n));});b.setAttribute('aria-pressed',String(n===p.targetLevel));b.title=tier?fmt(shopPrice(tier.price))+' Uridium':'No disponible';levels.append(b);}detail.append(levels);const g=p.gearInfo;if(g?.price!=null)detail.append(el('p','Precio nivel '+p.targetLevel+': '+fmt(shopPrice(g.price))+' Uridium'));if(p.targetLevel<=p.ownedLevel)detail.append(el('p','Nivel ya adquirido'));else if(p.targetLevel>p.ownedLevel+1)detail.append(el('p','Adquiere primero el nivel '+(p.targetLevel-1)));if(g){detail.append(el('p',g.saleFactor?'Bonificación: +'+Math.round((g.saleFactor-1)*100)+' % · Ausencia: '+g.awayMs/1000+' s':g.repairPerSecond?'Reparación: '+fmt(g.repairPerSecond)+' PV/s · Duración máxima: '+g.durationMs/1000+' s'+(g.fuel?' · '+fmt(g.fuel)+' combustible · Recarga '+g.cooldownMs/1000+' s':''):g.fuelFactor?'Protección P.E.T.: '+Math.round(g.redirect*100)+' % · Combustible +35 %':g.range?'Alcance: '+fmt(g.range):'Daño: '+fmt(g.damage)+' · Radio: '+fmt(g.radius)+' · Recarga: '+g.cooldown/1000+' s'));}if(p.ownedLevel)detail.append(el('p','Nivel actual: '+p.ownedLevel));if(p.levelLocked)detail.append(el('p','Requiere P.E.T. nivel '+[0,4,8][p.targetLevel-1]));if(!state.petGearLevelsEnabled)detail.append(el('small','Las nuevas estadísticas están en pruebas.'));}const owned=state.items.filter(i=>i.code===p.id).length+Number(state.ammo.find(i=>i.code===p.id)?.quantity||0);if(owned||['log-disk','green-key'].includes(p.id))detail.append(el('p','En inventario: '+fmt(owned),'gg-shop-owned'));if(p.id==='log-disk')detail.append(el('p','Precio por disco: '+fmt(shopPrice(p.price))+' Uridium'),el('p','Canjéalos por puntos de investigación en Hoja del piloto → Árbol de habilidades.'));if(p.id==='green-key')detail.append(el('p','Precio por llave: '+fmt(shopPrice(p.price))+' Uridium'),el('p','Abre cofres verdes de botín en los mapas.'));if(p.price==null||p.id==='phoenix'){detail.append(el('p','No disponible para compra'));return;}const qty=el('input');qty.type='number';qty.min='1';qty.max=category==='petGear'?'1':category==='pet'?'1':category==='drones'?'1':['ships','designs','cpus','robots'].includes(category)?'1':['ammo','rockets','specialRockets','launcherAmmo','mines','consumables'].includes(category)?'100000':'100';qty.value=category==='fuel'?'1000':'1';if(category==='resources'){qty.setAttribute('aria-label','Cantidad de paquetes');detail.append(el('p',fmt(p.packSize)+' unidades por paquete. Compra directa al inventario de minerales.'));}if(category==='fuel'){qty.min='4';qty.max=String(50000-Number(state.ammo.find(a=>a.code==='pet-fuel')?.quantity||0));qty.step='4';}const total=el('p');const buy=button('COMPRAR',async()=>{if(busy||(!pendingShopPurchase&&!qty.checkValidity()))return;const desired={category,code:p.id,quantity:Number(qty.value),...(category==='petGear'?{targetLevel:p.targetLevel}:{})};if(pendingShopPurchase&&!sameShopPurchase(pendingShopPurchase,desired)&&!confirm('Hay una compra pendiente de confirmación. ¿Reintentar la compra anterior de '+pendingShopPurchase.quantity+' × '+pendingShopPurchase.code+'?'))return;busy=true;buy.disabled=true;const accountId=shopAccountId;if(!accountId){busy=false;buy.disabled=false;status.textContent='Actualiza el inventario antes de comprar.';return;}const request=pendingShopPurchase||{...desired,requestId:crypto.randomUUID(),expectedAccountId:accountId};setShopPurchase(request,accountId);try{await api('purchase',request);setShopPurchase(null,accountId);if(request.category==='drones')window.dispatchEvent(new Event('gg13:loadout'));try{await refresh();status.textContent='Compra confirmada • '+balance();if(['log-disk','green-key'].includes(p.id))list(activeCategory);else if(['drones','pet','petGear','fuel','resources'].includes(category))list(category);}catch{status.textContent='Compra confirmada. No se pudo actualizar el inventario; vuelve a abrirlo.';}}catch(e){if(Number.isInteger(e.status)&&e.status>=400&&e.status<500&&e.status!==408&&e.status!==429){setShopPurchase(null,accountId);status.textContent=e.message;}else status.textContent='Compra sin confirmar. Pulsa COMPRAR para reintentar la misma operación.';}finally{busy=false;buy.disabled=false;}});const update=()=>{total.textContent='Total: '+fmt(shopPrice(category==='drones'?cat.drones[p.id].prices.slice(state.items.filter(i=>i.category==='drones'&&['flax','iris'].includes(i.code)).length,state.items.filter(i=>i.category==='drones'&&['flax','iris'].includes(i.code)).length+Number(qty.value)).reduce((a,b)=>a+b,0):Number(qty.value)*p.price))+' '+p.currency+(category==='resources'?' · '+fmt(Number(qty.value)*p.packSize)+' unidades':'');};qty.oninput=update;update();detail.append(qty,total,buy);}
+function list(section,selectedId){const epoch=++listEpoch195;activeCategory=section;const code=sections[section],category=code?'consumables':section;for(const [key,b] of categoryButtons)b.setAttribute('aria-pressed',String(key===section));grid.replaceChildren();detail.replaceChildren(el('p','Selecciona un artículo para ver sus características y precio antes de comprar.'));for(const p of (code?(cat.consumables||[]).filter(p=>p.id===code):category==='petGear'?Object.entries(cat.petGearLevels||{}).map(([id,tiers])=>gearCard(id,tiers,Math.min(3,(state.items.find(i=>i.category==='petGear'&&i.code===id)?.level||0)+1))):category==='fuel'?[{id:'pet-fuel',name:'Combustible P.E.T.',price:state.items.some(i=>i.category==='pet')?.25:null,currency:'uridium'}]:category==='pet'?[{id:'pet-10',name:'P.E.T. 10',hp:50000,price:state.items.some(i=>i.category==='pet')?null:50000,currency:'uridium'}]:category==='drones'?['flax','iris'].map(id=>({id,name:id.toUpperCase(),...cat.drones[id],price:cat.drones[id].prices[state.items.filter(i=>i.category==='drones'&&['flax','iris'].includes(i.code)).length]??null})):cat[category])){if(p.retired===true)continue;if(!((p.name||p.id)+' '+p.id+' '+visual.describe(category,p)).toLowerCase().includes(search.value.trim().toLowerCase()))continue;const card=button('',()=>select(category,p));card.className='gg-shop-card';card.style.setProperty('--item-color',visual.itemColor(category,p));card.append(visual.art(category,p),el('strong',p.name||p.id),el('span',visual.describe(category,p),'gg-item-summary'),el('small',p.price==null?(p.acquisition==='admin'?'Asignación por administrador':'No disponible para compra'):fmt(shopPrice(p.price))+' '+(p.currency==='credits'?'Créditos':'Uridium')+(category==='resources'?' / '+fmt(p.packSize)+' unidades':'')));if(category==='drones'){const direct=button(p.price==null?'LÍMITE ALCANZADO':'COMPRAR '+p.name,()=>{if(busy)return;const action=select(category,p);if(action)return action();});direct.disabled=p.price==null;grid.append(vantShopTile196(card,direct));}else grid.append(card);if(code||p.id===selectedId)select(category,p);}if(category==='drones')appendVant195(epoch);}
+// RC196: purchase buttons are visible in the VANT grid, not in a separate menu.
+function vantShopTile196(card,action){const tile=el('section',null,'gg-vant-direct196');tile.style.display='grid';tile.style.gap='6px';tile.style.alignContent='start';card.style.width='100%';action.style.width='100%';tile.append(card,action);return tile;}
+function formationArt195(f){
+ const canvas=el('canvas',null,'gg-item-art');canvas.width=144;canvas.height=96;canvas.setAttribute('role','img');canvas.setAttribute('aria-label','Formación '+f.name);const c=canvas.getContext('2d'),g=window.ggGraphics161;if(!c||!g)return canvas;
+ const pts=g.formationOffsets(10,f.id),extent=Math.max(48,...pts.map(p=>Math.hypot(p.x,p.y))),scale=33/(extent+12);c.fillStyle='#0a1420';c.fillRect(0,0,144,96);c.translate(72,48);c.scale(scale,scale);c.rotate(-Math.PI/2);
+ const ship=g.playerStyle('goliath',null,true);g.draw(c,ship.kind,ship.color,0);
+ for(const p of pts){c.save();c.translate(p.x,p.y);g.draw(c,g.droneKind('iris',6),g.droneColor());c.restore();}return canvas;
+}
+function specialCard195(p,formation){
+ const type=formation?'formations':'drones',owned=state.items.some(i=>i.category===type&&i.code===p.id),currency=p.currency==='credits'?'Créditos':'Uridium',desc=formation?p.description:'VANT especial · 2 ranuras · fabricable con '+p.pieces+' piezas',art=()=>formation?formationArt195(p):visual.art('drones',p);
+ const full=!formation&&state.items.filter(i=>i.category==='drones').length>=10,disabled=owned||full;
+ const purchase=async()=>{if(busy||disabled)return;busy=true;direct.disabled=true;try{if(formation)await api('formations/buy',{code:p.id});else await api('assembly/drone',{code:p.id,method:'uridium',requestId:crypto.randomUUID()});status.textContent='Compra confirmada';try{await refresh();if(!formation)window.dispatchEvent(new Event('gg13:loadout'));status.textContent='Compra confirmada • '+balance();list('drones');}catch{status.textContent='Compra confirmada. Vuelve a abrir la tienda para actualizar el inventario.';}}catch(e){status.textContent=e.message;}finally{busy=false;direct.disabled=disabled;}};
+ const label=owned?'ADQUIRIDO':full?'LÍMITE ALCANZADO':'COMPRAR '+p.name,direct=button(label,purchase);direct.disabled=disabled;
+ const card=button('',()=>{detail.replaceChildren(el('h3',p.name),art(),el('p',desc),el('p',fmt(p.price)+' '+currency));const buy=button(label,purchase);buy.disabled=disabled;detail.append(buy);if(!formation)detail.append(el('small','También puedes fabricarlo con piezas en Ensamblaje.'));});
+ card.className='gg-shop-card';card.style.setProperty('--item-color',formation?'#83c9ce':visual.itemColor('drones',p));card.append(art(),el('strong',p.name),el('span',desc,'gg-item-summary'),el('small',owned?'Adquirido':fmt(p.price)+' '+currency));return vantShopTile196(card,direct);
+}
+async function appendVant195(epoch){
+ const query=search.value.trim().toLowerCase(),matches=p=>((p.name||p.id)+' '+p.id+' '+(p.description||'')).toLowerCase().includes(query);
+ for(const id of ['apis','zeus']){const p={id,name:id.toUpperCase(),...cat.drones[id],price:cat.drones[id].assemblyPrice,currency:'uridium'};if(matches(p))grid.append(specialCard195(p,false));}
+ try{if(!formationCatalog195)formationCatalog195=api('formations').then(d=>d.catalog).catch(e=>{formationCatalog195=null;throw e;});const formations=await formationCatalog195;if(epoch!==listEpoch195||!modal.open||!layout.isConnected)return;for(const p of formations)if(matches(p))grid.append(specialCard195(p,true));}catch(e){if(epoch===listEpoch195&&layout.isConnected)grid.append(el('p','Formaciones: '+e.message));}
+}
+function select(category,p){detail.style.setProperty('--item-color',visual.itemColor(category,p));detail.replaceChildren(el('h3',p.name||p.id),visual.art(category,p),el('p',visual.describe(category,p)));const statList=el('dl',null,'gg-shop-stats');for(const [label,value] of visual.stats(p)){statList.append(el('dt',label),el('dd',value));}detail.append(statList);if(category==='petGear'){const levels=el('div',null,'gg-hangar-tabs');levels.setAttribute('aria-label','Nivel del módulo');for(let n=1;n<=3;n++){const tier=p.tiers?.[n-1],b=button('Nivel '+n,()=>{if(!busy)select(category,gearCard(p.id,p.tiers,n));});b.setAttribute('aria-pressed',String(n===p.targetLevel));b.title=tier?fmt(shopPrice(tier.price))+' Uridium':'No disponible';levels.append(b);}detail.append(levels);const g=p.gearInfo;if(g?.price!=null)detail.append(el('p','Precio nivel '+p.targetLevel+': '+fmt(shopPrice(g.price))+' Uridium'));if(p.targetLevel<=p.ownedLevel)detail.append(el('p','Nivel ya adquirido'));if(g){detail.append(el('p',g.saleFactor?'Bonificación: +'+Math.round((g.saleFactor-1)*100)+' % · Ausencia: '+g.awayMs/1000+' s':g.repairPerSecond?'Reparación: '+fmt(g.repairPerSecond)+' PV/s · Duración máxima: '+g.durationMs/1000+' s'+(g.fuel?' · '+fmt(g.fuel)+' combustible · Recarga '+g.cooldownMs/1000+' s':''):g.fuelFactor?'Protección P.E.T.: '+Math.round(g.redirect*100)+' % · Combustible +35 %':g.range?'Alcance: '+fmt(g.range):'Daño: '+fmt(g.damage)+' · Radio: '+fmt(g.radius)+' · Recarga: '+g.cooldown/1000+' s'));}if(p.ownedLevel)detail.append(el('p','Nivel actual: '+p.ownedLevel));if(p.levelLocked)detail.append(el('p','Requiere P.E.T. nivel '+[0,4,8][p.targetLevel-1]));if(!state.petGearLevelsEnabled)detail.append(el('small','Las nuevas estadísticas están en pruebas.'));}const owned=state.items.filter(i=>i.code===p.id).length+Number(state.ammo.find(i=>i.code===p.id)?.quantity||0);if(owned||['log-disk','green-key'].includes(p.id))detail.append(el('p','En inventario: '+fmt(owned),'gg-shop-owned'));if(p.id==='log-disk')detail.append(el('p','Precio por disco: '+fmt(shopPrice(p.price))+' Uridium'),el('p','Canjéalos por puntos de investigación en Hoja del piloto → Árbol de habilidades.'));if(p.id==='green-key')detail.append(el('p','Precio por llave: '+fmt(shopPrice(p.price))+' Uridium'),el('p','Abre cofres verdes de botín en los mapas.'));if(p.price==null||p.id==='phoenix'){detail.append(el('p','No disponible para compra'));return;}const qty=el('input');qty.type='number';qty.min='1';qty.max=category==='petGear'?'1':category==='pet'?'1':category==='drones'?'1':(['ships','designs','robots'].includes(category)||(category==='cpus'&&!['CLO4K-CPU','CLO4K-XL-CPU'].includes(p.id)))?'1':['ammo','rockets','specialRockets','launcherAmmo','mines','consumables'].includes(category)?'100000':'100';qty.value=category==='fuel'?'1000':'1';if(category==='resources'){qty.setAttribute('aria-label','Cantidad de paquetes');detail.append(el('p',fmt(p.packSize)+' unidades por paquete. Compra directa al inventario de minerales.'));}if(category==='fuel'){qty.min='4';qty.max=String(50000-Number(state.ammo.find(a=>a.code==='pet-fuel')?.quantity||0));qty.step='4';}const total=el('p');const buy=button('COMPRAR',async()=>{if(busy||(!pendingShopPurchase&&!qty.checkValidity()))return;const desired={category,code:p.id,quantity:Number(qty.value),...(category==='petGear'?{targetLevel:p.targetLevel}:{})};if(pendingShopPurchase&&!sameShopPurchase(pendingShopPurchase,desired)&&!confirm('Hay una compra pendiente de confirmación. ¿Reintentar la compra anterior de '+pendingShopPurchase.quantity+' × '+pendingShopPurchase.code+'?'))return;busy=true;buy.disabled=true;const accountId=shopAccountId;if(!accountId){busy=false;buy.disabled=false;status.textContent='Actualiza el inventario antes de comprar.';return;}const request=pendingShopPurchase||{...desired,requestId:crypto.randomUUID(),expectedAccountId:accountId};setShopPurchase(request,accountId);try{await api('purchase',request);setShopPurchase(null,accountId);if(request.category==='drones')window.dispatchEvent(new Event('gg13:loadout'));try{await refresh();status.textContent='Compra confirmada • '+balance();if(['log-disk','green-key'].includes(p.id)||['drones','pet','petGear','fuel','resources'].includes(category))list(activeCategory,p.id);}catch{status.textContent='Compra confirmada. No se pudo actualizar el inventario; vuelve a abrirlo.';}}catch(e){if(Number.isInteger(e.status)&&e.status>=400&&e.status<500&&e.status!==408&&e.status!==429){setShopPurchase(null,accountId);status.textContent=e.message;}else status.textContent='Compra sin confirmar. Pulsa COMPRAR para reintentar la misma operación.';}finally{busy=false;buy.disabled=false;}});const update=()=>{total.textContent='Total: '+fmt(shopPrice(category==='drones'?cat.drones[p.id].prices.slice(state.items.filter(i=>i.category==='drones'&&['flax','iris'].includes(i.code)).length,state.items.filter(i=>i.category==='drones'&&['flax','iris'].includes(i.code)).length+Number(qty.value)).reduce((a,b)=>a+b,0):Number(qty.value)*p.price))+' '+p.currency+(category==='resources'?' · '+fmt(Number(qty.value)*p.packSize)+' unidades':'');};qty.oninput=update;update();detail.append(qty,total,buy);return buy.onclick;}
 for(const k of ['pilotDisks','lootKeys',...Object.keys(labels)]){const b=button(k==='pilotDisks'?'Discos de registro':k==='lootKeys'?'Llaves de botín verdes':labels[k],()=>{search.value='';list(k);});b.style.setProperty('--item-color',k==='lootKeys'?'#49f79a':visual.palette[sections[k]?'consumables':k]||'#94afd2');categoryButtons.set(k,b);nav.append(b);}list(initialCategory);}
+window.addEventListener('gg13:cloakInventory',()=>{if(modal?.open&&!busy&&['Hangar','Inventario','Chip'].includes(mode))render();});
 function inventory(){
  const visual=window.ggShopVisual,search=el('input'),grid=el('div',null,'gg13-grid gg-inventory-grid'),filters=el('select');search.type='search';search.placeholder='Buscar en inventario…';search.setAttribute('aria-label','Buscar en inventario');filters.setAttribute('aria-label','Categoría de inventario');
  const groups=new Map(),add=(category,p,quantity,level)=>{const key=category+':'+p.id+':'+(level??'');const previous=groups.get(key);if(previous)previous.quantity+=quantity;else groups.set(key,{category,p,quantity,level});};
@@ -49,8 +101,75 @@ function inventory(){
  function draw(){grid.replaceChildren();const q=search.value.trim().toLowerCase();for(const {category,p,quantity,level} of groups.values()){if(filters.value&&filters.value!==category||!((p.name||p.id)+' '+p.id).toLowerCase().includes(q))continue;const tile=el('section',null,'gg13-tile gg-inventory-card');tile.style.setProperty('--item-color',visual.itemColor(category,p));tile.append(visual.art(category,p),el('h3',p.name||p.id),el('small',categoryName(category)),el('strong','Cantidad: '+fmt(quantity)+(level!=null?' · Nivel '+level:'')),el('p',visual.describe(category,p)));grid.append(tile);}if(!grid.children.length)grid.append(el('p','No hay artículos que coincidan.'));}
  search.oninput=draw;filters.onchange=draw;const controls=el('div',null,'gg-inventory-filters');controls.append(search,filters);body.append(el('h2','Inventario'),controls,grid);draw();
 }
-function hangar(){const visual=window.ggShopVisual;let draft=JSON.parse(JSON.stringify(state.hangar));let tab=draft.active, destination='ship',petTab=false,droneTab=false;let fleet=hangarFleet;const drones=state.items.filter(i=>i.category==='drones');function normalize(){draft.configs=draft.configs.map(c=>Array.isArray(c)?{ship:c,drones:[]}:c);for(const c of draft.configs)for(const d of drones)if(!c.drones.some(v=>v.id===d.instanceId))c.drones.push({id:d.instanceId,items:[]});}normalize();const layout=el('div',null,'gg13-hangar'),left=el('section'),middle=el('section'),right=el('section');layout.append(left,middle,right);body.append(layout);left.append(el('h3','Naves disponibles'));const select=el('select');for(const s of cat.ships.filter(s=>s.id==='phoenix'||state.items.some(i=>i.category==='ships'&&i.code===s.id))){const op=el('option',s.name);op.value=s.id;select.append(op);}select.value=draft.ship;const designSelect=el('select');function designs(){designSelect.replaceChildren();const base=el('option','Sin diseño');base.value='';designSelect.append(base);for(const d of (cat.designs||[]).filter(d=>d.ship===draft.ship&&state.items.some(i=>i.category==='ship-designs'&&i.code===d.id))){const o=el('option',d.name||d.id);o.value=d.id;designSelect.append(o);}designSelect.value=draft.design||'';if(!designSelect.value)draft.design=null;}designSelect.onchange=()=>{if(busy)return;draft.design=designSelect.value||null;saveLoadout();};select.onchange=()=>{if(busy)return;draft.ship=select.value;draft.design=null;designs();saveLoadout();};designs();const preview=el('div',null,'gg-hangar-preview');left.append(select,el('h3','Diseño'),designSelect,preview);const ranks=el('details',null,'gg-hangar-ranks');ranks.append(el('summary','RANGOS'),window.ggRankVisual.list(window.gg15Pilot?.()?.rank));left.append(ranks);const saving=el('p','Guardado automático activo','gg-hangar-save');saving.setAttribute('role','status');left.append(saving);const petLeft=el('section',null,'gg-pet-hangar-left');petLeft.hidden=true;left.append(petLeft);
-async function saveLoadout(){if(busy)return;busy=true;layout.inert=true;saving.textContent='Guardando…';let saved=false;try{await api('equip',{ship:draft.ship,configs:draft.configs,active:draft.active,design:draft.design||null});saved=true;window.dispatchEvent(new Event('gg13:loadout'));await refresh();saving.textContent='Cambios guardados';status.textContent=balance();}catch(e){if(!saved){try{await refresh();draft=JSON.parse(JSON.stringify(state.hangar));normalize();}catch{draft=JSON.parse(JSON.stringify(state.hangar));normalize();}}saving.textContent=saved?'Guardado; no se pudo refrescar':'No se pudo confirmar el guardado';status.textContent=e.message;}finally{busy=false;layout.inert=false;select.value=draft.ship;designs();draw();}}
+function fitShip179(configs,ship,items){
+ const owned=new Map(items.map(i=>[i.instanceId,i])),slotCPU={'SL-01':2,'SL-02':4,'SL-03':6,'SL-04':10};let removed=0;
+ const fitted=configs.map(raw=>{
+  const config=Array.isArray(raw)?{ship:raw,drones:[]}:raw,ids=config.ship||[];
+  const opener=ids.map(id=>owned.get(id)).find(i=>i?.category==='cpus'&&Object.hasOwn(slotCPU,i.code)),limit=ship.extras+(opener?slotCPU[opener.code]:0);let lasers=0,generators=0,extras=opener?1:0,launcher=false,robot=false;const seenCPU=new Set(opener?[opener.code]:[]);
+  const keep=ids.filter(id=>{const i=owned.get(id);if(!i)return false;if(i===opener)return true;
+   if(i.category==='lasers')return lasers++<ship.lasers;
+   if(i.category==='engines'||i.category==='shields')return generators++<ship.generators;
+   if(i.category==='launchers'){if(launcher)return false;launcher=true;return true;}
+   if(i.category==='robots'){if(robot||extras>=limit)return false;robot=true;extras++;return true;}
+   if(i.category==='cpus'){if(seenCPU.has(i.code)||Object.hasOwn(slotCPU,i.code)||extras>=limit)return false;seenCPU.add(i.code);extras++;return true;}
+   return false;
+  });
+  removed+=ids.length-keep.length;return {...config,ship:keep,drones:(config.drones||[]).map(d=>({...d,items:[...d.items]}))};
+ });
+ return {configs:fitted,removed};
+}
+const hangarShipSkills207={aegis:[['repair-hp','Reparar PV','20.000/s propio o 40.000/s aliado · 7 s'],['repair-shield','Reparar escudo','15.000/s propio o 25.000/s aliado · 5 s'],['repair-pod','Cápsula de reparación','18.000 PV/s · 10 s']],citadel:[['draw-fire','Atraer fuego','Atrae NPC a 500 unidades · 5 s'],['fortify','Atrincherarse','Daño recibido -50 % · inmóvil · 10 s'],['protect','Protección','Absorbe 25 % del daño del grupo · 10 s'],['travel','Viaje','Velocidad +50 % · 5 s']],spearhead:[['recon','Reconocimiento','Alcance del radar ×2 · 30 s'],['jam','JAM-X','Bloquea habilidades enemigas · 8 s'],['mark','Marca de objetivo','Daño del grupo +5 % · 15 s'],['ultimate-cloak','Camuflaje Definitivo','Invisible hasta disparar · 15 s']]};
+const hangarDesignSkills207={Diminisher:['weaken','Debilitar escudos','Daño al escudo por láser +50 % · 15 s'],Sentinel:['fortress','Fortaleza','Daño al escudo -30 % · 35 s'],Solace:['nano-repair','Nano-Clúster','Repara 35 % de PV propios y 15 % del grupo'],Spectrum:['prism','Escudo prismático','Láser recibido -90 % · propio -25 % · 10 s'],Venom:['singularity','Singularidad II','Daño creciente directo al casco · 35 s'],Lightning:['afterburner','Postcombustión','Empuje durante 5 s']};
+function hangarAbilities207(ship,design){return [...(Object.hasOwn(hangarShipSkills207,ship)?hangarShipSkills207[ship]:[]),...(Object.hasOwn(hangarDesignSkills207,design)?[hangarDesignSkills207[design]]:[])];}
+function hangarGallery207(){
+ const visual=window.ggShopVisual,ownedShips=new Set(['phoenix',state.hangar.ship,...state.items.filter(i=>i.category==='ships').map(i=>i.code)]),ownedDesigns=new Set(state.items.filter(i=>i.category==='ship-designs').map(i=>i.code));
+ const ships=cat.ships.filter(s=>ownedShips.has(s.id)),designs=(cat.designs||[]).filter(d=>ownedDesigns.has(d.id)&&ownedShips.has(d.ship));
+ let shipId=state.hangar.ship,designId=state.hangar.design||null,filter='all';
+ const wrap=el('section',null,'gg-hangar-gallery207'),left=el('section',null,'gg-hg-left207'),right=el('section',null,'gg-hg-right207'),tools=el('div',null,'gg-hg-tools207'),grid=el('div',null,'gg-hg-grid207'),detail=el('div',null,'gg-hg-detail207'),search=el('input');
+ search.type='search';search.placeholder='Buscar nave o diseño…';search.setAttribute('aria-label','Buscar nave o diseño');
+ const filterButtons=new Map();for(const [id,label] of [['all','TODAS'],['ships','NAVES'],['designs','DISEÑOS']]){const b=button(label,()=>{filter=id;drawGrid();});filterButtons.set(id,b);tools.append(b);}
+ left.append(el('h3','MI FLOTA'),tools,search,grid);right.append(detail);wrap.append(left,right);body.replaceChildren(el('h2','Hangar'),wrap);
+ function active(s,d){return state.hangar.ship===s&&(state.hangar.design||null)===(d||null);}
+ function choose(s,d){if(busy)return;shipId=s;designId=d||null;draw();}
+ function drawGrid(){for(const [k,b] of filterButtons)b.setAttribute('aria-pressed',String(k===filter));grid.replaceChildren();const q=search.value.trim().toLowerCase();for(const ship of ships){const variants=[{id:null,name:ship.name},...designs.filter(d=>d.ship===ship.id)];for(const d of variants){if(filter==='ships'&&d.id||filter==='designs'&&!d.id)continue;const name=d.name||d.id;if(!((name+' '+ship.name+' '+(d.id||'')).toLowerCase().includes(q)))continue;const b=button('',()=>choose(ship.id,d.id));b.className='gg-hg-card207';b.setAttribute('aria-pressed',String(shipId===ship.id&&designId===d.id));b.title=name;b.append(visual.art(d.id?'designs':'ships',d.id?d:ship),el('strong',name),el('small',active(ship.id,d.id)?'ACTIVA':d.id?'DISEÑO':'NAVE'));grid.append(b);}}if(!grid.children.length)grid.append(el('p','No hay resultados.'));}
+ async function activate(manage=false){
+  if(busy)return;
+  if(active(shipId,designId)){if(manage){body.replaceChildren();hangar();}return;}
+  const ship=ships.find(x=>x.id===shipId);if(!ship)return;
+  const fitted=fitShip179(state.hangar.configs,ship,state.items);
+  if(fitted.removed&&!confirm('Se liberarán '+fitted.removed+' asignaciones de equipo incompatibles de las dos configuraciones. Los objetos quedarán en el inventario. ¿Activar nave?'))return;
+  busy=true;wrap.inert=true;status.textContent='Activando nave…';let saved=false;
+  try{await api('equip',{ship:shipId,configs:fitted.configs,active:state.hangar.active,design:designId});saved=true;window.dispatchEvent(new Event('gg13:loadout'));await refresh();hangarFleet=await api('drones');status.textContent=balance();}
+  catch(e){status.textContent=(saved?'Guardado, falta actualizar. Reabre Hangar: ':'No se confirmó la activación: ')+e.message;}
+  finally{busy=false;wrap.inert=false;if(saved&&active(shipId,designId)&&manage){body.replaceChildren();hangar();}else draw();}
+ }
+ function drawDetail(){detail.replaceChildren();const ship=ships.find(s=>s.id===shipId);if(!ship)return;const variants=designs.filter(d=>d.ship===shipId),design=variants.find(d=>d.id===designId);if(!design)designId=null;
+  const quick=el('select');quick.setAttribute('aria-label','Cambiar diseño de '+ship.name);for(const d of [{id:'',name:ship.name+' · Original'},...variants]){const opt=el('option',d.name||d.id);opt.value=d.id;quick.append(opt);}quick.value=designId||'';quick.onchange=()=>choose(shipId,quick.value||null);
+  const portrait=el('div',null,'gg-hg-portrait207');portrait.append(visual.art(design?'designs':'ships',design||ship));
+  const statList=el('dl',null,'gg-hg-stats207');for(const [label,value] of [['Puntos de vida',fmt(ship.hp)],['Velocidad',fmt(ship.speed)],['Láseres',fmt(ship.lasers)],['Generadores',fmt(ship.generators)],['Extras',fmt(ship.extras)],['Carga',fmt(ship.cargo)]])statList.append(el('dt',label),el('dd',value));
+  const abilities=el('section',null,'gg-hg-abilities207');abilities.append(el('h3','HABILIDADES Y BONIFICACIONES'));const skills=hangarAbilities207(shipId,designId),bonuses=visual.stats({bonus:{...(ship.bonus||{}),...(design?.bonus||{})}});for(const [,name,desc] of skills){const line=el('div');line.append(el('strong',name),el('small',desc));abilities.append(line);}for(const [label,value] of bonuses){const line=el('div');line.append(el('strong',label),el('small',value));abilities.append(line);}if(!skills.length&&!bonuses.length)abilities.append(el('small','Sin habilidad especial ni bonificación de diseño.'));
+  const actions=el('div',null,'gg-hg-actions207'),isActive=active(shipId,designId),activateButton=button(isActive?'ACTIVA':'ACTIVAR',()=>activate(false));activateButton.disabled=isActive;actions.append(activateButton,button('GESTIONAR',()=>activate(true)));
+  detail.append(quick,portrait,statList,abilities,actions);
+ }
+ function draw(){drawGrid();drawDetail();}search.oninput=drawGrid;draw();
+}
+async function sellCloak(i){
+ if(busy)return;
+ const cpu=cat.cpus.find(p=>p.id===i.code);
+ const refund=Math.floor(cpu.price*i.cloakUses/(2*cpu.uses));
+ if(!confirm('¿Vender '+i.code+' con '+i.cloakUses+' cargas por '+fmt(refund)+' Uridium?'))return;
+ busy=true;
+ try{
+  const result=await api('flight/cloak-sale',{instanceId:i.instanceId,expectedUses:i.cloakUses});
+  window.dispatchEvent(new Event('gg13:loadout'));
+  await refresh();
+  render();
+  status.textContent='CPU vendida por '+fmt(result.refund)+' Uridium.';
+ }catch(e){status.textContent=e.message;}
+ finally{busy=false;}
+}
+function hangar(){const visual=window.ggShopVisual;let draft=JSON.parse(JSON.stringify(state.hangar));let tab=draft.active, destination='ship',petTab=false,droneTab=false;let fleet=hangarFleet;const drones=state.items.filter(i=>i.category==='drones');function normalize(){draft.configs=draft.configs.map(c=>Array.isArray(c)?{ship:c,drones:[]}:c);for(const c of draft.configs)for(const d of drones)if(!c.drones.some(v=>v.id===d.instanceId))c.drones.push({id:d.instanceId,items:[]});}normalize();const layout=el('div',null,'gg13-hangar'),left=el('section'),middle=el('section'),right=el('section');layout.append(left,middle,right);body.append(button('← VOLVER A MI FLOTA',()=>{if(!busy)hangarGallery207();}),layout);left.append(el('h3','Naves disponibles'));const select=el('select');for(const s of cat.ships.filter(s=>s.id==='phoenix'||state.items.some(i=>i.category==='ships'&&i.code===s.id))){const op=el('option',s.name);op.value=s.id;select.append(op);}select.value=draft.ship;const designSelect=el('select');function designs(){designSelect.replaceChildren();const base=el('option','Sin diseño');base.value='';designSelect.append(base);for(const d of (cat.designs||[]).filter(d=>d.ship===draft.ship&&state.items.some(i=>i.category==='ship-designs'&&i.code===d.id))){const o=el('option',d.name||d.id);o.value=d.id;designSelect.append(o);}designSelect.value=draft.design||'';if(!designSelect.value)draft.design=null;}designSelect.onchange=()=>{if(busy)return;draft.design=designSelect.value||null;saveLoadout();};select.onchange=()=>{if(busy)return;const next=cat.ships.find(s=>s.id===select.value);if(!next||next.id===draft.ship){select.value=draft.ship;return;}const fit=fitShip179(draft.configs,next,state.items);if(fit.removed&&!confirm('La nave '+next.name+' tiene otros límites. '+fit.removed+' asignaciones de equipo de las dos configuraciones quedarán libres en el inventario. No se perderán objetos. ¿Cambiar de nave?')){select.value=draft.ship;return;}draft.ship=next.id;draft.configs=fit.configs;draft.design=null;designs();saveLoadout();};designs();const preview=el('div',null,'gg-hangar-preview');left.append(select,el('h3','Diseño'),designSelect,preview);const ranks=el('details',null,'gg-hangar-ranks');ranks.append(el('summary','RANGOS'),window.ggRankVisual.list(window.gg15Pilot?.()?.rank));left.append(ranks);const saving=el('p','Guardado automático activo','gg-hangar-save');saving.setAttribute('role','status');left.append(saving);const petLeft=el('section',null,'gg-pet-hangar-left');petLeft.hidden=true;left.append(petLeft);
+async function saveLoadout(){if(busy)return;busy=true;layout.inert=true;saving.textContent='Guardando…';let saved=false;try{await api('equip',{ship:draft.ship,configs:draft.configs,active:draft.active,design:draft.design||null});saved=true;window.dispatchEvent(new Event('gg13:loadout'));await refresh();saving.textContent='Cambios guardados';status.textContent=balance();}catch(e){if(!saved){try{await refresh();draft=JSON.parse(JSON.stringify(state.hangar));normalize();}catch{draft=JSON.parse(JSON.stringify(state.hangar));normalize();}}saving.textContent=(saved?'Guardado; no se pudo refrescar':'No se pudo confirmar el guardado')+': '+(e.message||'Error de conexión');status.textContent=e.message;}finally{busy=false;layout.inert=false;select.value=draft.ship;designs();draw();}}
 async function saveDroneDesign(droneId,designId){if(busy)return;busy=true;layout.inert=true;saving.textContent='Guardando diseño…';try{fleet=await api('drones/design',{droneId,designId,config:tab});hangarFleet=fleet;window.dispatchEvent(new Event('gg13:loadout'));saving.textContent='Diseño guardado';}catch(e){try{fleet=await api('drones');hangarFleet=fleet;}catch{}saving.textContent='No se pudo confirmar el diseño';status.textContent=e.message;}finally{busy=false;layout.inert=false;draw();}}
 
 const items=state.items.filter(i=>['lasers','engines','shields','launchers','cpus','robots'].includes(i.category));
@@ -58,10 +177,10 @@ const all=c=>[c.ship,...c.drones.map(d=>d.items)];
 const reservedForPet=id=>['laser','generator'].some(k=>state.petEquipment?.[k]?.includes(id));
 const availableItem=i=>!reservedForPet(i.instanceId)&&!all(draft.configs[tab]).some(a=>a.includes(i.instanceId));
 const itemData=i=>({...cat[i.category]?.find?.(p=>p.id===i.code),id:i.code});
-const petSlotRequests=new Map();function petSlotRequest(type,slot){const key=type+':'+slot;if(!petSlotRequests.has(key))petSlotRequests.set(key,crypto.randomUUID());return petSlotRequests.get(key);}function clearPetSlotRequest(type,slot){petSlotRequests.delete(type+':'+slot);}let filter='',query='',droneSelected=null,droneFilter='',droneQuery='',shipMass=false,petMass=false;
+const petSlotRequests=new Map();function petSlotRequest(type,slot){const key=type+':'+slot;if(!petSlotRequests.has(key))petSlotRequests.set(key,crypto.randomUUID());return petSlotRequests.get(key);}function clearPetSlotRequest(type,slot){petSlotRequests.delete(type+':'+slot);}let filter='',query='',droneFilter='',droneQuery='',shipMass=false,petMass=false;
 function modeButtons(mass,onChange){const controls=el('div',null,'gg-equip-mode');for(const [value,label] of [[false,'MANUAL'],[true,'MASIVA']]){const b=button(label,()=>onChange(value));b.setAttribute('aria-pressed',String(mass===value));controls.append(b);}return controls;}
 const categoryText=k=>labels[k]||k;
-function equipmentTile(i,fn,action){const p=itemData(i),b=button('',fn);b.className='gg-hangar-item';b.style.setProperty('--item-color',visual.itemColor(i.category,p));b.title=i.code+' · Nivel '+i.level+' · '+visual.describe(i.category,p)+' · '+action;b.setAttribute('aria-label',b.title);b.append(visual.art(i.category,p),el('strong',i.code),el('small','Nv. '+i.level,'gg-slot-level'));return b;}
+function equipmentTile(i,fn,action){const p=itemData(i),b=button('',fn);b.className='gg-hangar-item';b.style.setProperty('--item-color',visual.itemColor(i.category,p));b.title=i.code+' · Nivel '+i.level+' · '+visual.describe(i.category,p)+' · '+action;if(i.cloakUses!=null)b.title=i.code+' · Cargas disponibles: '+i.cloakUses+' / '+p.uses+' · '+action;b.setAttribute('aria-label',b.title);b.append(visual.art(i.category,p),el('strong',i.code),el('small',i.cloakUses==null?'Nv. '+i.level:i.cloakUses+' / '+p.uses,'gg-slot-level'));return b;}
 function current(){return destination==='ship'?draft.configs[tab].ship:draft.configs[tab].drones.find(d=>d.id===destination).items;}
 function move(id,mass=false){const i=items.find(i=>i.instanceId===id);if(busy||!i)return;if(reservedForPet(id)){status.textContent='Retira primero el equipo del P.E.T.';return;}const dest=current(),ship=cat.ships.find(s=>s.id===draft.ship);if(dest.includes(id))return;
 if(mass&&destination==='ship'&&['lasers','shields','engines'].includes(i.category)){
@@ -76,18 +195,25 @@ else if(i.category==='launchers'){if(dest.some(x=>items.find(y=>y.instanceId===x
 else if(['cpus','robots'].includes(i.category)){const mounted=dest.map(x=>items.find(y=>y.instanceId===x)).filter(Boolean);const extras=mounted.filter(x=>['cpus','robots'].includes(x.category));const slotBonus=mounted.reduce((n,x)=>n+(cat.cpus.find(y=>y.id===x.code)?.slots||0),0);const added=cat.cpus.find(y=>y.id===i.code)?.slots||0;if((i.category!=='cpus'&&extras.some(x=>x.category===i.category))||extras.some(x=>x.code===i.code)||(slotBonus&&added)||extras.length+1>ship.extras+slotBonus+added){status.textContent='Extra incompatible o espacios llenos';return;}}
 else{const n=dest.filter(x=>{const k=items.find(y=>y.instanceId===x)?.category;return !['launchers','cpus','robots'].includes(k)&&(k==='lasers')===(i.category==='lasers');}).length;if(n>=(i.category==='lasers'?ship.lasers:ship.generators)){status.textContent='Espacios de nave llenos';return;}}
 for(const a of all(draft.configs[tab])){const pos=a.indexOf(id);if(pos>=0)a.splice(pos,1);}dest.push(id);saveLoadout();}
-function draw(){layout.classList.toggle('gg-pet-hangar',petTab);layout.classList.toggle('gg-vant-hangar',droneTab);petLeft.hidden=!petTab;for(const child of left.children)if(child!==petLeft)child.hidden=petTab;const ship=cat.ships.find(s=>s.id===draft.ship);preview.replaceChildren(el('strong',ship.name),visual.art(draft.design?'designs':'ships',draft.design?{id:draft.design,ship:ship.id}:ship));const info=el('dl',null,'gg-shop-stats');for(const [label,value] of visual.stats(ship))info.append(el('dt',label),el('dd',value));preview.append(info);middle.replaceChildren(el('h3','Equipamiento'));const tabs=el('div',null,'gg-hangar-tabs');middle.append(tabs);for(let t=0;t<2;t++){const b=button('Configuración '+(t+1),()=>{if(busy)return;tab=t;draw();});b.setAttribute('aria-pressed',String(tab===t));tabs.append(b);}const nav=el('div',null,'gg-hangar-tabs');for(const [key,label] of [['ship','NAVE'],['drone','VANTS'],['pet','P.E.T.']]){const b=button(label,()=>{if(busy)return;petTab=key==='pet';droneTab=key==='drone';if(key==='ship')destination='ship';if(key==='drone')destination=drones[0]?.instanceId||'ship';draw();});b.setAttribute('aria-pressed',String(key===(petTab?'pet':droneTab?'drone':'ship')));nav.append(b);}middle.append(nav);if(petTab){
+function draw(){layout.classList.toggle('gg-pet-hangar',petTab);layout.classList.toggle('gg-vant-hangar',droneTab);petLeft.hidden=!petTab;for(const child of left.children)if(child!==petLeft)child.hidden=petTab;const ship=cat.ships.find(s=>s.id===draft.ship);preview.replaceChildren(el('strong',ship.name),visual.art(draft.design?'designs':'ships',draft.design?{id:draft.design,ship:ship.id}:ship));const info=el('dl',null,'gg-shop-stats');for(const [label,value] of visual.stats(ship))info.append(el('dt',label),el('dd',value));preview.append(info);middle.replaceChildren(el('h3','Equipamiento'));const tabs=el('div',null,'gg-hangar-tabs');middle.append(tabs);for(let t=0;t<2;t++){const b=button('Configuración '+(t+1),()=>{if(busy)return;tab=t;draw();});b.setAttribute('aria-pressed',String(tab===t));tabs.append(b);}const nav=el('div',null,'gg-hangar-tabs');for(const [key,label] of [['ship','NAVE'],['drone','VANTS'],['pet','P.E.T.']]){const b=button(label,()=>{if(busy)return;petTab=key==='pet';droneTab=key==='drone';if(key==='ship')destination='ship';if(key==='drone')destination='ship';draw();});b.setAttribute('aria-pressed',String(key===(petTab?'pet':droneTab?'drone':'ship')));nav.append(b);}middle.append(nav);if(petTab){
  for(const b of tabs.querySelectorAll('button')){b.disabled=true;b.title='Equipamiento P.E.T. independiente de la configuración de nave';}
  const pet=state.items.find(i=>i.category==='pet'),ownedGear=state.items.filter(i=>i.category==='petGear'||i.category==='pet-gear');petLeft.replaceChildren(el('h3','P.E.T. · UNIDAD DE APOYO'));right.replaceChildren(el('h3','INVENTARIO P.E.T.'));
  const identity=el('div',null,'gg-pet-hangar-identity');petLeft.append(identity);
  if(pet){
-  const portrait=el('div',null,'gg-hangar-preview');portrait.append(visual.art('pet',{id:pet.code}),el('strong','P.E.T. 10'));portrait.classList.add('gg-pet-portrait-large');identity.append(portrait);
+  const portrait=el('div',null,'gg-hangar-preview');const art=visual.art('pet',{id:pet.code}),title=el('strong','P.E.T. 10');
+  portrait.append(art,title);portrait.classList.add('gg-pet-portrait-large');identity.append(portrait);
   const fuel=state.ammo.find(a=>a.code==='pet-fuel')?.quantity||0,usage=el('div',null,'gg-hangar-usage');
   usage.append(el('span','Combustible disponible: '+fmt(fuel)),el('span','Módulos adquiridos: '+fmt(ownedGear.length)));identity.append(usage);
   const progression=el('details',null,'gg-pet-hangar-progression'),content=el('div',null,'gg13-grid');progression.append(el('summary','PROGRESIÓN Y MEJORAS'),content);petLeft.append(progression);
   let loading=false;
   function showProgression(p){
    if(!progression.isConnected)return;
+   const stage=Math.max(1,Math.min(15,Math.trunc(p.level)||1));
+   const sprite=el('img',null,'gg-item-art');
+   sprite.alt='P.E.T. nivel '+p.level;
+   sprite.onload=()=>{if(portrait.firstElementChild!==title)portrait.firstElementChild.replaceWith(sprite);};
+   sprite.src='/assets/pet-evolution/'+stage+'.png';
+   title.textContent='P.E.T. 10 · Nivel '+p.level;
    content.replaceChildren();
    const info=el('section',null,'gg13-tile'),meter=el('progress');
    meter.max=p.nextExperience===null?1:Math.max(1,p.nextExperience-p.levelStartExperience);meter.value=p.nextExperience===null?1:Math.max(0,p.experience-p.levelStartExperience);
@@ -137,20 +263,20 @@ function draw(){layout.classList.toggle('gg-pet-hangar',petTab);layout.classList
   let equipmentLoading=false,petFilter='',petSearch='',selectedId=null;
   async function readPetEquipment(){
    if(equipmentLoading||!loadout.isConnected)return;
-   equipmentLoading=true;loadout.replaceChildren(el('p','Cargando equipamiento…'));
+   equipmentLoading=true;loadout.replaceChildren(el('p','Cargando equipamiento…'));right.replaceChildren(el('h3','INVENTARIO P.E.T.'),el('p','Actualizando inventario…'));
    try{
     const [p,d]=await Promise.all([api('pet/progression'),api('pet/equipment')]);
     if(!loadout.isConnected)return;
-    const equipped={laser:[...d.equipment.laser],generator:[...d.equipment.generator],gear:[...(d.equipment.gear||[])]};
+    const equipped={laser:[...d.equipment.laser],generator:[...d.equipment.generator],protocol:[...(d.equipment.protocol||[])],gear:[...(d.equipment.gear||[])]};
     const types=[['laser','lasers','LÁSERES',12],['generator','shields','GENERADORES',22],['gear','petGear','MÓDULOS',6],['protocol','petProtocol','PROTOCOLOS',12]];
     const findItem=id=>d.available.find(i=>i.instanceId===id);
     const isMounted=id=>Object.values(equipped).some(ids=>ids.includes(id));
-    const canEdit=type=>d.enabled&&(['laser','generator'].includes(type)||type==='gear'&&d.gearEnabled);
+    const canEdit=type=>d.enabled&&(['laser','generator','protocol'].includes(type)||type==='gear'&&d.gearEnabled);
     async function changeEquipment(type,id,remove=false,mass=false){
      if(busy||!canEdit(type))return;
-     const item=findItem(id),category=type==='laser'?'lasers':type==='generator'?'shields':'petGear';
+     const item=findItem(id),category=type==='laser'?'lasers':type==='generator'?'shields':type==='protocol'?'petProtocol':'petGear';
      if(!item||item.category!==category){status.textContent='Equipo incompatible';return;}
-     const next={laser:[...equipped.laser],generator:[...equipped.generator],gear:[...equipped.gear]};
+     const next={laser:[...equipped.laser],generator:[...equipped.generator],protocol:[...equipped.protocol],gear:[...equipped.gear]};
      if(remove)next[type]=next[type].filter(x=>mass?findItem(x)?.code!==item.code:x!==id);
      else{if(isMounted(id)||next[type].length>=p.slots[type]){status.textContent='No hay ranuras disponibles';return;}
       const copies=mass&&type!=='gear'?d.available.filter(x=>x.category===category&&x.code===item.code&&!isMounted(x.instanceId)).sort((a,b)=>b.level-a.level||a.instanceId.localeCompare(b.instanceId)).slice(0,p.slots[type]-next[type].length):[item];
@@ -172,7 +298,7 @@ function draw(){layout.classList.toggle('gg-pet-hangar',petTab);layout.classList
      loadout.replaceChildren();
      for(const [type,category,label,max] of types){
       const frame=el('section',null,'gg-slot-section'),heading=el('h3',label),grid=el('div',null,'gg-pet-slot-grid');
-      const editable=type!=='protocol',ids=editable?equipped[type]:[],purchased=p.slots[type],limit=p.limits[type],quote=p.nextSlots?.[type];
+      const editable=canEdit(type),ids=equipped[type],purchased=p.slots[type],limit=p.limits[type],quote=p.nextSlots?.[type];
       heading.append(el('span',editable?ids.length+' / '+purchased+' · máx. '+max:purchased+' / '+max+' ranuras'));
       frame.append(heading,grid);
       for(let j=0;j<max;j++){
@@ -183,7 +309,7 @@ function draw(){layout.classList.toggle('gg-pet-hangar',petTab);layout.classList
        else{const purchasable=j===purchased&&j<limit&&quote,requestId=purchasable?petSlotRequest(type,quote.slot):null;slot=button('',()=>buy(type,quote,requestId));slot.className='gg-pet-slot gg-pet-slot-locked';slot.append(el('span',null,'gg-pet-lock'));slot.title=purchasable?'Desbloquear por '+fmt(quote.price)+' U':j<limit?'Compra las ranuras anteriores':'Bloqueada por nivel';slot.setAttribute('aria-label',slot.title);slot.disabled=!purchasable||!p.purchasesEnabled||Number(p.uridium)<quote.price;if(purchasable){slot.classList.add('gg-pet-slot-purchasable');slot.append(el('small',fmt(quote.price)+' U'));}}
        grid.append(slot);
       }
-      if(type==='gear'&&!d.gearEnabled)frame.append(el('small','Asignación de módulos en pruebas.'));if(!editable)frame.append(el('small','Protocolos: equipamiento pendiente.'));
+      if(type==='gear'&&!d.gearEnabled)frame.append(el('small','Asignación de módulos en pruebas.'));
       loadout.append(frame);
      }
      loadout.append(el('p','Daño base: '+fmt(d.stats.damage)+' · Escudo: '+fmt(d.stats.shield),'gg-pet-hangar-statline'));
@@ -191,14 +317,14 @@ function draw(){layout.classList.toggle('gg-pet-hangar',petTab);layout.classList
      right.replaceChildren(el('h3','INVENTARIO P.E.T.'));
      const search=el('input'),filter=el('select'),bag=el('div',null,'gg-pet-inventory-grid');
      search.type='search';search.placeholder='Buscar equipo…';search.value=petSearch;
-     for(const [k,label] of [['','Todo'],['lasers','Láseres'],['shields','Generadores'],['petGear','Módulos']]){const o=el('option',label);o.value=k;filter.append(o);}filter.value=petFilter;
+     for(const [k,label] of [['','Todo'],['lasers','Láseres'],['shields','Generadores'],['petGear','Módulos'],['petProtocol','Protocolos']]){const o=el('option',label);o.value=k;filter.append(o);}filter.value=petFilter;
      const inventory=d.available.filter(i=>!isMounted(i.instanceId));
      function drawBag(){bag.replaceChildren();for(const item of inventory.filter(i=>(!petFilter||i.category===petFilter)&&i.code.toLowerCase().includes(petSearch.toLowerCase()))){
-      const tile=equipmentTile(item,()=>{selectedId=item.instanceId;drawBag();status.textContent=item.code+' seleccionado';if(petMass){const type={lasers:'laser',shields:'generator',petGear:'gear'}[item.category];if(type)changeEquipment(type,item.instanceId,false,true);}},petMass?'Equipar todas las copias compatibles':'Seleccionar');
-      tile.setAttribute('aria-pressed',String(selectedId===item.instanceId));tile.draggable=d.enabled&&(['lasers','shields'].includes(item.category)||item.category==='petGear'&&d.gearEnabled);tile.ondragstart=e=>e.dataTransfer.setData('text/plain',item.instanceId);bag.append(tile);
+      const tile=equipmentTile(item,()=>{const type={lasers:'laser',shields:'generator',petGear:'gear',petProtocol:'protocol'}[item.category];if(type)changeEquipment(type,item.instanceId,false,petMass);},petMass?'Equipar todas las copias compatibles':'Equipar');
+      tile.disabled=!canEdit({lasers:'laser',shields:'generator',petGear:'gear',petProtocol:'protocol'}[item.category]);tile.draggable=!tile.disabled;tile.ondragstart=e=>e.dataTransfer.setData('text/plain',item.instanceId);bag.append(tile);
      }if(!bag.children.length)bag.append(el('p','Sin equipos disponibles'));}
      search.oninput=()=>{petSearch=search.value;drawBag();};filter.onchange=()=>{petFilter=filter.value;drawBag();};
-     right.append(modeButtons(petMass,v=>{petMass=v;drawEquipment();}),el('small',petMass?'Clic: equipa copias del mismo código hasta llenar ranuras o retira todas las copias equipadas.':'Selecciona un artículo y una ranura.'),search,filter,bag,button('COMPRA RÁPIDA',()=>open('Tienda')),button('ACTUALIZAR',()=>readPetEquipment()));drawBag();
+     right.append(modeButtons(petMass,v=>{petMass=v;drawEquipment();}),el('small',petMass?'Clic: equipa copias del mismo código hasta llenar ranuras o retira todas las copias equipadas.':'Clic en inventario: equipa una unidad en ranura libre. Clic en equipo montado: retira.'),search,filter,bag,button('COMPRA RÁPIDA',()=>open('Tienda')),button('ACTUALIZAR',()=>readPetEquipment()));drawBag();
     }
     drawEquipment();
    }catch(e){if(loadout.isConnected)loadout.replaceChildren(el('p',e.message),button('REINTENTAR',readPetEquipment));}
@@ -208,14 +334,16 @@ function draw(){layout.classList.toggle('gg-pet-hangar',petTab);layout.classList
 
  }else identity.append(el('p','Adquiere un P.E.T. en la tienda para consultar su combustible y módulos.'));
  if(!pet)right.append(el('p','Adquiere el P.E.T. para equiparlo.'),button('Abrir tienda',()=>open('Tienda')));return;
-}if(droneTab){drawDroneRows();return;}const mounted=current().map(id=>items.find(i=>i.instanceId===id)).filter(Boolean);const usage=el('div',null,'gg-hangar-usage');if(destination==='ship'){const extras=mounted.filter(i=>['cpus','robots'].includes(i.category));const extraLimit=ship.extras+extras.reduce((n,i)=>n+(cat.cpus.find(p=>p.id===i.code)?.slots||0),0);for(const [label,n,max] of [['Láseres',mounted.filter(i=>i.category==='lasers').length,ship.lasers],['Generadores',mounted.filter(i=>['shields','engines'].includes(i.category)).length,ship.generators],['Lanzamisiles',mounted.filter(i=>i.category==='launchers').length,1],['Extras',extras.length,extraLimit]])usage.append(el('span',label+' '+n+' / '+max));}else{const d=drones.find(i=>i.instanceId===destination);usage.append(el('span','Ranuras VANT '+mounted.length+' / '+cat.drones[d.code].slots));}middle.append(usage);const targets=el('div',null,'gg-hangar-targets');targets.append(el('small',ship.name));middle.append(targets);function group(label,categoryList,capacity){const panel=el('section',null,'gg-slot-section'),heading=el('h3',label),list=mounted.filter(i=>categoryList.includes(i.category)),count=el('span',list.length+' / '+capacity);heading.append(count);panel.append(heading);const slots=el('div',null,'gg-slot-grid gg-hangar-equipped');slots.ondragover=e=>e.preventDefault();slots.ondrop=e=>{e.preventDefault();const id=e.dataTransfer.getData('text/plain'),i=items.find(x=>x.instanceId===id);if(i&&categoryList.includes(i.category))move(id,shipMass);else status.textContent='Equipo incompatible con esta sección';};for(const i of list)slots.append(equipmentTile(i,()=>{if(busy)return;const a=current();a.splice(a.indexOf(i.instanceId),1);saveLoadout();},'Retirar'));for(let n=list.length;n<capacity;n++){const empty=el('span','+','gg-empty-slot');empty.title='Ranura libre';slots.append(empty);}panel.append(slots);middle.append(panel);}
-if(destination==='ship'){const bonus=mounted.reduce((n,i)=>n+(cat.cpus.find(x=>x.id===i.code)?.slots||0),0);group('LÁSERES',['lasers'],ship.lasers);group('LANZAMISILES',['launchers'],1);group('GENERADORES',['shields','engines'],ship.generators);group('EXTRAS',['cpus','robots'],ship.extras+bonus);}else{const d=drones.find(i=>i.instanceId===destination);group('EQUIPO VANT',['lasers','shields'],cat.drones[d.code].slots);}middle.append(el('p','Clic para retirar o equipa desde el inventario. Cada configuración usa el inventario completo de forma independiente. El equipo del P.E.T. sigue reservado.'));right.replaceChildren(el('h3','INVENTARIO'));const search=el('input');search.type='search';search.placeholder='Buscar equipo…';search.value=query;search.setAttribute('aria-label','Buscar equipo disponible');const selectFilter=el('select');for(const k of ['', 'lasers','shields','engines','launchers','cpus','robots']){const op=el('option',k?categoryText(k):'Todas las categorías');op.value=k;selectFilter.append(op);}selectFilter.value=filter;const bag=el('div',null,'gg-slot-grid gg-hangar-bag');function drawBag(){bag.replaceChildren();for(const i of items.filter(i=>availableItem(i)&&(destination==='ship'||!['engines','launchers','cpus','robots'].includes(i.category))&&(!filter||i.category===filter)&&i.code.toLowerCase().includes(query.toLowerCase()))){const b=equipmentTile(i,()=>move(i.instanceId,shipMass),shipMass?'Equipar todas las copias compatibles':'Equipar');b.draggable=true;b.ondragstart=e=>e.dataTransfer.setData('text/plain',i.instanceId);bag.append(b);}if(!bag.children.length)bag.append(el('p','Sin equipos disponibles'));}search.oninput=()=>{query=search.value;drawBag();};selectFilter.onchange=()=>{filter=selectFilter.value;drawBag();};right.append(modeButtons(shipMass,v=>{shipMass=v;draw();}),el('small',shipMass?'Clic: carga copias del mismo código hasta llenar ranuras.':'Clic: equipa una unidad.'),search,selectFilter,bag,button('COMPRA RÁPIDA · TIENDA',()=>open('Tienda')));drawBag();}
+}if(droneTab){drawDroneRows();return;}const mounted=current().map(id=>items.find(i=>i.instanceId===id)).filter(Boolean);const usage=el('div',null,'gg-hangar-usage');if(destination==='ship'){const extras=mounted.filter(i=>['cpus','robots'].includes(i.category));const extraLimit=ship.extras+extras.reduce((n,i)=>n+(cat.cpus.find(p=>p.id===i.code)?.slots||0),0);for(const [label,n,max] of [['Láseres',mounted.filter(i=>i.category==='lasers').length,ship.lasers],['Generadores',mounted.filter(i=>['shields','engines'].includes(i.category)).length,ship.generators],['Lanzamisiles',mounted.filter(i=>i.category==='launchers').length,1],['Extras',extras.length,extraLimit]])usage.append(el('span',label+' '+n+' / '+max));}else{const d=drones.find(i=>i.instanceId===destination);usage.append(el('span','Ranuras VANT '+mounted.length+' / '+cat.drones[d.code].slots));}middle.append(usage);const targets=el('div',null,'gg-hangar-targets');targets.append(el('small',ship.name));middle.append(targets);function group(label,categoryList,capacity){const panel=el('section',null,'gg-slot-section'),heading=el('h3',label),list=mounted.filter(i=>categoryList.includes(i.category)),count=el('span',list.length+' / '+capacity);heading.append(count);const close=button('×',()=>modal.close());close.setAttribute('aria-label','Cerrar Grupo');heading.append(close);
+   panel.append(heading);const slots=el('div',null,'gg-slot-grid gg-hangar-equipped');slots.ondragover=e=>e.preventDefault();slots.ondrop=e=>{e.preventDefault();const id=e.dataTransfer.getData('text/plain'),i=items.find(x=>x.instanceId===id);if(i&&categoryList.includes(i.category))move(id,shipMass);else status.textContent='Equipo incompatible con esta sección';};for(const i of list)slots.append(equipmentTile(i,()=>{if(busy)return;const a=current();a.splice(a.indexOf(i.instanceId),1);saveLoadout();},'Retirar'));for(let n=list.length;n<capacity;n++){const empty=el('span','+','gg-empty-slot');empty.title='Ranura libre';slots.append(empty);}panel.append(slots);middle.append(panel);}
+if(destination==='ship'){const bonus=mounted.reduce((n,i)=>n+(cat.cpus.find(x=>x.id===i.code)?.slots||0),0);group('LÁSERES',['lasers'],ship.lasers);group('LANZAMISILES',['launchers'],1);group('GENERADORES',['shields','engines'],ship.generators);group('EXTRAS',['cpus','robots'],ship.extras+bonus);}else{const d=drones.find(i=>i.instanceId===destination);group('EQUIPO VANT',['lasers','shields'],cat.drones[d.code].slots);}middle.append(el('p','Clic para retirar o equipa desde el inventario. Cada configuración usa el inventario completo de forma independiente. El equipo del P.E.T. sigue reservado.'));right.replaceChildren(el('h3','INVENTARIO'));const search=el('input');search.type='search';search.placeholder='Buscar equipo…';search.value=query;search.setAttribute('aria-label','Buscar equipo disponible');const selectFilter=el('select');for(const k of ['', 'lasers','shields','engines','launchers','cpus','robots']){const op=el('option',k?categoryText(k):'Todas las categorías');op.value=k;selectFilter.append(op);}selectFilter.value=filter;const bag=el('div',null,'gg-slot-grid gg-hangar-bag');function drawBag(){bag.replaceChildren();for(const i of items.filter(i=>availableItem(i)&&(destination==='ship'||!['engines','launchers','cpus','robots'].includes(i.category))&&(!filter||i.category===filter)&&i.code.toLowerCase().includes(query.toLowerCase()))){const b=equipmentTile(i,()=>move(i.instanceId,shipMass),shipMass?'Equipar todas las copias compatibles':'Equipar');b.draggable=true;b.ondragstart=e=>e.dataTransfer.setData('text/plain',i.instanceId);if(i.cloakUses!=null){const card=el('div');card.append(b,button('Vender',()=>sellCloak(i)));bag.append(card);}else bag.append(b);}if(!bag.children.length)bag.append(el('p','Sin equipos disponibles'));}search.oninput=()=>{query=search.value;drawBag();};selectFilter.onchange=()=>{filter=selectFilter.value;drawBag();};right.append(modeButtons(shipMass,v=>{shipMass=v;draw();}),el('small',shipMass?'Clic: carga copias del mismo código hasta llenar ranuras.':'Clic: equipa una unidad.'),search,selectFilter,bag,button('COMPRA RÁPIDA · TIENDA',()=>open('Tienda')));drawBag();}
 function drawDroneRows(){
  middle.append(el('h3','VANT · '+drones.length+' / 10 adquiridos'));
  const list=el('div',null,'gg-vant-cards'),available=id=>!reservedForPet(id)&&!all(draft.configs[tab]).some(a=>a.includes(id));
  const designAvailable=id=>!(fleet.configurations?.[tab]||fleet.drones).some(d=>d.designId===id);
  const standard=drones.filter(d=>['iris','flax'].includes(d.code));
  const positions=[...Array.from({length:8},(_,i)=>({code:'iris',drone:standard[i]})),...['apis','zeus'].map(code=>({code,drone:drones.find(d=>d.code===code)}))];
+ const targetLabel=el('strong','EQUIPAMIENTO AUTOMÁTICO · DE ARRIBA HACIA ABAJO','gg-vant-target208');
  function emptySlot(title){const cell=button('+',()=>{});cell.className='gg-vant-square gg-pet-slot-free';cell.title=title;cell.setAttribute('aria-label',title);return cell;}
  function lockedSlot(title){const cell=el('span',null,'gg-vant-square gg-vant-lock');cell.append(el('span',null,'gg-pet-lock'));cell.title=title;cell.setAttribute('aria-label',title);return cell;}
  function designTile(i,fn,action){const b=button('',fn);b.className='gg-hangar-item gg-vant-design-tile';b.style.setProperty('--item-color','#dbb85d');b.append(visual.art('droneDesigns',{id:i.code}),el('strong',i.code));b.title=i.code+' · '+action;b.setAttribute('aria-label',b.title);return b;}
@@ -226,57 +354,46 @@ function drawDroneRows(){
   const info=el('div',null,'gg-vant-portrait');
   if(!d){head.append(el('span','NO ADQUIRIDO'));info.append(visual.art('drones',{id:code}),el('strong',code.toUpperCase()));row.append(info,lockedSlot('No adquirido'),el('small','Adquiere este VANT para equiparlo.'),lockedSlot('Diseño bloqueado'));card.classList.add('gg-vant-locked');continue;}
   const meta=(fleet.configurations?.[tab]||fleet.drones).find(x=>x.instanceId===d.instanceId),load=draft.configs[tab].drones.find(x=>x.id===d.instanceId),cap=cat.drones[d.code].slots;
-  const droneArt=el('canvas',null,'gg-item-art');droneArt.width=180;droneArt.height=120;droneArt.setAttribute('role','img');droneArt.setAttribute('aria-label','VANT '+d.code.toUpperCase());
-  const dc=droneArt.getContext('2d'),dg=window.ggGraphics161,design=fleet.designs.find(x=>x.instanceId===meta?.designId);
-  if(dc&&dg){dc.translate(90,60);dc.scale(3.2,3.2);dg.draw(dc,dg.droneKind(d.code,meta?.rank),dg.droneColor(design?.code),0,design?.code==='Spartan'?'sprite:'+dg.droneKind(d.code,meta?.rank)+':Spartan':undefined);}
+  head.append(el('span',load.items.length+' / '+cap));
+  const design=fleet.designs.find(x=>x.instanceId===meta?.designId),droneArt=visual.art('drones',{id:d.code,rank:meta?.rank,design:design?.code});
   info.append(droneArt,el('strong',d.code.toUpperCase()),el('small','Nv. '+d.level));row.append(info);
   const slots=el('div',null,'gg-vant-equipment');
   for(let slot=0;slot<2;slot++){
    if(slot>=cap){slots.append(lockedSlot('No disponible'));continue;}
    const mountedId=load.items[slot]||'',mounted=items.find(i=>i.instanceId===mountedId);
-   function setSlot(id){if(busy||id===mountedId)return;const item=items.find(i=>i.instanceId===id);if(id&&(!item||!['lasers','shields'].includes(item.category)||!available(id))){status.textContent='Equipo no disponible o incompatible';return;}if(mountedId)load.items.splice(slot,1,...(id?[id]:[]));else if(id)load.items.push(id);else return;droneSelected=null;saveLoadout();}
-   const click=()=>{if(droneSelected)setSlot(droneSelected);else if(mountedId)setSlot('');else status.textContent='Selecciona un láser o escudo del inventario';};
+   function setSlot(id){if(busy||id===mountedId)return;const item=items.find(i=>i.instanceId===id);if(id&&(!item||!['lasers','shields'].includes(item.category)||!available(id))){status.textContent='Equipo no disponible o incompatible';return;}if(mountedId)load.items.splice(slot,1,...(id?[id]:[]));else if(id)load.items.push(id);else return;saveLoadout();}
+   const click=()=>{if(mountedId)setSlot('');else status.textContent='Haz clic en un equipo del inventario para llenar la primera ranura libre.';};
    const tile=mounted?equipmentTile(mounted,click,'Retirar o sustituir'):emptySlot('Ranura '+(slot+1)+' libre');if(!mounted)tile.onclick=click;dropOn(tile,setSlot);slots.append(tile);
   }
   row.append(slots);
   const stats=el('div',null,'gg-vant-statistics'),rank=meta?.rank||1;
   stats.append(el('strong','Rango '+rank+' / 6'),el('span','Bonus rango daño: +'+((rank-1)*2)+' %'),el('span','Bonus rango escudo: +'+((rank-1)*4)+' %'),el('span','Mejora: nivel '+d.level+' / 16'));row.append(stats);
   const designCell=el('div',null,'gg-vant-design-cell');
-  function setDesign(id){if(busy||id===meta?.designId)return;if(id&&(!fleet.designs.some(i=>i.instanceId===id)||!designAvailable(id))){status.textContent='Diseño no disponible';return;}droneSelected=null;saveDroneDesign(d.instanceId,id||null);}
-  const clickDesign=()=>{if(droneSelected)setDesign(droneSelected);else if(design)setDesign('');else status.textContent='Selecciona un diseño del inventario';};
+  function setDesign(id){if(busy||id===meta?.designId)return;if(id&&(!fleet.designs.some(i=>i.instanceId===id)||!designAvailable(id))){status.textContent='Diseño no disponible';return;}saveDroneDesign(d.instanceId,id||null);}
+  const clickDesign=()=>{if(design)setDesign('');else status.textContent='Haz clic en un diseño del inventario para equiparlo automáticamente.';};
   const designButton=design?designTile(design,clickDesign,'Retirar o sustituir'):emptySlot('Ranura de diseño');if(!design)designButton.onclick=clickDesign;dropOn(designButton,setDesign);
   designCell.append(el('small','DISEÑO'),designButton,el('span',design?.code||'Sin diseño'),el('small','Daño +'+(['Havoc','Spartan'].includes(design?.code)?10:0)+' % · Escudo +'+(['Hercules','Spartan'].includes(design?.code)?10:0)+' %'));row.append(designCell);
  }
  middle.append(list);
- right.replaceChildren(el('h3','INVENTARIO VANT'));
+ right.replaceChildren(el('h3','INVENTARIO VANT'),targetLabel);if(!drones.length)targetLabel.textContent='Sin VANT adquiridos';
  const search=el('input'),selectFilter=el('select'),bag=el('div',null,'gg-pet-inventory-grid gg-vant-inventory');
  search.type='search';search.placeholder='Buscar equipo…';search.value=droneQuery;
  for(const [key,label] of [['','Todo'],['lasers','Láseres'],['shields','Escudos'],['drone-designs','Diseños']]){const o=el('option',label);o.value=key;selectFilter.append(o);}selectFilter.value=droneFilter;
  function drawBag(){bag.replaceChildren();const inventory=[...items.filter(i=>['lasers','shields'].includes(i.category)&&available(i.instanceId)),...fleet.designs.filter(i=>designAvailable(i.instanceId)).map(i=>({...i,category:'drone-designs'}))];
   for(const i of inventory.filter(i=>(!droneFilter||i.category===droneFilter)&&i.code.toLowerCase().includes(droneQuery.toLowerCase()))){
-   const choose=()=>{droneSelected=droneSelected===i.instanceId?null:i.instanceId;status.textContent=droneSelected?i.code+' seleccionado · elige una ranura':'Selección cancelada';drawBag();};
-   const tile=i.category==='drone-designs'?designTile(i,choose,'Seleccionar'):equipmentTile(i,choose,'Seleccionar');tile.setAttribute('aria-pressed',String(droneSelected===i.instanceId));tile.draggable=true;tile.ondragstart=e=>e.dataTransfer.setData('text/plain',i.instanceId);bag.append(tile);
+   const choose=()=>{if(busy)return;if(!drones.length){status.textContent='No tienes VANT adquiridos';return;}
+    if(i.category==='drone-designs'){if(!designAvailable(i.instanceId)){status.textContent='Diseño no disponible';return;}const target=positions.map(p=>p.drone).filter(Boolean).find(d=>!(fleet.configurations?.[tab]||fleet.drones).find(m=>m.instanceId===d.instanceId)?.designId);if(!target){status.textContent='Todos los VANT tienen diseño equipado';return;}saveDroneDesign(target.instanceId,i.instanceId);return;}
+    if(!available(i.instanceId)){status.textContent='Equipo no disponible';return;}const target=positions.map(p=>p.drone).filter(Boolean).find(d=>{const load=draft.configs[tab].drones.find(v=>v.id===d.instanceId);return load&&load.items.length<cat.drones[d.code].slots;});if(!target){status.textContent='No quedan ranuras VANT libres';return;}draft.configs[tab].drones.find(v=>v.id===target.instanceId).items.push(i.instanceId);saveLoadout();};
+   const tile=i.category==='drone-designs'?designTile(i,choose,'Equipar en el primer VANT sin diseño'):equipmentTile(i,choose,'Equipar en la primera ranura libre');tile.draggable=true;tile.ondragstart=e=>e.dataTransfer.setData('text/plain',i.instanceId);bag.append(tile);
   }if(!bag.children.length)bag.append(el('p','Sin equipos disponibles'));}
- search.oninput=()=>{droneQuery=search.value;drawBag();};selectFilter.onchange=()=>{droneFilter=selectFilter.value;droneSelected=null;drawBag();};
- right.append(search,selectFilter,bag,el('small','Selecciona o arrastra. Clic en equipo montado sin selección para retirarlo.'),button('COMPRA RÁPIDA',()=>open('Tienda')),button('FORMACIONES',()=>open('VANT')));drawBag();
+ search.oninput=()=>{droneQuery=search.value;drawBag();};selectFilter.onchange=()=>{droneFilter=selectFilter.value;drawBag();};
+ right.append(search,selectFilter,bag,el('small','Clic en inventario: equipar automáticamente de arriba hacia abajo. Clic en equipo o diseño montado: retirar. Arrastra para elegir una ranura específica.'),button('COMPRA RÁPIDA',()=>open('Tienda')),button('FORMACIONES',()=>open('VANT')));drawBag();
 }
 draw();}
 const rewardText=r=>Object.entries(r||{}).map(([code,n])=>fmt(code.endsWith('-seconds')?n/3600:n)+' '+({'booster-damage-seconds':'h booster daño','booster-experience-seconds':'h booster EXP','booster-honor-seconds':'h booster honor','premium-seconds':'h premium'}[code]||code)).join(' + ');
-let ubaState=null,arenaDialog=null,arenaCanvas=null,arenaInfo=null,arenaAmmo=null,arenaAttack=false;
+let ubaState=null;
 window.addEventListener('gg129:arena',e=>{
- const a=e.detail;if(!a||a.closed){if(arenaDialog?.open)arenaDialog.close();arenaAttack=false;return;}
- if(!arenaDialog){
-  arenaDialog=el('dialog',null,'gg13');const main=el('main');arenaInfo=el('p');arenaCanvas=el('canvas');arenaCanvas.width=900;arenaCanvas.height=600;arenaCanvas.style.maxWidth='100%';arenaCanvas.style.cursor='crosshair';
-  arenaCanvas.addEventListener('pointerdown',ev=>{const b=arenaCanvas.getBoundingClientRect();window.gg129ArenaCommand({action:'move',x:(ev.clientX-b.left)/b.width*2400,y:(ev.clientY-b.top)/b.height*1600}).catch(err=>arenaInfo.textContent=err.message);});
-  arenaAmmo=el('select');for(const code of ['LCB-10','MCB-25','MCB-50','UCB-100','RSB-75','SAB-50']){const o=el('option',code);o.value=code;arenaAmmo.append(o);}arenaAmmo.addEventListener('change',()=>window.gg129ArenaCommand({action:'ammo',code:arenaAmmo.value}).catch(err=>arenaInfo.textContent=err.message));
-  const attack=button('ATACAR / DETENER',()=>{const on=!arenaAttack;window.gg129ArenaCommand({action:'attack',on}).then(()=>{arenaAttack=on;}).catch(err=>arenaInfo.textContent=err.message);});
-  const leave=button('ABANDONAR DUELO',()=>{if(confirm('Abandonar cuenta como derrota. ¿Continuar?'))window.gg127UBA({action:'leave'}).catch(err=>arenaInfo.textContent=err.message);});
-  main.append(el('h2','UBA · Arena independiente'),arenaInfo,arenaCanvas,arenaAmmo,attack,leave,el('p','Clic para moverte · Atacar para activar o detener los láseres.'));arenaDialog.append(main);arenaDialog.addEventListener('cancel',ev=>ev.preventDefault());document.body.append(arenaDialog);
- }
- if(!arenaDialog.open){arenaAttack=false;arenaDialog.showModal();}
- const ctx=arenaCanvas.getContext('2d'),w=arenaCanvas.width,h=arenaCanvas.height;ctx.fillStyle='#05080e';ctx.fillRect(0,0,w,h);ctx.strokeStyle='#192634';ctx.lineWidth=1;for(let x=0;x<w;x+=45){ctx.beginPath();ctx.moveTo(x,0);ctx.lineTo(x,h);ctx.stroke();}for(let y=0;y<h;y+=45){ctx.beginPath();ctx.moveTo(0,y);ctx.lineTo(w,y);ctx.stroke();}
- const me=window.gg15Pilot?.()?.id;for(const p of a.fighters){const x=p.x/a.width*w,y=p.y/a.height*h;ctx.fillStyle=p.id===me?'#58dca2':'#f16e64';ctx.beginPath();ctx.moveTo(x+15,y);ctx.lineTo(x-12,y-10);ctx.lineTo(x-7,y);ctx.lineTo(x-12,y+10);ctx.closePath();ctx.fill();ctx.fillStyle='#202c3a';ctx.fillRect(x-30,y-26,60,4);ctx.fillRect(x-30,y-20,60,4);ctx.fillStyle='#58dca2';ctx.fillRect(x-30,y-26,60*p.hp/p.maxHp,4);ctx.fillStyle='#58aaff';ctx.fillRect(x-30,y-20,p.maxShield?60*p.shield/p.maxShield:0,4);ctx.fillStyle='#e7dbbd';ctx.textAlign='center';ctx.font='12px system-ui';ctx.fillText(p.name,x,y+26);}
- const own=a.fighters.find(p=>p.id===me);if(own){arenaAttack=own.attack;arenaAmmo.value=own.ammo||'LCB-10';}arenaInfo.textContent='Ronda '+a.round+' · '+a.fighters.map(p=>p.name+': '+fmt(Math.ceil(p.hp))+' PV').join(' | ')+(own?.stock!=null?' · '+own.ammo+': '+fmt(own.stock):'');
+ if(e.detail&&!e.detail.closed&&modal?.open&&mode==='UBA')modal.close();
 });
 window.addEventListener('gg127:ubaState',e=>{ubaState=e.detail;if(modal?.open&&mode==='UBA')drawUBALobby();});
 function drawUBALobby(){const panel=document.getElementById('gg-uba-lobby');if(!panel)return;panel.replaceChildren();const m=ubaState?.match;
@@ -293,7 +410,7 @@ window.addEventListener('gg136:invasionState',e=>{
  invAmmo=el('select');for(const code of ['LCB-10','MCB-25','MCB-50','UCB-100','RSB-75']){const o=el('option',code);o.value=code;invAmmo.append(o);}invAmmo.addEventListener('change',()=>run({action:'ammo',code:invAmmo.value}));
  const attack=button('ATACAR / DETENER',()=>{const own=invLive?.players.find(p=>p.id===window.gg15Pilot?.()?.id);run({action:'attack',on:!own?.attack});});
  main.append(el('h2','Invasión · Combate cooperativo'),invInfo,invCanvas,invAmmo,attack,button('SALIR DEL EVENTO',()=>window.gg135Invasion({action:'leave'}).catch(err=>invInfo.textContent=err.message)),el('p','Clic en el mapa para moverte; clic sobre un alien para seleccionarlo.'));invDialog.append(main);invDialog.addEventListener('cancel',ev=>ev.preventDefault());document.body.append(invDialog);}
- if(!invDialog.open)invDialog.showModal();
+ if(!invDialog.open){invDialog.setAttribute('closedby','closerequest');invDialog.show();}
  const ctx=invCanvas.getContext('2d'),scale=invCanvas.width/invLive.size,me=window.gg15Pilot?.()?.id,own=invLive.players.find(p=>p.id===me);
  ctx.fillStyle='#050810';ctx.fillRect(0,0,800,800);
  for(const p of [...invLive.aliens,...invLive.players]){const x=p.x*scale,y=p.y*scale,isAlien=invLive.aliens.includes(p);ctx.fillStyle=isAlien?'#e87d64':p.id===me?'#66e9aa':'#78a9ef';ctx.beginPath();ctx.arc(x,y,isAlien?6:5,0,Math.PI*2);ctx.fill();ctx.fillStyle='#4eda8b';ctx.fillRect(x-12,y-12,24*p.hp/p.maxHp,3);ctx.fillStyle='#4aa4ff';ctx.fillRect(x-12,y-8,p.maxShield?24*p.shield/p.maxShield:0,3);if(p.id===own?.target){ctx.strokeStyle='#e9c980';ctx.beginPath();ctx.arc(x,y,12,0,Math.PI*2);ctx.stroke();}}
@@ -345,24 +462,63 @@ async function invasionMenu(){
 async function ubaMenu(){
  body.replaceChildren(el('h2','Ultimate Battle Arena'),el('p','Cargando clasificación…'));
  try{const d=await api('uba');if(!modal?.open||mode!=='UBA')return;
- body.replaceChildren(el('h2','UBA · Arena competitiva'),el('p','Nivel mínimo 14 · 1 contra 1 · 2 victorias de 3 rondas'),el('p','Aceptación 40 s · rondas siguientes 30 s · cuenta atrás 15 s · combate 315 s'),el('p','Victoria +10 / +5 frente a rival mucho más débil · derrota -5 · mínimo 50 puntos'),el('h3','Tu puntuación: '+fmt(d.own.score)),el('p',fmt(d.own.wins)+' victorias · '+fmt(d.own.losses)+' derrotas'),el('p',d.champion?'Campeón actual: '+d.champion.name+' · '+fmt(d.champion.score)+' puntos':'Todavía no hay campeón UBA.'));
+ body.replaceChildren(el('h2','UBA · Arena competitiva'),el('p','Nivel m\u00ednimo '+d.rules.minLevel+' · 1 contra 1 · 2 victorias de 3 rondas'),el('p','Aceptación 40 s · rondas siguientes 30 s · cuenta atr\u00e1s '+(d.rules.countdownMs/1000)+' s · combate 315 s'),el('p','Victoria +10 / +5 frente a rival mucho más débil · derrota -5 · mínimo 50 puntos'),el('h3','Tu puntuación: '+fmt(d.own.score)),el('p',fmt(d.own.wins)+' victorias · '+fmt(d.own.losses)+' derrotas'),el('p',d.champion?'Campeón actual: '+d.champion.name+' · '+fmt(d.champion.score)+' puntos':'Todavía no hay campeón UBA.'));
  if(d.lobbyEnabled){const panel=el('section');panel.id='gg-uba-lobby';body.append(panel,el('p',d.enabled?'Duelos de prueba: entra desde una base segura.':'Vista previa de sala: no se inicia combate ni se modifican puntos.'));try{ubaState=await window.gg127UBA({action:'status'});}catch(e){ubaState=null;status.textContent=e.message;}drawUBALobby();}else{const join=button('BUSCAR RIVAL',()=>{});join.disabled=true;body.append(join,el('p','Sala UBA en pruebas: acceso deshabilitado.'));}
  const table=el('table'),head=el('tr');for(const v of ['#','Piloto','Puntos','Victorias','Derrotas'])head.append(el('th',v));table.append(head);
  d.rows.forEach((r,i)=>{const tr=el('tr');for(const v of [i+1,r.name,fmt(r.score),fmt(r.wins),fmt(r.losses)])tr.append(el('td',String(v)));if(r.own)tr.style.color='#d4af37';table.append(tr);});body.append(table);
  }catch(e){body.replaceChildren(el('p',e.message));}
 }
-let pilotTab='skills',pilotSequence=0;
-async function achievementsMenu(){pilotTab='achievements';return pilotMenu();}
-async function pilotMenu(){
- const sequence=++pilotSequence;body.replaceChildren(el('h2','Hoja del piloto'),el('p','Cargando…'));
- try{const d=await api('pilot');if(!modal?.open||mode!=='Piloto'||sequence!==pilotSequence)return;
- const a=pilotTab==='achievements'?await api('achievements'):null;if(!modal?.open||mode!=='Piloto'||sequence!==pilotSequence)return;
- body.replaceChildren(el('h2','Hoja del piloto'));
- const nav=el('nav',null,'gg-pilot-tabs');for(const [key,label] of [['profile','PERFIL'],['achievements','LOGROS'],['skills','ÁRBOL DE HABILIDADES']]){const b=button(label,()=>{if(busy)return;pilotTab=key;pilotMenu();});b.setAttribute('aria-pressed',String(pilotTab===key));nav.append(b);}body.append(nav);
- const run=async(action,code)=>{if(busy)return;busy=true;try{await api('pilot',{action,code,requestId:crypto.randomUUID()});await refresh();window.dispatchEvent(new Event('gg13:loadout'));await pilotMenu();}catch(e){status.textContent=e.message;}finally{busy=false;}};
- if(pilotTab==='profile'){const p=window.gg15Pilot?.()||{},grid=el('div',null,'gg-pilot-profile');for(const [label,value] of [['Piloto',p.name||'—'],['Nivel',p.level??'—'],['Experiencia',p.experience==null?'—':fmt(p.experience)],['Honor',p.honor==null?'—':fmt(p.honor)],['Créditos',fmt(d.balance.credits)],['Uridium',fmt(d.balance.uridium)],['Puntos de investigación',d.points+'/50'],['Puntos asignados',d.used]]){const tile=el('section',null,'gg13-tile');tile.append(el('small',label),el('strong',String(value)));grid.append(tile);}body.append(grid);const local=window.ggLocalPack;if(local?.has('ui:pilot-ship')){const strip=el('div',null,'gg-pilot-profile');for(const [key,label] of [['ship','Nave'],['pet','P.E.T.'],['drone','VANT']]){const asset='ui:pilot-'+key;if(!local.has(asset))continue;const tile=el('section',null,'gg13-tile'),canvas=el('canvas');canvas.width=320;canvas.height=160;canvas.style.width='100%';canvas.style.height='auto';canvas.setAttribute('aria-hidden','true');const c=canvas.getContext('2d');if(c)local.paintArt(c,asset,320,160);tile.append(el('strong',label),canvas);strip.append(tile);}body.append(strip);}return;}
+let pilotTab='skills',pilotSequence=0,selectedSkillId=null;
+
+async function pilotMenu(updated){
+ const sequence=++pilotSequence,section=mode;if(!updated)body.replaceChildren(el('h2',section),el('p','Cargando…'));
+ try{const d=updated||await api('pilot');if(!modal?.open||mode!==section||sequence!==pilotSequence)return;
+ const a=section==='Logros'?await api('achievements'):null;if(!modal?.open||mode!==section||sequence!==pilotSequence)return;
+ body.replaceChildren(el('h2',section));
+ if(section==='Perfil del piloto'){
+ const nav=el('nav',null,'gg-pilot-tabs');for(const [key,label] of [['skills','ÁRBOL DE HABILIDADES'],['profile','PERFIL'],['identity','DATOS DEL PILOTO']]){const b=button(label,()=>{if(busy)return;pilotTab=key;pilotMenu();});b.setAttribute('aria-pressed',String(pilotTab===key));nav.append(b);}body.append(nav);
+ }
+ const run=async(action,code)=>{if(busy)return;busy=true;try{await api('pilot',{action,code,requestId:crypto.randomUUID()});
+ if(modal?.open&&mode===section&&sequence===pilotSequence){
+  const updated=await api('pilot');
+  if(modal.open&&mode===section&&sequence===pilotSequence){
+   const scroll=body.scrollTop,dialogScroll=modal.scrollTop;
+   await pilotMenu(updated);
+   if(modal.open&&mode===section&&pilotSequence===sequence+1){body.scrollTop=scroll;modal.scrollTop=dialogScroll;}
+  }
+ }
+ window.dispatchEvent(new Event('gg13:loadout'));await refresh();}catch(e){status.textContent=e.message;}finally{busy=false;}};
+ if(section==='Perfil del piloto'&&pilotTab==='identity'){
+  const loading=el('p','Cargando datos del piloto…');body.append(loading);
+  try{
+   const profile=await window.ggPilotIdentity(null);
+   if(!modal?.open||sequence!==pilotSequence||mode!==section)return;
+   const grid=el('div',null,'gg-pilot-profile');
+   for(const [label,value] of [['ID del piloto',profile.id],['Rango',window.ggRankVisual?.names?.[profile.rank]],['Correo',profile.email],['Usuario de inicio de sesión',profile.username]]){
+    const tile=el('section',null,'gg13-tile');tile.append(el('small',label),el('strong',value||'—'));grid.append(tile);
+   }
+   const form=el('form',null,'gg-pilot-profile'),fields={};
+   for(const [key,title,placeholder] of [['displayName','Nombre de juego',profile.username],['petName','Nombre del P.E.T.','P.E.T.']]){
+    const label=el('label',title),input=el('input');
+    input.maxLength=18;input.placeholder=placeholder;input.value=profile[key];label.append(input);form.append(label);fields[key]=input;
+   }
+   const save=el('button','Guardar nombres');save.type='submit';form.append(save);
+   form.onsubmit=async event=>{
+    event.preventDefault();if(busy)return;
+    busy=true;save.disabled=true;
+    try{
+     await window.ggPilotIdentity({displayName:fields.displayName.value,petName:fields.petName.value});
+     status.textContent='Nombres guardados.';
+    }catch(error){status.textContent=error.message;}
+    finally{busy=false;save.disabled=false;}
+   };
+   loading.replaceWith(grid,form);
+  }catch(error){if(sequence===pilotSequence)loading.textContent=error.message;}
+  return;
+ }
+ if(section==='Perfil del piloto'&&pilotTab==='profile'){const p=window.gg15Pilot?.()||{},grid=el('div',null,'gg-pilot-profile');for(const [label,value] of [['Piloto',p.name||'—'],['Nivel',p.level??'—'],['Experiencia',p.experience==null?'—':fmt(p.experience)],['Honor',p.honor==null?'—':fmt(p.honor)],['Créditos',fmt(d.balance.credits)],['Uridium',fmt(d.balance.uridium)],['Puntos de investigación',d.points+'/50'],['Puntos asignados',d.used]]){const tile=el('section',null,'gg13-tile');tile.append(el('small',label),el('strong',String(value)));grid.append(tile);}body.append(grid);const local=window.ggLocalPack;if(local?.has('ui:pilot-ship')){const strip=el('div',null,'gg-pilot-profile');for(const [key,label] of [['ship','Nave'],['pet','P.E.T.'],['drone','VANT']]){const asset='ui:pilot-'+key;if(!local.has(asset))continue;const tile=el('section',null,'gg13-tile'),canvas=el('canvas');canvas.width=320;canvas.height=160;canvas.style.width='100%';canvas.style.height='auto';canvas.setAttribute('aria-hidden','true');const c=canvas.getContext('2d');if(c)local.paintArt(c,asset,320,160);tile.append(el('strong',label),canvas);strip.append(tile);}body.append(strip);}return;}
  if(a){const grid=el('div',null,'gg-pilot-profile');for(const [code,name] of [['alien','Alienígenas eliminados'],['box','Cajas recogidas'],['distance','Distancia volada (px)'],['pvp','Bajas PvP'],['gates','Puertas completadas']]){const tile=el('section',null,'gg13-tile');tile.append(el('small',name),el('strong',fmt(a.counters[code])));grid.append(tile);}body.append(grid,el('h3','Anillos permanentes'),el('p',a.rings.length?a.rings.map(x=>x.toUpperCase()).join(' · '):'Todavía sin puertas completadas'));const pick=el('select'),none=el('option','Sin título');none.value='';pick.append(none);for(const t of a.unlocked){const o=el('option',t.name);o.value=t.id;pick.append(o);}pick.value=a.selected||'';body.append(el('h3','Título de piloto'),pick,button('GUARDAR TÍTULO',async()=>{if(busy)return;busy=true;try{await api('achievements',{title:pick.value||null});await pilotMenu();}catch(e){status.textContent=e.message;}finally{busy=false;}}));return;}
- const bar=el('div',null,'gg-pilot-research'),exchange=button(d.nextDisk?'CANJEAR':'MÁXIMO 50',()=>{if(confirm('¿Canjear '+fmt(d.nextDisk)+' discos por un punto?'))run('point');});exchange.disabled=!d.nextDisk||(d.stock['log-disk']||0)<d.nextDisk;bar.append(el('span','Discos: '+fmt(d.stock['log-disk']||0)+' / '+(d.nextDisk?fmt(d.nextDisk):'MAX')),exchange,el('span','Puntos libres: '+d.free),el('span','Seprom: '+fmt(d.stock.seprom||0)));bar.append(button('COMPRAR DISCOS',()=>open('Discos de registro')));body.append(bar);
+ const bar=el('div',null,'gg-pilot-research'),exchange=button(d.nextDisk?'CANJEAR':'MÁXIMO 50',()=>run('point'));exchange.disabled=!d.nextDisk||(d.stock['log-disk']||0)<d.nextDisk;bar.append(el('span','Discos: '+fmt(d.stock['log-disk']||0)+' / '+(d.nextDisk?fmt(d.nextDisk):'MAX')),exchange,el('span','Puntos libres: '+d.free),el('span','Seprom: '+fmt(d.stock.seprom||0)));bar.append(button('COMPRAR DISCOS',()=>open('Discos de registro')));body.append(bar);
  const layout=el('div',null,'gg-pilot-tree'),detail=el('aside',null,'gg-pilot-detail'),branches=el('div',null,'gg-pilot-branches');layout.append(detail,branches);body.append(layout);
  const symbols={hull1:'⬡',hull2:'⬡',shield:'◈',absorption:'◉',repair:'✚',evade1:'➤',evade2:'➤',bounty1:'⌖',bounty2:'⌖',alien:'✥',optics:'◎',rocket:'➶',heat:'♨',mine1:'✹',mine2:'✹',explosives:'✸',tactics:'★',greed:'₵',cruel1:'⚑',cruel2:'⚑',luck1:'✦',luck2:'✦',tractor1:'↯',tractor2:'↯',logistics:'▦'};
  function skillArt(k,large=false){
@@ -383,39 +539,133 @@ async function pilotMenu(){
  else {ring(24);c.fillStyle='#e6f6ff';c.font='bold 31px sans-serif';c.textAlign='center';c.textBaseline='middle';c.fillText(symbols[k.id]||'✦',0,0);}
  return canvas;
  }
- function show(k){const level=d.skills[k.id]||0,req=k.requires&&d.catalog.find(x=>x.id===k.requires),locked=req&&(d.skills[req.id]||0)<req.max,learn=button(level===k.max?'NIVEL MÁXIMO':'MEJORAR',()=>{if(confirm('¿Mejorar '+k.name+' por '+fmt(k.cost.credits)+' créditos, '+fmt(k.cost.seprom)+' Seprom y 1 punto?'))run('skill',k.id);});learn.disabled=level===k.max||d.free<1||!!locked||(d.stock.seprom||0)<k.cost.seprom||Number(d.balance.credits)<k.cost.credits;detail.replaceChildren(skillArt(k,true),el('strong',k.name),el('small',level+'/'+k.max),el('p',k.description));if(locked)detail.append(el('small','Requiere '+req.name+' al máximo'));if(level<k.max)detail.append(el('small',fmt(k.cost.credits)+' C · '+fmt(k.cost.seprom)+' Seprom · 1 punto'));detail.append(learn);}
- for(const [branch,color] of [['Defensa','#69c9f7'],['Ataque','#ee745b'],['Ganancias','#be91f1']]){const section=el('section',null,'gg-pilot-branch'),grid=el('div',null,'gg-pilot-skill-grid');section.style.setProperty('--branch',color);section.append(el('h3',branch),grid);for(const k of d.catalog.filter(x=>x.branch===branch)){const level=d.skills[k.id]||0,tile=button('',()=>show(k));tile.className='gg-pilot-skill';tile.title=k.name+' · '+level+'/'+k.max+' · '+k.description;tile.setAttribute('aria-label',tile.title);tile.dataset.complete=String(level===k.max);tile.append(skillArt(k),el('span',k.name,'gg-pilot-skill-name'),el('small',level+'/'+k.max));tile.onmouseenter=()=>show(k);tile.onfocus=()=>show(k);grid.append(tile);}branches.append(section);}if(d.catalog.length)show(d.catalog[0]);
+ const skillButtons=new Map();
+ function show(k){
+  skillButtons.get(selectedSkillId)?.setAttribute('aria-pressed','false');
+  selectedSkillId=k.id;
+  skillButtons.get(k.id)?.setAttribute('aria-pressed','true');
+  const level=d.skills[k.id]||0,req=k.requires&&d.catalog.find(x=>x.id===k.requires),locked=req&&(d.skills[req.id]||0)<req.max,learn=button(level===k.max?'NIVEL MÁXIMO':'MEJORAR',()=>run('skill',k.id));learn.disabled=level===k.max||d.free<1||!!locked||(d.stock.seprom||0)<k.cost.seprom||Number(d.balance.credits)<k.cost.credits;detail.replaceChildren(skillArt(k,true),el('strong',k.name),el('small',level+'/'+k.max),el('p',k.description));if(locked)detail.append(el('small','Requiere '+req.name+' al máximo'));if(level<k.max)detail.append(el('small',fmt(k.cost.credits)+' C · '+fmt(k.cost.seprom)+' Seprom · 1 punto'));detail.append(learn);}
+ for(const [branch,color] of [['Defensa','#69c9f7'],['Ataque','#ee745b'],['Ganancias','#be91f1']]){const section=el('section',null,'gg-pilot-branch'),grid=el('div',null,'gg-pilot-skill-grid');section.style.setProperty('--branch',color);section.append(el('h3',branch),grid);for(const k of d.catalog.filter(x=>x.branch===branch)){const level=d.skills[k.id]||0,tile=button('',()=>show(k));tile.className='gg-pilot-skill';tile.title=k.name+' · '+level+'/'+k.max+' · '+k.description;tile.setAttribute('aria-label',tile.title);tile.dataset.complete=String(level===k.max);tile.append(skillArt(k),el('span',k.name,'gg-pilot-skill-name'),el('small',level+'/'+k.max));tile.setAttribute('aria-pressed','false');skillButtons.set(k.id,tile);grid.append(tile);}branches.append(section);}if(d.catalog.length)show(d.catalog.find(k=>k.id===selectedSkillId)||d.catalog[0]);
  const bottom=el('div',null,'gg-pilot-research'),reset=button('REINICIAR · '+fmt(d.resetCost)+' U',()=>{if(confirm('¿Reiniciar todas las habilidades? Se recuperan los puntos asignados, no los recursos gastados.'))run('reset');});reset.disabled=!d.used||Number(d.balance.uridium)<d.resetCost;bottom.append(el('span','Puntos de investigación usados: '+d.used+'/50'),reset);body.append(bottom);
- }catch(e){if(modal?.open&&mode==='Piloto'&&sequence===pilotSequence)body.replaceChildren(el('p',e.message));}
+ }catch(e){if(modal?.open&&mode===section&&sequence===pilotSequence)body.replaceChildren(el('p',e.message));}
 }
 async function formationMenu(){
  body.replaceChildren(el('h2','VANT · Formaciones'),el('p','Cargando escuadrón…'));
  try{const [d,fleet]=await Promise.all([api('formations'),api('drones')]);if(!modal.open||mode!=='VANT')return;body.replaceChildren(el('h2','VANT · Formaciones'),el('p',d.count+' VANT montados · mínimo 6 para activar una formación · recarga 2 s'));
  const run=async(fn)=>{if(busy)return;busy=true;try{await fn();await refresh();await formationMenu();}catch(e){status.textContent=e.message;}finally{busy=false;}};
- const visual=window.ggShopVisual,graphics=window.ggGraphics161;const fleetGrid=el('div',null,'gg13-grid gg-drone-fleet');body.append(el('h3','Escuadrón · rangos y diseños · Configuración '+((fleet.config??0)+1)),el('p','Havoc: +10 % daño · Hercules: +10 % escudo · Spartan: ambos. Se aplica al equipo montado en cada VANT.'));for(const drone of fleet.drones){const tile=el('section',null,'gg13-tile'),pick=el('select');const none=el('option','Sin diseño');none.value='';pick.append(none);for(const design of fleet.designs.filter(x=>!fleet.drones.some(y=>y.instanceId!==drone.instanceId&&y.designId===x.instanceId))){const o=el('option',design.code+' · '+({Havoc:'+10 % daño',Hercules:'+10 % escudo',Spartan:'+10 % daño y escudo'}[design.code]||'')+' · '+design.instanceId.slice(0,6));o.value=design.instanceId;pick.append(o);}pick.value=drone.designId||'';const next=[100,300,700,1500,3100][drone.rank-1];const art=el('canvas',null,'gg-item-art');art.width=144;art.height=96;art.setAttribute('role','img');art.setAttribute('aria-label','VANT '+drone.code.toUpperCase());const c=art.getContext('2d');const drawDrone=()=>{if(!c)return;c.clearRect(0,0,144,96);c.save();c.fillStyle='#0a1420';c.fillRect(0,0,144,96);c.translate(72,48);c.scale(2,2);const selectedDesign=fleet.designs.find(x=>x.instanceId===pick.value);graphics.draw(c,graphics.droneKind(drone.code,drone.rank),graphics.droneColor(selectedDesign?.code));c.restore();};pick.onchange=drawDrone;drawDrone();tile.append(art,el('h3',drone.code.toUpperCase()+' · Rango '+drone.rank),el('p','Nivel de mejora '+drone.level+' · '+(next?fmt(drone.points)+' / '+fmt(next)+' puntos':'Rango máximo')),pick,button('GUARDAR DISEÑO',()=>run(async()=>{await api('drones/design',{droneId:drone.instanceId,designId:pick.value||null,config:fleet.config});window.dispatchEvent(new Event('gg13:loadout'));})));fleetGrid.append(tile);}body.append(fleetGrid,el('h3','Formaciones'),el('p','Vista previa de la formación con 10 VANT. Los efectos y requisitos se indican en cada ficha.'));const grid=el('div',null,'gg13-grid gg-formation-grid');for(const f of [{id:'normal',name:'Normal',description:'Sin bonificaciones ni penalizaciones'},...d.catalog]){const owned=f.id==='normal'||d.owned.includes(f.id),tile=el('section',null,'gg13-tile'),selected=d.active===f.id;tile.classList.add('gg-formation-card');if(selected)tile.dataset.active='true';const preview=el('canvas',null,'gg-item-art');preview.width=220;preview.height=150;preview.setAttribute('role','img');preview.setAttribute('aria-label','Formación '+f.name);const c=preview.getContext('2d');if(c){c.fillStyle='#0a1420';c.fillRect(0,0,220,150);c.translate(110,75);const bg=c.createLinearGradient(0,-75,0,75);bg.addColorStop(0,'#10212e');bg.addColorStop(.5,'#36566d');bg.addColorStop(1,'#111d2a');c.fillStyle=bg;c.fillRect(-110,-75,220,150);if(f.id==='drill'){c.translate(0,18);c.scale(.44,.44);}else{const pts=graphics.formationOffsets(10,f.id),left=Math.min(-45,...pts.map(q=>q.y)),right=Math.max(45,...pts.map(q=>q.y)),top=Math.min(-45,...pts.map(q=>-q.x)),bottom=Math.max(45,...pts.map(q=>-q.x)),scale=Math.min(.6,188/(right-left+28),124/(bottom-top+28));c.translate(-(left+right)*scale/2,-(top+bottom)*scale/2);c.scale(scale,scale);}c.rotate(-Math.PI/2);const pilot=window.gg15Pilot?.();const ship=graphics.playerStyle(pilot?.ship,pilot?.design,true);graphics.draw(c,ship.kind,ship.color);for(const {x,y} of graphics.formationOffsets(10,f.id)){c.save();c.translate(x,y);c.scale(.65,.65);graphics.draw(c,'drone-iris',graphics.droneColor());c.restore();}}tile.append(preview,el('h3',f.name+(selected?' · ACTIVA':'')),el('p',f.description));if(!owned){tile.append(el('p',fmt(f.price)+' '+(f.currency==='credits'?'créditos':'uridium')),button('COMPRAR',()=>run(()=>api('formations/buy',{code:f.id}))));}else{const b=button(selected?'ACTIVA':'ACTIVAR',()=>run(()=>window.gg19Formation(f.id)));b.disabled=selected||(f.id!=='normal'&&d.count<6)||Date.now()<d.readyAt;tile.append(b);}grid.append(tile);}
+ const visual=window.ggShopVisual,graphics=window.ggGraphics161;const fleetGrid=el('div',null,'gg13-grid gg-drone-fleet');body.append(el('h3','Escuadrón · rangos y diseños · Configuración '+((fleet.config??0)+1)),el('p','Havoc: +10 % daño · Hercules: +10 % escudo · Spartan: ambos. Se aplica al equipo montado en cada VANT.'));for(const drone of fleet.drones){const tile=el('section',null,'gg13-tile'),pick=el('select');const none=el('option','Sin diseño');none.value='';pick.append(none);for(const design of fleet.designs.filter(x=>!fleet.drones.some(y=>y.instanceId!==drone.instanceId&&y.designId===x.instanceId))){const o=el('option',design.code+' · '+({Havoc:'+10 % daño',Hercules:'+10 % escudo',Spartan:'+10 % daño y escudo'}[design.code]||'')+' · '+design.instanceId.slice(0,6));o.value=design.instanceId;pick.append(o);}pick.value=drone.designId||'';const next=[100,300,700,1500,3100][drone.rank-1];const art=el('div');const drawDrone=()=>{const selectedDesign=fleet.designs.find(x=>x.instanceId===pick.value);art.replaceChildren(visual.art('drones',{id:drone.code,rank:drone.rank,design:selectedDesign?.code}));};pick.onchange=drawDrone;drawDrone();tile.append(art,el('h3',drone.code.toUpperCase()+' · Rango '+drone.rank),el('p','Nivel de mejora '+drone.level+' · '+(next?fmt(drone.points)+' / '+fmt(next)+' puntos':'Rango máximo')),pick,button('GUARDAR DISEÑO',()=>run(async()=>{await api('drones/design',{droneId:drone.instanceId,designId:pick.value||null,config:fleet.config});window.dispatchEvent(new Event('gg13:loadout'));})));fleetGrid.append(tile);}body.append(fleetGrid,el('h3','Formaciones'),el('p','Vista previa de la formación con 10 VANT. Los efectos y requisitos se indican en cada ficha.'));const grid=el('div',null,'gg13-grid gg-formation-grid');for(const f of [{id:'normal',name:'Normal',description:'Sin bonificaciones ni penalizaciones'},...d.catalog]){const owned=f.id==='normal'||d.owned.includes(f.id),tile=el('section',null,'gg13-tile'),selected=d.active===f.id;tile.classList.add('gg-formation-card');if(selected)tile.dataset.active='true';const preview=el('canvas',null,'gg-item-art');preview.width=220;preview.height=150;preview.setAttribute('role','img');preview.setAttribute('aria-label','Formación '+f.name);const c=preview.getContext('2d');if(c){c.fillStyle='#0a1420';c.fillRect(0,0,220,150);c.translate(110,75);const bg=c.createLinearGradient(0,-75,0,75);bg.addColorStop(0,'#10212e');bg.addColorStop(.5,'#36566d');bg.addColorStop(1,'#111d2a');c.fillStyle=bg;c.fillRect(-110,-75,220,150);if(f.id==='drill'){c.translate(0,18);c.scale(.44,.44);}else{const pts=graphics.formationOffsets(10,f.id),left=Math.min(-45,...pts.map(q=>q.y)),right=Math.max(45,...pts.map(q=>q.y)),top=Math.min(-45,...pts.map(q=>-q.x)),bottom=Math.max(45,...pts.map(q=>-q.x)),scale=Math.min(.6,188/(right-left+28),124/(bottom-top+28));c.translate(-(left+right)*scale/2,-(top+bottom)*scale/2);c.scale(scale,scale);}c.rotate(-Math.PI/2);const pilot=window.gg15Pilot?.();const ship=graphics.playerStyle(pilot?.ship,pilot?.design,true);graphics.draw(c,ship.kind,ship.color);for(const {x,y} of graphics.formationOffsets(10,f.id)){c.save();c.translate(x,y);c.scale(.65,.65);graphics.draw(c,'drone-iris',graphics.droneColor());c.restore();}}tile.append(preview,el('h3',f.name+(selected?' · ACTIVA':'')),el('p',f.description));if(!owned){tile.append(el('p',fmt(f.price)+' '+(f.currency==='credits'?'créditos':'uridium')),button('COMPRAR',()=>run(()=>api('formations/buy',{code:f.id}))));}else{const b=button(selected?'ACTIVA':'ACTIVAR',()=>run(()=>window.gg19Formation(f.id)));b.disabled=selected||(f.id!=='normal'&&d.count<6)||Date.now()<d.readyAt;tile.append(b);}grid.append(tile);}
  body.append(grid,button('VOLVER AL HANGAR',()=>open('Hangar')),button('ACTUALIZAR',()=>formationMenu()));
  }catch(e){body.replaceChildren(el('p',e.message));}
 }
+// Original vector technology badges, drawn once per panel opening.
+function techArt153(code,name){
+ const canvas=el('canvas',null,'gg-tech-art153');canvas.width=200;canvas.height=108;canvas.setAttribute('role','img');canvas.setAttribute('aria-label',name);
+ const c=canvas.getContext('2d');if(!c)return canvas;
+ const palette={'backup-shields':'#64d8ff','battle-repair':'#64f0ae','energy-leech':'#d084ff','precision-targeter':'#ffd36f'},col=palette[code]||'#c1d8ec';
+ const bg=c.createRadialGradient(100,54,2,100,54,100);bg.addColorStop(0,'#20374a');bg.addColorStop(1,'#09101a');c.fillStyle=bg;c.fillRect(0,0,200,108);
+ c.save();c.translate(100,54);c.lineWidth=1;c.strokeStyle='#315168';for(let i=-90;i<=90;i+=15){c.beginPath();c.moveTo(i,-54);c.lineTo(i,54);c.stroke();}for(let i=-45;i<=45;i+=15){c.beginPath();c.moveTo(-100,i);c.lineTo(100,i);c.stroke();}
+ c.strokeStyle=col;c.globalAlpha=.45;for(const radius of [40,47]){c.beginPath();c.arc(0,0,radius,.2,Math.PI*1.8);c.stroke();}c.globalAlpha=1;c.shadowColor=col;c.shadowBlur=13;c.lineWidth=3;c.fillStyle='#142a3b';
+ if(code==='backup-shields'){c.beginPath();c.moveTo(0,-34);c.lineTo(28,-22);c.lineTo(25,7);c.quadraticCurveTo(20,25,0,36);c.quadraticCurveTo(-20,25,-25,7);c.lineTo(-28,-22);c.closePath();c.fill();c.stroke();c.lineWidth=1.5;for(const r of [9,18]){c.beginPath();for(let k=0;k<6;k++){const a=k*Math.PI/3;const x=r*Math.cos(a),y=r*Math.sin(a);k?c.lineTo(x,y):c.moveTo(x,y);}c.closePath();c.stroke();}}
+ else if(code==='battle-repair'){c.fillRect(-24,-18,48,36);c.strokeRect(-24,-18,48,36);c.fillStyle=col;c.fillRect(-5,-12,10,24);c.fillRect(-12,-5,24,10);for(const sign of [-1,1]){c.beginPath();c.moveTo(sign*24,0);c.lineTo(sign*37,15);c.lineTo(sign*31,26);c.stroke();}}
+ else if(code==='energy-leech'){for(let i=0;i<3;i++){const a=i*Math.PI*2/3;c.beginPath();c.arc(0,0,29,a,a+1.5);c.stroke();c.beginPath();c.moveTo(28*Math.cos(a+1.5),28*Math.sin(a+1.5));c.lineTo(10*Math.cos(a+2),10*Math.sin(a+2));c.stroke();}c.fillStyle=col;c.beginPath();c.arc(0,0,9,0,Math.PI*2);c.fill();}
+ else {c.beginPath();c.arc(0,0,23,0,Math.PI*2);c.stroke();for(let i=0;i<4;i++){const a=i*Math.PI/2;c.beginPath();c.moveTo(Math.cos(a)*13,Math.sin(a)*13);c.lineTo(Math.cos(a)*37,Math.sin(a)*37);c.stroke();}c.fillStyle=col;c.beginPath();c.arc(0,0,3,0,Math.PI*2);c.fill();}
+ c.restore();return canvas;
+}
+window.gg153TechArt=techArt153;
+let assemblyTab='craft';
+const assemblySelection={craft:'',upgrade:''};
+function compactAssemblyCatalog(grid,equipment=false){
+ const shell=el('section',null,'gg-assembly-catalog');
+ const strip=el('div',null,'gg-assembly-strip'),filter=el('input'),empty=el('p','Sin artículos disponibles.');
+ const key=equipment?'upgrade':'craft',entries=[],instances=el('div',null,'gg-assembly-instances');
+ filter.type='search';filter.placeholder='Filtrar artículos';filter.setAttribute('aria-label','Filtrar artículos');
+ shell.append(filter,strip,instances,grid,empty);
+ for(const [index,tile] of [...grid.children].entries()){
+  const name=tile.querySelector('h3').textContent;
+  const id=tile.dataset.tech||tile.dataset.itemCode||name+'-'+index;
+  const existing=entries.find(entry=>entry.id===id);
+  if(existing){existing.tiles.push(tile);continue;}
+  const control=button('',()=>{assemblySelection[key]=id;paint();});
+  control.title=name;control.setAttribute('aria-label',name);
+  const art=tile.querySelector('canvas,img');
+  if(art){
+   const icon=art.cloneNode();
+   if(art.tagName==='CANVAS')icon.getContext('2d')?.drawImage(art,0,0);
+   control.append(icon);
+  }else control.textContent=name;
+  strip.append(control);entries.push({name,id,control,tiles:[tile]});
+ }
+ let selectedInstance=null;
+ function paint(){
+  const search=filter.value.trim().toLowerCase();
+  const visible=entries.filter(entry=>entry.name.toLowerCase().includes(search));
+  const current=visible.find(entry=>entry.id===assemblySelection[key])||visible[0];
+  for(const entry of entries){
+   entry.control.hidden=!visible.includes(entry);
+   for(const tile of entry.tiles)tile.hidden=true;
+   entry.control.setAttribute('aria-pressed',String(entry===current));
+  }
+  instances.replaceChildren();
+  if(current&&!equipment)current.tiles[0].hidden=false;
+  if(current&&equipment){
+   if(!current.tiles.includes(selectedInstance))selectedInstance=null;
+   for(const tile of current.tiles){
+    const name=tile.querySelector('h3').textContent;
+    const pick=button('',()=>{selectedInstance=tile;paint();});
+    pick.title=name;pick.setAttribute('aria-label',name);
+    pick.setAttribute('aria-pressed',String(tile===selectedInstance));
+    const art=tile.querySelector('canvas,img');
+    if(art){
+     const icon=art.cloneNode();
+     if(art.tagName==='CANVAS')icon.getContext('2d')?.drawImage(art,0,0);
+     pick.append(icon);
+    }
+    pick.append(el('span','+'+tile.dataset.itemLevel));
+    instances.append(pick);
+   }
+   if(selectedInstance)selectedInstance.hidden=false;
+  }
+  empty.hidden=!!current;
+ }
+ filter.oninput=paint;paint();return shell;
+}
 async function assemblyMenu(){
- body.replaceChildren(el('h2','Ensamblaje'),el('p','Cargando recetas…'));
- try{const d=await api('assembly');if(!modal.open||mode!=='Ensamblaje')return;body.replaceChildren(el('h2','Ensamblaje'),el('p','Tecnologías de un solo uso. Fabrica las unidades y actívalas durante una partida.'));
- const grid=el('div',null,'gg13-grid'),desc={'backup-shields':'75.000 puntos de escudo al instante','battle-repair':'10.000 PV/s durante 10 s','energy-leech':'Recupera 10 % del daño efectivo de armas durante 30 min','precision-targeter':'Mejor puntería durante 15 min'};
- for(const [code,r] of Object.entries(d.recipes)){const tile=el('section',null,'gg13-tile'),q=el('input'),stock=d.stock[code]||0;q.type='number';q.min=1;q.max=999;q.value=1;const total=el('p');const update=()=>{total.textContent=fmt(Number(q.value)*r.price)+' '+r.currency+' · '+Number(q.value)*3+' s';};q.oninput=update;update();
- const craft=button('ENSAMBLAR',async()=>{if(busy||!q.checkValidity())return;busy=true;try{await api('assembly',{code,quantity:Number(q.value),requestId:crypto.randomUUID()});await refresh();status.textContent=balance();await assemblyMenu();}catch(e){status.textContent=e.message;}finally{busy=false;}});
- const until=d.active[code]?.until||0,ready=d.active[code]?.readyAt||0,now=Date.now();const use=button('ACTIVAR',async()=>{if(busy)return;busy=true;try{await window.gg19Tech(code);await assemblyMenu();}catch(e){status.textContent=e.message;}finally{busy=false;}});use.disabled=!stock||until>now||ready>now;tile.append(el('h3',r.name),el('p',desc[code]),el('p','Disponibles: '+fmt(stock)+' · Recarga: '+r.cooldown/1000+' s'),el('p',until>now?'Activa '+Math.ceil((until-now)/1000)+' s':ready>now?'Recargando '+Math.ceil((ready-now)/1000)+' s':'Disponible'),q,total,craft,use);grid.append(tile);}
- body.append(grid);
+ body.replaceChildren(el('h2','Ensamblaje · tecnologías'),el('p','Cargando recetas…'));
+ try{const d=await api('assembly');if(!modal.open||mode!=='Ensamblaje')return;body.replaceChildren(el('h2','Ensamblaje'));
+ const shell=el('section',null,'gg-assembly-compact'),nav=el('div',null,'gg-mission-tabs');
+ const catalog=el('div'),upgrades=el('div'),tabs=[];
+ for(const [key,label] of [['craft','Ensamblaje'],['upgrade','Mejoras']]){
+  const tab=button(label,()=>{assemblyTab=key;paintTabs();});tabs.push([key,tab]);nav.append(tab);
+ }
+ function paintTabs(){
+  catalog.hidden=assemblyTab!=='craft';upgrades.hidden=assemblyTab!=='upgrade';
+  for(const [key,tab] of tabs)tab.setAttribute('aria-pressed',String(key===assemblyTab));
+ }
+ shell.append(nav,catalog,upgrades);body.append(shell);paintTabs();
+ const grid=el('div',null,'gg13-grid gg-tech-grid153'),desc={'backup-shields':'75.000 puntos de escudo al instante','battle-repair':'10.000 PV/s durante 10 s','energy-leech':'Recupera 10 % del daño efectivo de armas durante 30 min','precision-targeter':'Mejor puntería durante 15 min'};
+ const duration=ms=>ms>=60000?Math.round(ms/60000)+' min':ms>0?ms/1000+' s':'Instantáneo';
+ const updates=[];
+ for(const [code,r] of Object.entries(d.recipes)){const tile=el('section',null,'gg13-tile gg-tech-card153'),q=el('input'),stock=d.stock[code]||0;tile.dataset.tech=code;q.type='number';q.min=1;q.max=999;q.value=1;q.setAttribute('aria-label','Cantidad de '+r.name);const total=el('p',null,'gg-tech-price153');const update=()=>{total.textContent=q.checkValidity()?fmt(Number(q.value)*r.price)+' '+r.currency+' · '+Number(q.value)*3+' s':'Cantidad inválida';};q.oninput=update;update();
+ const craft=button('ENSAMBLAR',async()=>{if(busy||!q.checkValidity())return;busy=true;craft.disabled=true;try{await api('assembly',{code,quantity:Number(q.value),requestId:crypto.randomUUID()});await refresh();status.textContent=balance();await assemblyMenu();}catch(e){status.textContent=e.message;}finally{busy=false;craft.disabled=false;}});
+ const until=d.active[code]?.until||0,ready=d.active[code]?.readyAt||0;const use=button('ACTIVAR',async()=>{if(busy)return;busy=true;use.disabled=true;try{await window.gg19Tech(code);await assemblyMenu();}catch(e){status.textContent=e.message;}finally{busy=false;paint();}});
+ const phase=el('p',null,'gg-tech-state153'),meter=el('progress');meter.max=100;meter.setAttribute('aria-label','Estado de '+r.name);const paint=()=>{const now=Date.now(),active=until>now,cooling=ready>now;tile.dataset.phase=active?'active':cooling?'cooldown':stock?'ready':'empty';phase.textContent=active?'ACTIVA · '+Math.ceil((until-now)/1000)+' s':cooling?'RECARGA · '+Math.ceil((ready-now)/1000)+' s':stock?'LISTA PARA ACTIVAR':'SIN UNIDADES';meter.value=active?Math.max(0,Math.min(100,(until-now)/Math.max(1,r.duration)*100)):cooling?Math.max(0,Math.min(100,100-(ready-now)/Math.max(1,r.cooldown)*100)):stock?100:0;use.disabled=busy||!stock||active||cooling;};paint();updates.push(paint);
+ const info=el('div',null,'gg-tech-info153');for(const [label,value] of [['DISPONIBLES',fmt(stock)],['DURACIÓN',duration(r.duration)],['RECARGA',duration(r.cooldown)]]){const cell=el('div');cell.append(el('small',label),el('strong',value));info.append(cell);}
+ const actions=el('div',null,'gg-tech-actions153');actions.append(q,craft,use);tile.append(techArt153(code,r.name),el('h3',r.name),el('p',desc[code]||''),info,phase,meter,total,actions);grid.append(tile);}
+ const timer=setInterval(()=>{if(!grid.isConnected||!modal?.open||mode!=='Ensamblaje'){clearInterval(timer);return;}updates.forEach(fn=>fn());},500);
+
  const run=async(path,data,reload=false)=>{if(busy)return;busy=true;try{await api(path,data);await refresh();if(reload)window.dispatchEvent(new Event('gg13:loadout'));await assemblyMenu();}catch(e){status.textContent=e.message;}finally{busy=false;}};
- body.append(el('h3','Pedidos de tecnologías'));
- for(const j of d.jobs||[]){const tile=el('section',null,'gg13-tile'),ready=Number(j.readyAt)<=Date.now(),b=button('RECOGER',()=>run('assembly/collect',{jobId:j.jobId}));b.disabled=!ready;tile.append(el('strong',d.recipes[j.code]?.name+' × '+fmt(j.quantity)),el('p',ready?'Listo para recoger':'Disponible en '+Math.ceil((Number(j.readyAt)-Date.now())/1000)+' s'),b);body.append(tile);}
- if(!d.jobs?.length)body.append(el('p','Sin pedidos pendientes.'));
- body.append(el('h3','Mejora de equipamiento · nivel máximo 16'));
+
+ const dg=el('div',null,'gg13-grid');for(const code of ['apis','zeus']){const own=d.ownedDrones.includes(code),pieces=d.pieces[code+'-piece']||0,tile=el('section',null,'gg13-tile');const a=button('ENSAMBLAR CON PIEZAS',()=>run('assembly/drone',{code,method:'pieces',requestId:crypto.randomUUID()})),b=button('ENSAMBLAR CON URIDIUM',()=>run('assembly/drone',{code,method:'uridium',requestId:crypto.randomUUID()}));a.disabled=own||pieces<45;b.disabled=own;tile.append(window.ggShopVisual.art('drones',{id:code}),el('h3',code.toUpperCase()),el('p',own?'Ya adquirido':'2 espacios de equipo · '+pieces+'/45 piezas'),a,el('p','2.500.000 U'),b);dg.append(tile);}while(dg.firstChild)grid.append(dg.firstChild);catalog.replaceChildren(compactAssemblyCatalog(grid));
+ const orders=el('details');orders.append(el('summary','Pedidos ('+(d.jobs?.length||0)+')'));catalog.append(orders);
+ for(const j of d.jobs||[]){const tile=el('section',null,'gg13-tile'),ready=Number(j.readyAt)<=Date.now(),b=button('RECOGER',()=>run('assembly/collect',{jobId:j.jobId}));b.disabled=!ready;tile.append(el('strong',d.recipes[j.code]?.name+' × '+fmt(j.quantity)),el('p',ready?'Listo para recoger':'Disponible en '+Math.ceil((Number(j.readyAt)-Date.now())/1000)+' s'),b);orders.append(tile);}
+ if(!d.jobs?.length)orders.append(el('p','Sin pedidos pendientes.'));
+ upgrades.append(el('small','Nivel máximo 16'));
  const credit=new Set(['LF-1','LF-2','SG3N-A01','SG3N-A02','SG3N-A03','flax']),eg=el('div',null,'gg13-grid');
- for(const item of d.equipment||[]){const tile=el('section',null,'gg13-tile'),job=d.equipmentJobs.find(j=>j.instanceId===item.instanceId);tile.append(el('h3',item.code.toUpperCase()+' +'+item.level),el('small',item.instanceId.slice(0,8)));if(item.category==='cbs-modules'&&d.premium)tile.append(el('p','Descuento Premium: 5 %'));
+ for(const item of d.equipment||[]){const tile=el('section',null,'gg13-tile'),job=d.equipmentJobs.find(j=>j.instanceId===item.instanceId);tile.dataset.itemCode=item.code;tile.dataset.itemLevel=item.level;tile.append(window.ggShopVisual.art(item.category,{id:item.code}));tile.append(el('h3',item.code.toUpperCase()+' +'+item.level),el('small',item.instanceId.slice(0,8)));if(item.category==='cbs-modules'&&d.premium)tile.append(el('p','Descuento Premium: 5 %'));
  if(job){tile.append(el('p','En mejora: nivel '+job.steps.at(-1).level),el('p','Próximo nivel en '+Math.max(0,Math.ceil((job.steps[0].at-Date.now())/1000))+' s'));}
  else if(item.level<16){const q=el('input'),total=el('p');q.type='number';q.min=1;q.max=16-item.level;q.value=1;const update=()=>{let cost=0,min=0;for(let n=item.level+1;n<=item.level+Number(q.value)&&n<=16;n++){const cbs=item.category==='cbs-modules',price=cbs?(['HULM-1','DEFM-1'].includes(item.code)?18750+900*n:12500+600*n):(3905+435*(n-2))*(credit.has(item.code)?100:1);cost+=cbs&&d.premium?Math.ceil(price*95/100):price;min+=(n-1)*2;}total.textContent=fmt(cost)+' '+(credit.has(item.code)?'créditos':'uridium')+' · '+min+' min';};q.oninput=update;update();tile.append(q,total,button('MEJORAR',()=>{if(q.checkValidity())run('assembly/upgrade',{instanceId:item.instanceId,levels:Number(q.value),requestId:crypto.randomUUID()},true);}));}
  else tile.append(el('p','Nivel máximo alcanzado'));eg.append(tile);}
- body.append(eg,el('h3','VANT especiales APIS / ZEUS'));
- const dg=el('div',null,'gg13-grid');for(const code of ['apis','zeus']){const own=d.ownedDrones.includes(code),pieces=d.pieces[code+'-piece']||0,tile=el('section',null,'gg13-tile');const a=button('ENSAMBLAR CON PIEZAS',()=>run('assembly/drone',{code,method:'pieces',requestId:crypto.randomUUID()})),b=button('ENSAMBLAR CON URIDIUM',()=>run('assembly/drone',{code,method:'uridium',requestId:crypto.randomUUID()}));a.disabled=own||pieces<45;b.disabled=own;tile.append(el('h3',code.toUpperCase()),el('p',own?'Ya adquirido':'2 espacios de equipo · '+pieces+'/45 piezas'),a,el('p','2.500.000 U'),b);dg.append(tile);}body.append(dg,button('ACTUALIZAR',()=>assemblyMenu()));
+ upgrades.append(compactAssemblyCatalog(eg,true),button('Actualizar',()=>assemblyMenu()));
  }catch(e){body.replaceChildren(el('p',e.message));}
 }
 function cpuMenu(){
@@ -425,7 +675,7 @@ function cpuMenu(){
  const extraArt=code=>window.ggShopVisual.art(code==='repair'?'robots':'cpus',{id:code==='repair'?(p.robot||'REP-S'):code});
  function add(code,title,desc,enabled){const tile=el('section',null,'gg13-tile'),b=button(title,async()=>{if(busy)return;busy=true;b.disabled=true;try{await window.gg18Cpu(code);await refresh();cpuMenu();}catch(e){status.textContent=e.message;}finally{busy=false;b.disabled=!enabled;}});b.disabled=!enabled;tile.append(extraArt(code),el('h3',code),el('p',desc),b);grid.append(tile);}
  add('repair',p.repairOn?'DESACTIVAR':'ACTIVAR',p.robot||'Equipa un robot de reparación',!!p.robot);
- for(const code of p.cpus||[]){const uses=Number(state.ammo.find(a=>a.code===code+'-uses')?.quantity||0);if(Object.hasOwn(p.cpuStates||{},code)){const enabled=p.cpuStates[code],tile=el('section',null,'gg13-tile'),b=button(enabled?'DESACTIVAR':'ACTIVAR',async()=>{if(busy)return;busy=true;b.disabled=true;try{await window.gg235CpuToggle(code,!enabled);cpuMenu();}catch(e){status.textContent=e.message;}finally{busy=false;b.disabled=false;}});tile.append(extraArt(code),el('h3',code),el('p',({'AROL-X':'Cohetes automáticos','RL-LB1':'Lanzamisiles automático','NC-AWB':'Refinación automática','AIM-02':'Asistente de puntería','NC-RRB':'Reparación automática','R0K-T01':'Reducción de recarga de cohetes','MIN-T02':'Reducción de recarga de minas'}[code]||code)+' · '+(enabled?'ACTIVO':'INACTIVO')),b);grid.append(tile);}else if(code==='ISH-01'||code==='SMB-01')add(code,'ACTIVAR',code==='ISH-01'?'3 s de inmunidad · 10 ACM-01 + 100 Xenomit':'Explosión de prueba · 10 ACM-01 + 100 Xenomit',true);else if(code.startsWith('CLO4K-'))add(code,p.cloaked?'DESCAMUFLAR':'CAMUFLAR','Usos restantes: '+fmt(uses),p.cloaked||uses>0);else if(code==='AJP-01'){const tile=el('section',null,'gg13-tile'),pick=el('select'),count=Number(state.ammo.find(a=>a.code==='jump-voucher')?.quantity||0);for(let c=1;c<=4;c++)for(let n=1;n<=(c===4?5:8);n++){const id=c+'-'+n,o=el('option',id);o.value=id;pick.append(o);}const b=button('SALTAR',async()=>{if(busy)return;busy=true;b.disabled=true;try{await window.gg18Jump(pick.value);modal.close();}catch(e){status.textContent=e.message;}finally{busy=false;b.disabled=false;}});b.disabled=count<1;tile.append(extraArt(code),el('h3',code),el('p',fmt(count)+' vales de salto'),pick,b);grid.append(tile);}else{const tile=el('section',null,'gg13-tile');tile.append(extraArt(code),el('h3',code),el('p',({'AROL-X':'Dispara el cohete elegido junto al láser','RL-LB1':'Dispara el Hellstorm elegido junto al láser','NC-AWB':'Carga el mejor mineral disponible cuando se agota la mejora','AIM-02':'Reduce el fallo del láser a la mitad · 10 Xenomit por salva','GEMINEX-XI':'Bodega ×2 permanente'}[code]||'Efecto pasivo equipado')));grid.append(tile);}}
+ for(const code of p.cpus||[]){const uses=Number(state.ammo.find(a=>a.code===code+'-uses')?.quantity||0);if(Object.hasOwn(p.cpuStates||{},code)){const enabled=p.cpuStates[code],tile=el('section',null,'gg13-tile'),b=button(enabled?'DESACTIVAR':'ACTIVAR',async()=>{if(busy)return;busy=true;b.disabled=true;try{await window.gg235CpuToggle(code,!enabled);cpuMenu();}catch(e){status.textContent=e.message;}finally{busy=false;b.disabled=false;}});tile.append(extraArt(code),el('h3',code),el('p',({'AROL-X':'Cohetes automáticos','RL-LB1':'Lanzamisiles automático','NC-AWB':'Refinación automática','AIM-02':'Asistente de puntería','NC-RRB':'Reparación automática','R0K-T01':'Reducción de recarga de cohetes','MIN-T02':'Reducción de recarga de minas'}[code]||code)+' · '+(enabled?'ACTIVO':'INACTIVO')),b);grid.append(tile);}else if(code==='ISH-01'||code==='SMB-01')add(code,'ACTIVAR',code==='ISH-01'?'3 s de inmunidad · recarga propia · 10 ACM-01 + 100 Xenomit':'Explosión de área · recarga propia · 10 ACM-01 + 100 Xenomit',true);else if(code.startsWith('CLO4K-'))add(code,p.cloaked?'CAMUFLAJE ACTIVO':'CAMUFLAR','Usos restantes: '+fmt(uses),!p.cloaked&&uses>0);else if(code==='AJP-01'){const tile=el('section',null,'gg13-tile'),pick=el('select'),count=Number(state.ammo.find(a=>a.code==='jump-voucher')?.quantity||0);for(let c=1;c<=4;c++)for(let n=1;n<=(c===4?5:8);n++){const id=c+'-'+n,o=el('option',id);o.value=id;pick.append(o);}const b=button('SALTAR',async()=>{if(busy)return;busy=true;b.disabled=true;try{await window.gg18Jump(pick.value);modal.close();}catch(e){status.textContent=e.message;}finally{busy=false;b.disabled=false;}});b.disabled=count<1;tile.append(extraArt(code),el('h3',code),el('p',fmt(count)+' vales de salto'),pick,b);grid.append(tile);}else{const tile=el('section',null,'gg13-tile');tile.append(extraArt(code),el('h3',code),el('p',({'AROL-X':'Dispara el cohete elegido junto al láser','RL-LB1':'Dispara el Hellstorm elegido junto al láser','NC-AWB':'Carga el mejor mineral disponible cuando se agota la mejora','AIM-02':'Reduce el fallo del láser a la mitad · 10 Xenomit por salva','GEMINEX-XI':'Bodega ×2 permanente'}[code]||'Efecto pasivo equipado')));grid.append(tile);}}
  if(state.items.some(i=>i.code==='GEMINEX-XI'&&i.category==='cpus')&&!p.cpus?.includes('GEMINEX-XI'))grid.append(el('p','GEMINEX-XI activo permanentemente: bodega ×2'));
  body.append(grid);
 }
@@ -433,7 +683,8 @@ let rankBoard='rank',rankViewGeneration=0;
 async function rankingMenu(){
  const generation=++rankViewGeneration,board=rankBoard,active=()=>generation===rankViewGeneration&&modal?.open&&mode==='Clasificación'&&rankBoard===board;
  body.replaceChildren(el('h2','Clasificación galáctica'));
- const nav=el('div',null,'gg-mission-tabs');for(const [key,label] of [['rank','RANGO'],['xp','EXPERIENCIA'],['honor','HONOR'],['clan','CLAN'],['war','GUERRA']]){const b=button(label,()=>{rankBoard=key;rankingMenu();});b.setAttribute('aria-pressed',String(board===key));nav.append(b);}body.append(nav);
+ const nav=el('div',null,'gg-mission-tabs');for(const [key,label] of [['rank','RANGO'],['xp','EXPERIENCIA'],['honor','HONOR'],['clan','CLAN'],['war','GUERRA'],['gates','PORTALES']]){const b=button(label,()=>{rankBoard=key;rankingMenu();});b.setAttribute('aria-pressed',String(board===key));nav.append(b);}body.append(nav);
+ if(board==='gates'){await gateRankingMenu(active);return;}
  const summary=el('div'),ladder=el('details'),search=el('input'),wrap=el('div',null,'gg-ranking-wrap'),table=el('table',null,'gg-ranking-table'),updated=el('small','Cargando…');
  search.type='search';search.placeholder='Buscar piloto o clan…';search.setAttribute('aria-label','Buscar clasificación');
  const head=el('tr');for(const h of ['#','Nombre','Rango / clan','Puntos'])head.append(el('th',h));const thead=el('thead'),tbody=el('tbody');thead.append(head);table.append(thead,tbody);wrap.append(table);
@@ -452,6 +703,36 @@ async function rankingMenu(){
   finally{if(active()&&body.contains(table))setTimeout(poll,3000);}
  }
  await poll();
+}
+let portalRankingGate='all';
+async function gateRankingMenu(active){
+ const select=el('select'),label=el('label','Puerta '),table=el('table',null,'gg-ranking-table');
+ const status=el('small'),head=el('thead'),heading=el('tr'),rows=el('tbody'),wrap=el('div',null,'gg-ranking-wrap');
+ for(const gate of ['all','alpha','beta','gamma','delta','epsilon','zeta','kappa','lambda','hades','kronos']){
+  const option=el('option',gate==='all'?'Todas las puertas':gate[0].toUpperCase()+gate.slice(1));
+  option.value=gate;select.append(option);
+ }
+ select.value=portalRankingGate;
+ label.append(select);body.append(label,wrap,status);
+ for(const title of ['#','Jugador','Puertas completadas'])heading.append(el('th',title));
+ head.append(heading);table.append(head,rows);wrap.append(table);
+ select.onchange=()=>{portalRankingGate=select.value;rankingMenu();};
+ async function load(){
+  if(!active()||!body.contains(table))return;
+  try{
+   const data=await api('gate-rankings?gate='+encodeURIComponent(select.value));
+   if(!active()||!body.contains(table))return;
+   rows.replaceChildren();
+   data.rows.forEach((row,index)=>{
+    const tr=el('tr');for(const value of [index+1,row.name,fmt(row.total)])tr.append(el('td',String(value)));
+    rows.append(tr);
+   });
+   status.textContent=data.rows.length?'Actualizado '+new Date().toLocaleTimeString('es-CL'):'Todavía no hay puertas completadas.';
+  }catch(error){if(active())status.textContent='No se pudo cargar la clasificación. '+error.message;}
+  finally{if(active()&&body.contains(table))setTimeout(load,5000);}
+ }
+ status.textContent='Cargando…';
+ await load();
 }
 let auctionBoard='weekly-cbs';
 async function auctionMenu(){
@@ -472,13 +753,13 @@ async function auctionMenu(){
  for(const [own,label] of [[false,'SUBASTA'],[true,'MIS PUJAS LÍDERES']]){const b=button(label,()=>{ownOnly=own;for(const x of tabs.children)x.setAttribute('aria-pressed',String(x===b));drawRows();});b.setAttribute('aria-pressed',String(own===ownOnly));tabs.append(b);}search.oninput=drawRows;drawRows();status.textContent='Créditos: '+fmt(d.credits);
  }catch(e){if(modal?.open&&mode==='Subastas')body.replaceChildren(el('p',e.message));}
 }
-async function stationMenu(){
- body.replaceChildren(el('h2','Estaciones CBS'),el('p','Cargando…'));
- try{const d=await api('stations');if(!modal?.open||mode!=='Estaciones CBS')return;
-  body.replaceChildren(el('h2','Estaciones de batalla de clan'),el('p','20 asteroides · 10 módulos · construcción de 5 a 60 minutos.'));
-  if(!d.constructionEnabled)body.append(el('p','Vista previa: construcción bloqueada hasta completar el combate y la recuperación de módulos.'));
-  const summary=el('section',null,'gg-social-summary');summary.append(rewardCards({Asteroides:d.asteroids.length,Libres:d.asteroids.filter(a=>!a.station).length,Propios:d.asteroids.filter(a=>a.station?.owned).length,Módulos:d.inventory.length}));body.append(summary);const search=el('input');search.type='search';search.placeholder='Buscar mapa o clan…';search.setAttribute('aria-label','Buscar estación');body.append(search);const grid=el('div',null,'gg13-grid gg-station-grid');
-  const run=async data=>{if(busy)return;busy=true;try{await window.gg115CBS({...data,requestId:crypto.randomUUID()});await refresh();await stationMenu();}catch(e){status.textContent=e.message;}finally{busy=false;}};
+async function stationMenu(mount=body){
+ mount.replaceChildren(el('h2','Estaciones CBS'),el('p','Cargando…'));
+ try{const d=await api('stations');if(!modal?.open||(mount===body?mode!=='Estaciones CBS':mode!=='Clan'||!mount.isConnected))return;
+  mount.replaceChildren(el('h2','Estaciones de batalla de clan'),el('p','20 asteroides · 10 módulos · construcción de 5 a 60 minutos.'));
+  if(!d.constructionEnabled)mount.append(el('p','Vista previa: construcción bloqueada hasta completar el combate y la recuperación de módulos.'));
+  const summary=el('section',null,'gg-social-summary');summary.append(rewardCards({Asteroides:d.asteroids.length,Libres:d.asteroids.filter(a=>!a.station).length,Propios:d.asteroids.filter(a=>a.station?.owned).length,Módulos:d.inventory.length}));mount.append(summary);const search=el('input');search.type='search';search.placeholder='Buscar mapa o clan…';search.setAttribute('aria-label','Buscar estación');mount.append(search);const grid=el('div',null,'gg13-grid gg-station-grid');
+  const run=async data=>{if(busy)return;busy=true;try{await window.gg115CBS({...data,requestId:crypto.randomUUID()});await refresh();if(mount.isConnected)await stationMenu(mount);}catch(e){status.textContent=e.message;}finally{busy=false;}};
   for(const a of d.asteroids){const tile=el('section',null,'gg13-tile gg-station-card'),local=window.gg115Map()===a.map;tile.dataset.search=(a.map+' '+(a.station?.clan_tag||'libre')).toLowerCase();tile.dataset.phase=a.station?.state||'free';const art=el('span','⬡','gg-station-icon');art.setAttribute('aria-hidden','true');tile.append(art);if(local)tile.append(el('small','MAPA ACTUAL'));
    tile.append(el('h3',a.map+' · Asteroide '+a.id.split(':')[1]),el('p','X: '+a.x+' · Y: '+a.y),el('p',a.station?'Clan '+a.station.clan_tag+' · '+({building:'En construcción',vulnerable:'Vulnerable',protected:'Deflector activo'}[a.station.state]||a.station.state):'Libre'));
    if(local)tile.append(button('VOLAR AL ASTEROIDE',()=>{try{window.gg115Travel(a);modal.close();}catch(e){status.textContent=e.message;}}));
@@ -490,8 +771,8 @@ async function stationMenu(){
    if(!a.station&&local&&d.canManage){
     const details=el('details');details.append(el('summary','Configurar módulos'));details.append(window.ggCBSVisual.builder({inventory:d.inventory,catalog:d.catalog,enabled:d.constructionEnabled,onBuild:({moduleIds,minutes})=>run({action:'build',asteroidId:a.id,minutes,moduleIds})}));tile.append(details);
    }grid.append(tile);}
-  search.oninput=()=>{const q=search.value.trim().toLowerCase();for(const tile of grid.children)tile.hidden=!tile.dataset.search.includes(q);};body.append(grid,el('p','Módulos disponibles: '+d.inventory.length));if(d.broken?.length){body.append(el('h3','Módulos recuperados · rotos'));for(const item of d.broken)body.append(el('p',item.code+' · Nv. '+item.level+' · reparación pendiente'));}
- }catch(e){if(modal?.open&&mode==='Estaciones CBS')body.replaceChildren(el('p',e.message));}
+  search.oninput=()=>{const q=search.value.trim().toLowerCase();for(const tile of grid.children)tile.hidden=!tile.dataset.search.includes(q);};mount.append(grid,el('p','Módulos disponibles: '+d.inventory.length));if(d.broken?.length){mount.append(el('h3','Módulos recuperados · rotos'));for(const item of d.broken)mount.append(el('p',item.code+' · Nv. '+item.level+' · reparación pendiente'));}
+ }catch(e){if(modal?.open&&mode==='Estaciones CBS')mount.replaceChildren(el('p',e.message));}
 }
 function createBoosterJournal(storage){
  const key=id=>'gg.booster.pending.v232:'+id;
@@ -499,22 +780,50 @@ function createBoosterJournal(storage){
  return {load(id){try{const r=JSON.parse(storage.getItem(key(id))||'null');return valid(id,r)?r:null;}catch{return null;}},save(id,r){if(!id)throw Error('Cuenta no disponible');if(r===null)storage.removeItem(key(id));else if(valid(id,r))storage.setItem(key(id),JSON.stringify(r));else throw Error('Solicitud inválida');}};
 }
 const boosterJournal=createBoosterJournal({getItem:k=>sessionStorage.getItem(k),setItem:(k,v)=>sessionStorage.setItem(k,v),removeItem:k=>sessionStorage.removeItem(k)});
-let boosterView=0;
+let boosterView=0,showAllBoosters=true,applyBoosterTimes=null;
+window.addEventListener('gg:boosterTimes',e=>applyBoosterTimes?.(e.detail));
 async function boosterMenu(){
  const generation=++boosterView,accountId=state?.accountId,current=()=>modal?.open&&mode==='Boosters'&&generation===boosterView&&state?.accountId===accountId;
  body.replaceChildren(el('h2','Boosters'),el('p','Cargando…'));
  try{const d=await api('boosters');if(!current())return;const pending=boosterJournal.load(accountId);
-  body.replaceChildren(el('h2','Boosters'),el('p','Compra y activación inmediata · 10.000 Uridium / 10 h. Si ya está activo, se suman las horas. Los compartidos benefician a aliados cercanos.'));
-  if(pending)body.append(el('p','Operación pendiente: '+pending.code+' · confirma la misma solicitud antes de realizar otra.'));const grid=el('div',null,'gg13-grid gg-booster-grid'),names={damage:'Daño',xp:'Experiencia',honor:'Honor',hp:'Vida',repair:'Reparación',box:'Recursos',shield:'Escudo'};
-  const duration=s=>Math.floor(s/3600)+' h '+Math.floor(s%3600/60)+' min';
-  for(const item of d.catalog){const tile=el('section',null,'gg13-tile gg-booster-card'),remaining=Math.max(0,Math.ceil(((d.active[item.code]||0)-Date.now())/1000)),stock=(d.stock[item.code]||0)+(item.legacy?d.stock[item.legacy]||0:0)+(item.code==='MUL-B03'?Number(state.ammo.find(a=>a.code==='MUL-B03')?.quantity||0)*18000:0);
-   tile.dataset.active=String(remaining>0);const icon=window.ggShopVisual.boosterArt(item);const effects=el('div',null,'gg-reward-cards');for(const [k,v] of Object.entries(item.effects)){const chip=el('div',null,'gg-reward-chip');chip.append(el('strong','+'+Math.round(v*100)+'%'),el('small',names[k]||k));effects.append(chip);}const head=el('div',null,'gg-booster-head'),info=el('div');info.append(el('h3',item.name),el('small',item.code),effects);head.append(icon,info);tile.append(head);if(item.rewardKind)tile.append(el('p','Recompensas ×2 · '+(item.rewardKind==='mission'?'al reclamar misiones':'cajas de bonificación')+' · 7 días por paquete'));if(item.premium)tile.append(el('p',d.premiumActivationEnabled?'Premium · activa el tiempo disponible':'Premium · activación restringida durante pruebas'));
-   if(Object.keys(item.shared).length)tile.append(el('p','Aliados: '+Object.entries(item.shared).map(([k,v])=>names[k]+' +'+Math.round(v*100)+'%').join(' · ')));
-   const time=el('section',null,'gg-booster-time');time.append(el('strong',remaining>0?'ACTIVO · '+duration(remaining):'INACTIVO'));if(stock>0)time.append(el('small',' · Reservado: '+duration(stock)));tile.append(time);
+  const filter=el('input');filter.type='checkbox';filter.checked=showAllBoosters;
+  const caption=el('label',null,'gg-boost-filter');caption.append(filter,document.createTextNode('Mostrar todos los potenciadores'));
+  const grid=el('div',null,'gg-boost-list'),empty=el('p','Sin potenciadores activos.');
+  body.replaceChildren(el('h2','Potenciadores'),caption,grid,empty);
+  if(pending)body.insertBefore(el('p','Operación pendiente: '+pending.code),grid);
+  const names={damage:'Daño',xp:'Experiencia',honor:'Honor',hp:'Vida',repair:'Reparación',box:'Recursos',shield:'Escudo'};
+  const rows=[],active={...d.active};let origin=performance.now(),serverNow=d.now;
+  function tick(){
+   const now=serverNow+performance.now()-origin;let visible=0;
+   for(const {item,tile,time} of rows){
+    const seconds=Math.max(0,Math.ceil(((active[item.code]||0)-now)/1000));
+    const text=seconds?[Math.floor(seconds/3600),Math.floor(seconds/60)%60,seconds%60].map(n=>String(n).padStart(2,'0')).join(':'):'Inactivo';
+    if(time.textContent!==text)time.textContent=text;
+    tile.dataset.active=String(seconds>0);
+    tile.hidden=!showAllBoosters&&!seconds&&pending?.code!==item.code;
+    if(!tile.hidden)visible++;
+   }
+   empty.hidden=visible>0;
+  }
+  filter.onchange=()=>{showAllBoosters=filter.checked;tick();};
+  for(const item of d.catalog){
+   const tile=el('section',null,'gg-boost-row'),info=el('div'),time=el('span',null,'gg-boost-clock');
+   const stock=item.premium?(d.stock[item.code]||0)+(d.stock[item.legacy]||0):0;
+   const effects=Object.entries(item.effects).map(([key,v])=>'+'+Math.round(v*100)+'% '+names[key]);
+   if(item.rewardKind)effects.push('+'+Math.round((item.multiplier-1)*100)+'% recompensas');
+   if(item.premium)effects.push('Beneficios Premium');
+   for(const v of Object.values(item.shared))effects.push('Aliados +'+Math.round(v*100)+'%');
+   info.append(el('strong',item.name),el('span',effects.join(' · ')),time);
+   if(stock)info.append(el('small','Reserva Premium: '+Math.floor(stock/3600)+' h'));
+   tile.title=item.code;tile.append(window.ggShopVisual.boosterArt(item),info);rows.push({item,tile,time});
    const run=async action=>{if(busy||!current()||!accountId)return;const saved=boosterJournal.load(accountId);if(saved&&(saved.code!==item.code||saved.action!==action)){status.textContent='Confirma primero la operación pendiente';return;}const req=saved||{action,code:item.code,requestId:crypto.randomUUID(),expectedAccountId:accountId};busy=true;let message='';try{boosterJournal.save(accountId,req);await window.gg112Booster(req);boosterJournal.save(accountId,null);message=action==='buy'?'Compra confirmada: booster activo':'Activación confirmada';if(current())await refresh();}catch(e){if(e.retryable===false){try{boosterJournal.save(accountId,null);}catch{}}message=e.message;}finally{busy=false;if(current()){await boosterMenu();if(modal?.open&&mode==='Boosters'&&state?.accountId===accountId&&message)status.textContent=message;}}};
-   if(item.price){const buy=button(pending?.code===item.code&&pending.action==='buy'?'CONFIRMAR COMPRA PENDIENTE':(remaining>0?'AÑADIR ':'COMPRAR ')+Math.floor(item.seconds/3600)+' h · '+fmt(item.price)+' U',()=>run('buy'));buy.disabled=!!pending&&!(pending.code===item.code&&pending.action==='buy');tile.append(buy);}
+   if(item.price){const buy=button(pending?.code===item.code&&pending.action==='buy'?'CONFIRMAR COMPRA PENDIENTE':'+'+Math.floor(item.seconds/3600)+' h · '+fmt(item.price)+' U',()=>run('buy'));buy.title='Comprar '+item.name;buy.disabled=!!pending&&!(pending.code===item.code&&pending.action==='buy');tile.append(buy);}
    const activate=button('ACTIVAR TIEMPO',()=>run('activate'));activate.disabled=pending?!(pending.code===item.code&&pending.action==='activate'):stock<=0||(!!item.premium&&!d.premiumActivationEnabled);if(pending?.code===item.code&&pending.action==='activate')activate.textContent='CONFIRMAR ACTIVACIÓN PENDIENTE';if(item.premium&&!d.premiumActivationEnabled&&!(pending?.code===item.code&&pending.action==='activate'))activate.textContent='TIEMPO RESERVADO';if(stock>0||(pending?.code===item.code&&pending.action==='activate'))tile.append(activate);grid.append(tile);
-  }body.append(grid);status.textContent='Uridium: '+fmt(d.balance.uridium);
+  }
+  tick();status.textContent='Uridium: '+fmt(d.balance.uridium);
+  const update=payload=>{if(!current())return;Object.assign(active,payload.active);serverNow=payload.now;origin=performance.now();tick();};
+  applyBoosterTimes=update;
+  const timer=setInterval(()=>{if(current())tick();else{clearInterval(timer);if(applyBoosterTimes===update)applyBoosterTimes=null;}},1000);
  }catch(e){if(modal?.open&&mode==='Boosters')body.replaceChildren(el('p',e.message));}
 }
 function mineMenu(){
@@ -523,7 +832,7 @@ function mineMenu(){
  const grid=el('div',null,'gg13-grid');
  for(const m of cat.mines||[]){const tile=el('section',null,'gg13-tile'),n=Number(state.ammo.find(a=>a.code===m.id)?.quantity||0);tile.append(el('h3',m.id),el('p',details[m.id]),el('p',fmt(n)+' disponibles'));
  const b=button('COLOCAR',async()=>{if(busy)return;busy=true;try{await window.gg18Mine(m.id);modal.close();}catch(e){status.textContent=e.message;}finally{busy=false;}});b.disabled=n===0;tile.append(b);grid.append(tile);}
- const emp=el('section',null,'gg13-tile'),stock=Number(state.ammo.find(a=>a.code==='EMP')?.quantity||0);emp.append(el('h3','EMP-01'),el('p','Limpia efectos negativos y desorienta aliens durante 3 s · recarga 35 s'),el('p',fmt(stock)+' disponibles · tecla E'));const fire=button('ACTIVAR EMP',async()=>{if(busy)return;busy=true;try{await window.gg110Emp();modal.close();}catch(e){status.textContent=e.message;}finally{busy=false;}});fire.disabled=stock===0;emp.append(fire);grid.append(emp);
+ const emp=el('section',null,'gg13-tile'),stock=Number(state.ammo.find(a=>a.code==='EMP')?.quantity||0);emp.append(el('h3','EMP-01'),el('p','Limpia efectos negativos y rompe la selección enemiga durante 5 s · recarga propia 35 s'),el('p',fmt(stock)+' disponibles · tecla E'));const fire=button('ACTIVAR EMP',async()=>{if(busy)return;busy=true;try{await window.gg110Emp();modal.close();}catch(e){status.textContent=e.message;}finally{busy=false;}});fire.disabled=stock===0;emp.append(fire);grid.append(emp);
  body.append(grid);
 }
 let abilityRefresh=null,adminRefresh=null;
@@ -531,41 +840,105 @@ window.addEventListener('gg18:abilityState',e=>{if(modal?.open&&mode==='Habilida
 function abilityMenu(){
  const p=window.gg15Pilot?.();body.replaceChildren(el('h2','Habilidades'));
  if(!p){body.append(el('p','Entra en una partida.'));return;}
- const definitions={aegis:[['repair-hp','Reparar PV','20.000/s propio o 40.000/s aliado · 7 s'],['repair-shield','Reparar escudo','15.000/s propio o 25.000/s aliado · 5 s'],['repair-pod','Cápsula de reparación','18.000 PV/s · 10 s']],citadel:[['draw-fire','Atraer fuego','Atrae NPC a 500 unidades · 5 s'],['fortify','Atrincherarse','Daño recibido -50 % · inmóvil · 10 s'],['protect','Protección','Absorbe 25 % del daño del grupo · 10 s'],['travel','Viaje','Velocidad +50 % · 5 s']],spearhead:[['recon','Reconocimiento','Alcance del radar ×2 · 30 s'],['jam','JAM-X','Bloquea habilidades enemigas · 8 s'],['mark','Marca de objetivo','Daño del grupo +5 % · 15 s'],['ultimate-cloak','Camuflaje Definitivo','Invisible hasta disparar · 15 s']]};
- const grid=el('div',null,'gg13-grid gg-ability-grid'),rows=[];
- const skillIcon=code=>{const repair=['repair-hp','repair-shield','repair-pod','nano-repair'].includes(code),defense=['fortify','protect','fortress','prism'].includes(code),move=['travel','afterburner'].includes(code),stealth=['ultimate-cloak','recon'].includes(code);const color=repair?'#71e3a2':defense?'#68b4ff':move?'#e7c579':stealth?'#b58cff':'#ff7d65';const n=el('span',repair?'✚':defense?'⬡':move?'➤':stealth?'◉':'✦','gg-skill-icon');n.style.setProperty('--skill-color',color);n.setAttribute('aria-hidden','true');return n;};
- const designSkills={Diminisher:['weaken','Debilitar escudos','Daño al escudo por láser +50 % · 15 s'],Sentinel:['fortress','Fortaleza','Daño al escudo -30 % · 35 s'],Solace:['nano-repair','Nano-Clúster','Repara 35 % de PV propios y 15 % del grupo'],Spectrum:['prism','Escudo prismático','Láser recibido -90 % · propio -25 % · 10 s'],Venom:['singularity','Singularidad II','Daño creciente directo al casco · 35 s'],Lightning:['afterburner','Postcombustión','Empuje durante 5 s']};const available=[...(definitions[p.ship]||[]),...(designSkills[p.design]?[designSkills[p.design]]:[])];for(const [code,name,desc] of available){const tile=el('section',null,'gg13-tile'),info=el('p','Disponible'),b=button('ACTIVAR',async()=>{if(busy)return;busy=true;b.disabled=true;try{await window.gg18Ability(code);status.textContent=name+' activada';modal.close();}catch(e){status.textContent=e.message;}finally{busy=false;}});tile.classList.add('gg-ability-card');info.classList.add('gg-ability-status');tile.append(skillIcon(code),el('h3',name),el('p',desc),info,b);grid.append(tile);rows.push({code,info,b});}
- if(rows.length)body.append(grid);else body.append(el('p','Este casco no dispone de habilidades propias.'));
- abilityRefresh=q=>{const now=Date.now();for(const {code,info,b} of rows){const a=q.abilities?.[code],active=Math.max(0,Math.ceil(((a?.until||0)-now)/1000)),cool=Math.max(0,Math.ceil(((a?.readyAt||0)-now)/1000));const message=active?'ACTIVA · '+active+' s':cool?'Recarga · '+cool+' s':q.jamUntil>now?'Bloqueada por JAM-X':'Disponible';if(info.textContent!==message)info.textContent=message;const phase=active?'active':cool?'cooldown':q.jamUntil>now?'blocked':'ready';if(info.dataset.phase!==phase)info.dataset.phase=phase;const disabled=busy||!!cool||q.jamUntil>now;if(b.disabled!==disabled)b.disabled=disabled;}};abilityRefresh(p);
+
+ const select=el('select');select.setAttribute('aria-label','Habilidad');
+ const available=hangarAbilities207(p.ship,p.design);
+ if(p.godAllowed)available.unshift(['admin-kami','Kamikaze de prueba']);
+ for(const [id,name] of available){const option=el('option',name);option.value=id;select.append(option);}
+ if(!available.length){body.append(el('p','Este casco no dispone de habilidades propias.'));return;}
+ const activate=button('Activar',async()=>{
+  if(select.value==='admin-kami'){window.ggAdminKamikaze?.();return;}
+  activate.disabled=true;
+  try{await window.gg18Ability(select.value);}catch(e){status.textContent=e.message;}
+  finally{abilityRefresh(window.gg15Pilot?.());}
+ });
+ abilityRefresh=q=>{
+  const skill=q?.abilities?.[select.value],now=Date.now();
+  activate.disabled=select.value!=='admin-kami'&&(!q||q.jamUntil>now||skill?.readyAt>now||skill?.until>now);
+ };
+ select.onchange=()=>abilityRefresh(window.gg15Pilot?.());
+ body.append(select,activate);abilityRefresh(p);
 }
 function adminController(){
- const p=window.gg15Pilot?.();body.replaceChildren(el('h2','Controlador de administrador'));adminRefresh=null;
+ const p=window.gg15Pilot?.();body.replaceChildren();adminRefresh=null;
  if(!p?.godAllowed){body.append(el('p','Acceso reservado.'));return;}
- {let enabled=!!p.godMode;
- const tile=el('section',null,'gg13-tile'),label=el('h3','DIOS'),info=el('p'),b=button('',async()=>{
-  if(busy)return;busy=true;b.disabled=true;
-  try{enabled=await window.gg17God(!enabled);draw();status.textContent=enabled?'DIOS ACTIVADO':'DIOS DESACTIVADO';}catch(e){status.textContent=e.message;}finally{busy=false;b.disabled=false;}
- });
- function draw(){info.textContent=enabled?'ACTIVA · Sin daño de NPC ni jugadores':'INACTIVA';b.textContent=enabled?'DESACTIVAR DIOS':'ACTIVAR DIOS';b.style.color=enabled?'#70ffa5':'';b.setAttribute('aria-pressed',String(enabled));}
- tile.classList.add('gg-admin-controls');
- tile.append(label,info,el('p','Sin coste, duración ni recarga. Permanece activa entre mapas y puertas hasta desactivarla o cerrar sesión.'),b);body.append(tile);draw();
- const mapBox=el('section',null,'gg13-tile gg-admin-controls'),pick=el('select'),note=el('p','Cargando mapas…');
- pick.setAttribute('aria-label','Mapa de destino');pick.disabled=true;
- const jump=button('SALTAR AL MAPA',async()=>{if(busy||!pick.value)return;busy=true;jump.disabled=true;pick.disabled=true;try{const r=await window.ggAdminMapJump(pick.value);status.textContent='Salto confirmado: '+r.map;modal.close();}catch(e){status.textContent=e.message;}finally{busy=false;pick.disabled=false;jump.disabled=!pick.value;}});
- jump.disabled=true;mapBox.append(el('h3','SALTO ADMINISTRATIVO'),note,pick,jump);body.append(mapBox);
- window.ggAdminMapList().then(r=>{if(!mapBox.isConnected)return;const placeholder=el('option','Selecciona un mapa');placeholder.value='';pick.append(placeholder);
- for(const map of r.maps){const op=el('option',map+(map===r.current?' · actual':''));op.value=map;op.disabled=map===r.current;pick.append(op);}
- pick.value='';pick.disabled=false;note.textContent='Mapa actual: '+r.current+' · Sin coste ni requisito de nivel';pick.onchange=()=>{jump.disabled=!pick.value||busy;};
- }).catch(e=>{if(mapBox.isConnected)note.textContent=e.message;});
- const shotTile=el('section',null,'gg13-tile gg-admin-controls'),shotInfo=el('p');let oneShot=!!p.oneShot;
- const shotButton=button('',async()=>{if(busy)return;busy=true;shotButton.disabled=true;try{oneShot=await window.ggAdminOneShot(!oneShot);drawShot();status.textContent='Daño de prueba actualizado';}catch(e){status.textContent=e.message;}finally{busy=false;shotButton.disabled=false;}});
- function drawShot(){shotInfo.textContent=oneShot?'ACTIVO':'INACTIVO';shotButton.textContent=oneShot?'DESACTIVAR':'ACTIVAR';shotButton.setAttribute('aria-pressed',String(oneShot));}
- shotTile.append(el('h3','Daño de un golpe'),shotInfo,el('p','Prueba contra NPC normales y de portales; no afecta a pilotos ni jefes protegidos. Requiere láser y munición de daño.'),shotButton);body.append(shotTile);drawShot();
- const events=el('section',null,'gg13-tile gg-admin-controls'),link=el('a','ABRIR CONTROL DE EVENTOS');link.href='/admin';link.target='_blank';link.rel='noopener noreferrer';events.append(el('h3','Eventos'),el('p','Activa, desactiva y programa eventos desde el panel protegido de administración.'),link);body.append(events);
- adminRefresh=q=>{if(!busy&&q.godAllowed){if(enabled!==!!q.godMode){enabled=!!q.godMode;draw();}if(oneShot!==!!q.oneShot){oneShot=!!q.oneShot;drawShot();}}};
-
+ const style=el('style',`
+ .gg13 .gg-control143{max-width:700px;margin:auto;padding:18px;border:1px solid #655634;border-radius:12px;background:#17191d;color:#f4f2ec}
+ .gg13 .gg-control143 h2{margin:0 0 5px;color:#efd38f;font-size:19px}
+ .gg13 .gg-control143 h3{margin:0;font-size:15px;color:#f4f2ec}
+ .gg13 .gg-control143 p{margin:4px 0;color:#aeb3bc;font-size:12px;line-height:1.45}
+ .gg13 .gg-control143 .gc-row{display:grid;grid-template-columns:26px minmax(0,1fr) auto;align-items:center;gap:11px;padding:13px 0;border-top:1px solid #34363b}
+ .gg13 .gg-control143 .gc-icon{color:#d7b35f;font-size:22px;text-align:center}
+ .gg13 .gg-control143 .gc-switch{display:flex;gap:7px;align-items:center;justify-content:flex-end;min-width:98px;border:0;background:transparent;box-shadow:none;padding:4px;color:#bfc4cb;font-size:11px}
+ .gg13 .gg-control143 .gc-track{display:block;width:44px;height:23px;border:1px solid #777b84;border-radius:15px;background:#35383e;padding:2px;box-sizing:border-box}
+ .gg13 .gg-control143 .gc-knob{display:block;width:17px;height:17px;border-radius:50%;background:#d1d5db;transition:transform .16s}
+ .gg13 .gg-control143 [aria-checked=true]{color:#83e1ab}
+ .gg13 .gg-control143 [aria-checked=true] .gc-track{background:#237346;border-color:#62c68b}
+ .gg13 .gg-control143 [aria-checked=true] .gc-knob{transform:translateX(20px);background:#fff}
+ .gg13 .gg-control143 button:disabled{opacity:.48;cursor:not-allowed}
+ .gg13 .gg-control143 .gc-action{font-size:11px;white-space:normal;max-width:130px;padding:8px;color:#f2d68f;border:1px solid #8b7440;border-radius:6px;background:#25231d;text-decoration:none;text-align:center}
+ .gg13 .gg-control143 .gc-map{display:flex;flex-wrap:wrap;gap:8px;padding:0 0 12px 37px}
+ .gg13 .gg-control143 .gc-map select{min-width:140px;flex:1}
+ .gg13 .gg-control143 .gc-status{min-height:19px;color:#f2d68f}
+ @media(max-width:470px){.gg13 .gg-control143{padding:10px}.gg13 .gg-control143 .gc-row{gap:7px;grid-template-columns:20px minmax(0,1fr) auto}.gg13 .gg-control143 .gc-switch{min-width:70px}.gg13 .gg-control143 .gc-action{max-width:95px}.gg13 .gg-control143 .gc-map{padding-left:27px}}
+ `);
+ const panel=el('section',null,'gg-control143'),feedback=el('p','','gc-status');feedback.setAttribute('role','status');
+ panel.append(el('h2','GOLD GAMING · CONTROLADOR'),el('p','Cuenta autorizada: '+p.name+' · Herramientas de prueba'),feedback);body.append(style,panel);
+ let allowed=true;const switches=[];let mapReady=false;
+ function announce(message){if(panel.isConnected){feedback.textContent=message;status.textContent=message;}}
+ function row(icon,title,description,action){const root=el('div',null,'gc-row'),symbol=el('span',icon,'gc-icon'),copy=el('div');symbol.setAttribute('aria-hidden','true');copy.append(el('h3',title),el('p',description));root.append(symbol,copy,action);panel.append(root);}
+ function toggle(icon,title,description,key,request){
+  let value=!!p[key];const b=button('',async()=>{if(busy||!allowed)return;busy=true;sync();try{const result=await request(!value);value=result===true;draw();announce(title+(value?' activado':' desactivado'));}catch(e){announce(e.message);}finally{busy=false;sync();}});
+  b.className='gc-switch';b.setAttribute('role','switch');b.setAttribute('aria-label',title);const label=el('span'),track=el('span',null,'gc-track');track.append(el('span',null,'gc-knob'));b.append(label,track);
+  function draw(){const state=String(value);if(b.getAttribute('aria-checked')!==state)b.setAttribute('aria-checked',state);const word=value?'ACTIVO':'OFF';if(label.textContent!==word)label.textContent=word;}
+  switches.push({b,update(q){value=!!q[key];draw();}});row(icon,title,description,b);draw();
  }
+ toggle('◇','Modo DIOS','Inmunidad al daño de NPC y pilotos. Se reinicia al cerrar sesión.','godMode',v=>window.gg17God(v));
+ toggle('⊕','Daño de un golpe','Elimina NPC de un disparo. No afecta a pilotos ni jefes protegidos.','oneShot',v=>window.ggAdminOneShot(v));
+ const mapBox=el('div',null,'gc-map'),pick=el('select');pick.setAttribute('aria-label','Mapa de destino');mapBox.hidden=true;mapBox.style.display='none';
+ const mapToggle=button('Elegir mapa',()=>{if(busy||!allowed)return;mapBox.hidden=!mapBox.hidden;mapBox.style.display=mapBox.hidden?'none':'flex';mapToggle.setAttribute('aria-expanded',String(!mapBox.hidden));if(!mapBox.hidden)pick.focus();});mapToggle.className='gc-action';mapToggle.setAttribute('aria-expanded','false');
+ row('◎','Salto de mapa','Selecciona un sector y confirma el salto administrativo.',mapToggle);
+ const jump=button('Saltar',async()=>{if(busy||!allowed||!mapReady||!pick.value)return;busy=true;sync();try{const result=await window.ggAdminMapJump(pick.value);announce('Salto confirmado: '+result.map);modal.close();}catch(e){announce(e.message);}finally{busy=false;sync();}});jump.className='gc-action';mapBox.append(pick,jump);panel.append(mapBox);pick.onchange=sync;
+ const gateBox=el('div',null,'gc-map'),gatePick=el('select');
+ gatePick.setAttribute('aria-label','Puerta galactica activa');gatePick.hidden=true;
+ const gateAction=button('Entrar',async()=>{
+  if(busy||!allowed)return;
+  busy=true;gateAction.disabled=true;
+  try{
+   const visiting=gateAction.dataset.visiting==='1';
+   await window.ggAdminGateVisit(visiting?{action:'leave'}:{action:'visit',id:gatePick.value});
+   modal.close();
+  }catch(error){announce(error.message);}finally{busy=false;gateAction.disabled=false;}
+ });
+ gateAction.className='gc-action';gateAction.hidden=true;
+ const gates=button('Ver puertas',async()=>{
+  if(busy||!allowed)return;
+  try{
+   const list=await window.ggAdminGateVisit({action:'list'});
+   gatePick.replaceChildren();
+   for(const gate of list.gates){
+    const option=el('option',gate.name+' | '+gate.gate.toUpperCase()+' | Oleada '+gate.wave);
+    option.value=gate.id;gatePick.append(option);
+   }
+   gatePick.hidden=list.visiting||!list.gates.length;
+   gateAction.hidden=!list.visiting&&!list.gates.length;
+   gateAction.dataset.visiting=list.visiting?'1':'0';
+   gateAction.textContent=list.visiting?'Volver al mapa':'Entrar';
+   if(gateAction.hidden)announce('No hay puertas activas.');
+  }catch(error){announce(error.message);}
+ });
+ gates.className='gc-action';
+ row('+','Puertas galacticas','Ayuda contra NPC en la puerta de otro piloto. El progreso se guarda para su dueño.',gates);
+ gateBox.append(gatePick,gateAction);panel.append(gateBox);
+ const kami=button('Detonar',()=>{if(!allowed||busy)return;const original=document.querySelector('.gg-pet-kami');if(!original||original.disabled){announce('Activa el P.E.T. y equipa el módulo Kamikaze primero.');return;}original.click();announce('Solicitud enviada al P.E.T.; revisa el aviso del juego.');});kami.className='gc-action';
+ row('ϟ','Kamikaze especial','Detonación de prueba. Requiere P.E.T. y módulo disponible.',kami);
+ const link=el('a','Abrir panel','gc-action');link.href='/admin';link.target='_blank';link.rel='noopener noreferrer';row('⚙','Control de eventos','Uridium ×2, Galaxy Gates y programación. Acceso administrativo protegido.',link);
+ function sync(){for(const item of switches)item.b.disabled=busy||!allowed;mapToggle.disabled=busy||!allowed;pick.disabled=busy||!allowed||!mapReady;jump.disabled=busy||!allowed||!mapReady||!pick.value;kami.disabled=busy||!allowed;link.hidden=!allowed;}
+ const placeholder=el('option','Cargando mapas…');placeholder.value='';pick.append(placeholder);sync();
+ window.ggAdminMapList().then(r=>{if(!panel.isConnected||!allowed)return;placeholder.textContent='Selecciona un mapa';for(const map of r.maps){const option=el('option',map+(map===r.current?' · actual':''));option.value=map;option.disabled=map===r.current;pick.append(option);}mapReady=true;sync();}).catch(e=>{if(panel.isConnected){placeholder.textContent='Mapas no disponibles';announce(e.message);}});
+ adminRefresh=q=>{if(!panel.isConnected)return;allowed=!!q?.godAllowed;if(!allowed){panel.hidden=true;modal.close();return;}if(!busy){for(const item of switches)item.update(q);sync();}};
 }
+
 const oreColors={prometium:'#f36a42',endurium:'#8dc7e7',terbium:'#d7d75a',prometid:'#f2addc',duranium:'#73e0ab',promerium:'#ffbc52',seprom:'#b38bff',xenomit:'#c1e2ef',paladio:'#b3d2f1'};
 function oreCard(code,count){const tile=el('section',null,'gg-ore-card');const art=el('span',null,'gg-mineral-art');art.style.setProperty('--mineral-color',oreColors[code]||'#92a9c1');art.append(el('span'),el('span'),el('span'));art.setAttribute('aria-hidden','true');tile.append(el('strong',code.charAt(0).toUpperCase()+code.slice(1)),art,el('b',fmt(count||0)));tile.title=code+' · '+fmt(count||0)+' disponibles';return tile;}
 function refineryTabs(current){const nav=el('div',null,'gg-pilot-tabs');for(const [key,label] of [['Refinación','REFINERÍA'],['Potenciación','MEJORAR']]){const b=button(label,()=>{if(busy||mode===key)return;mode=key;if(key==='Potenciación')upgradeMenu();else mineralMenu(key);});b.setAttribute('aria-pressed',String(current===key));nav.append(b);}return nav;}
@@ -583,6 +956,7 @@ async function upgradeMenu(){
  }draw();
  }catch(e){if(modal?.open&&mode==='Potenciación')body.append(el('p',e.message));}
 }
+let skylabSelected='solar',skylabAutoRefine=false;
 async function mineralMenu(tab){
  body.replaceChildren(el('h2',tab),el('p','Cargando recursos…'));
  try{let data=await api('minerals'),stationData=await api('stations').catch(()=>null);
@@ -597,13 +971,94 @@ async function mineralMenu(tab){
   function qtyButton(tile,label,action,code,max,step=1,extra=()=>({})){const q=quantity(max,step),b=button(label,()=>{if(q.checkValidity())run(action,{code,quantity:Number(q.value),...extra()});});b.disabled=max<step;tile.append(q,b);}
   const grid=el('div',null,'gg13-grid gg-mineral-grid');const colors={prometium:'#e76c53',endurium:'#72b7e8',terbium:'#e6c96c',prometid:'#bd90df',duranium:'#73d4b5',promerium:'#d6b471',seprom:'#7fd1ed',xenomit:'#c1e2ef',paladio:'#9dc2f1'};function mineralTile(code){const tile=el('section',null,'gg13-tile gg-mineral-card');const art=el('span',null,'gg-mineral-art');art.style.setProperty('--mineral-color',colors[code]||'#92a9c1');art.append(el('span'),el('span'),el('span'));art.setAttribute('aria-hidden','true');tile.append(art);return tile;}
   if(tab==='Skylab'){
-   const power=el('section',null,'gg-social-summary'),meter=el('progress');meter.max=Math.max(1,data.metrics.power);meter.value=data.metrics.used;meter.setAttribute('aria-label','Consumo energético');power.append(el('strong','Energía '+fmt(data.metrics.used)+' / '+fmt(data.metrics.power)),meter,el('p','Rendimiento '+fmt(Math.round(data.metrics.efficiency*100))+' %'),el('small','Producción de prueba; mejoras de módulos pendientes.'));body.append(power);const auto=el('input');auto.type='checkbox';auto.disabled=!data.premium;const autoLabel=el('label',' Autorrefinar toda la bodega al entregar (consume minerales y créditos; incluye Seprom).');autoLabel.prepend(auto);body.append(el('p',data.premium?'Premium: 6 min por cada 100 unidades':'Normal: 12 min por cada 100 unidades'),autoLabel);if(data.lab.shipment){const t=data.lab.shipment;body.append(el('p',t.code+' × '+fmt(t.quantity)+' · '+(t.blocked?'Entrega pendiente: libera bodega':'Llegada: '+new Date(t.readyAt).toLocaleString('es-CL'))));}if(data.lab.lastDelivery){const t=data.lab.lastDelivery;body.append(el('p','Última entrega: '+t.code+' × '+fmt(t.quantity)+' · Refinado: '+fmt(t.fee)+' créditos'));}
-   for(const [code,level] of Object.entries(data.lab.levels)){
-    const tile=mineralTile(code);tile.append(el('h3',code.toUpperCase()),el('p','Nivel '+level));
-    if(Object.hasOwn(data.lab.enabled,code)){const enabled=data.lab.enabled[code],stock=data.lab.stock[code]||0;
-     tile.dataset.enabled=String(enabled);const meter=el('progress');meter.max=Math.max(1,data.limits[code]);meter.value=stock;meter.setAttribute('aria-label','Almacenamiento '+code);tile.append(el('p',(enabled?'Activo':'Apagado')+' · '+fmt(data.rates[code])+'/h'),el('p',fmt(stock)+' / '+fmt(data.limits[code])),meter,button(enabled?'APAGAR':'ACTIVAR',()=>run('toggle',{code,enabled:!enabled})));
-     qtyButton(tile,'TRANSPORTAR','transfer',code,data.lab.shipment?0:Math.min(stock,code==='xenomit'?1000000:Math.max(0,data.capacity-data.cargoUsed)),1,()=>({autoRefine:auto.checked}));
-    }grid.append(tile);
+   const dashboard=el('section',null,'gg-skylab'),stocks=el('div',null,'gg-skylab-stock');
+   const diagram=el('div',null,'gg-skylab-diagram'),left=el('div'),right=el('div');
+   const core=el('div',null,'gg-skylab-core'),detail=el('section',null,'gg-skylab-detail');
+   const names={solar:'Energía solar',basic:'Módulo Base',storage:'Almacén',transport:'Transporte',
+    prometium:'Recolector Prometium',endurium:'Recolector Endurium',terbium:'Recolector Terbium',
+    prometid:'Refinería Prometid',duranium:'Refinería Duranium',promerium:'Refinería Promerium',
+    seprom:'Refinería Seprom',xenomit:'Módulo Xenomit'};
+   const resources=['prometium','endurium','terbium','prometid','duranium','xenomit','promerium','seprom'];
+   const controls=new Map(),auto=el('input');
+   auto.type='checkbox';auto.disabled=!data.premium;auto.checked=skylabAutoRefine&&data.premium;
+   auto.onchange=()=>{skylabAutoRefine=auto.checked;};
+   for(const code of resources){
+    const stock=data.lab.stock[code]||0,limit=data.limits[code]||0;
+    const chip=button('',()=>selectModule(code)),meter=el('progress');
+    chip.style.setProperty('--ore',colors[code]);meter.max=Math.max(1,limit);meter.value=stock;
+    meter.setAttribute('aria-label','Almacén de '+code);
+    chip.append(el('strong',code),el('span',fmt(stock)+' / '+fmt(limit)),meter);
+    stocks.append(chip);
+   }
+   for(const code of ['solar','basic','storage','transport','prometium','endurium','terbium','prometid','duranium','xenomit','promerium','seprom']){
+    const control=button('',()=>selectModule(code));
+    const production=Object.hasOwn(data.lab.enabled,code);
+    control.append(el('strong',names[code]),el('small','Nv. '+data.lab.levels[code]+
+     (production?' · '+(data.lab.enabled[code]?fmt(data.rates[code]||0)+'/h':'Apagado'):'')));
+    controls.set(code,control);
+    (['solar','storage','transport','prometium','endurium','terbium'].includes(code)?left:right).append(control);
+   }
+   core.setAttribute('aria-hidden','true');
+   core.append(el('i'),el('i'),el('i'),el('i'),el('i'));
+   diagram.append(left,core,right);
+   const power=el('div',null,'gg-skylab-power'),meter=el('progress');
+   meter.max=Math.max(1,data.metrics.power);meter.value=data.metrics.used;
+   meter.setAttribute('aria-label','Consumo energético');
+   power.append(el('strong','Energía '+fmt(data.metrics.used)+' / '+fmt(data.metrics.power)),
+    meter,el('span','Rendimiento '+fmt(Math.round(data.metrics.efficiency*100))+' %'));
+   function selectModule(code){
+    skylabSelected=code;
+    for(const [key,control] of controls)control.setAttribute('aria-pressed',String(key===code));
+    detail.replaceChildren(el('h3',names[code]),el('small','Nivel '+data.lab.levels[code]));
+    const upgrade=data.lab.upgrade,quote=data.upgradeQuotes?.[code];
+    if(upgrade){
+     detail.append(el('span',names[upgrade.code]+' · Nv. '+upgrade.nextLevel+
+      ' · Lista a las '+new Date(upgrade.readyAt).toLocaleTimeString('es-CL')));
+    }else if(quote){
+     const summary='Nivel '+quote.nextLevel+' · '+fmt(quote.credits)+' créditos · '+fmt(quote.durationMs/60000)+' min';
+     const start=button('Subir de nivel',()=>{
+      if(!busy&&confirm(names[code]+': '+summary+(minerals?' · '+minerals:'')))run('upgrade-module',{code,nextLevel:quote.nextLevel});
+     });
+     const resources=Object.entries(quote.resources||{});
+     const missing=resources.some(([ore,quantity])=>(data.lab.stock[ore]||0)<quantity);
+     const minerals=resources.map(([ore,quantity])=>ore+': '+fmt(data.lab.stock[ore]||0)+' / '+fmt(quantity)).join(' · ');
+     start.disabled=!!quote.requiredBaseLevel||missing||Number(data.balance.credits)<quote.credits;
+     detail.append(el('span',summary));
+     if(minerals)detail.append(el('small','Almacén / requerido: '+minerals));
+     if(quote.requiredBaseLevel)detail.append(el('strong','Primero sube el Módulo Base al nivel '+quote.requiredBaseLevel));
+     detail.append(start);
+    }else if(data.lab.levels[code]>=20){
+     detail.append(el('span','Nivel máximo'));
+    }
+    if(resources.includes(code)){
+     const enabled=data.lab.enabled[code],stock=data.lab.stock[code]||0;
+     detail.append(el('span',fmt(stock)+' / '+fmt(data.limits[code])+' en almacén'),
+      button(enabled?'Apagar':'Activar',()=>run('toggle',{code,enabled:!enabled})));
+     qtyButton(detail,'Transportar','transfer',code,data.lab.shipment?0:
+      Math.min(stock,code==='xenomit'?1000000:Math.max(0,data.capacity-data.cargoUsed)),1,()=>({autoRefine:auto.checked}));
+    }else if(code==='transport'){
+     const label=el('label',' Autorrefinar la bodega al entregar');label.prepend(auto);
+     detail.append(el('span',data.premium?'6 min por cada 100 unidades':'12 min por cada 100 unidades'),label);
+    }else if(code==='storage'){
+     detail.append(el('span','Capacidades por recurso en la barra superior.'));
+    }else if(code==='solar'){
+     detail.append(el('span',fmt(data.metrics.power)+' de capacidad energética'));
+    }
+   }
+   const shipment=data.lab.shipment,last=data.lab.lastDelivery;
+   const transport=el('p',shipment?shipment.code+' · '+fmt(shipment.quantity)+' · '+
+    (shipment.blocked?'Libera espacio en bodega':new Date(shipment.readyAt).toLocaleString('es-CL')):
+    last?'Última entrega: '+fmt(last.quantity)+' '+last.code+' · Refinado: '+fmt(last.fee)+' créditos':'Sin transporte activo.');
+   dashboard.append(stocks,power,diagram,detail,transport);
+   body.append(dashboard);
+   selectModule(skylabSelected);
+   if(data.lab.upgrade){
+    const refreshUpgrade=()=>{
+     if(!dashboard.isConnected||!modal?.open||mode!=='Skylab')return;
+     if(busy){setTimeout(refreshUpgrade,500);return;}
+     mineralMenu('Skylab');
+    };
+    setTimeout(refreshUpgrade,Math.max(0,data.lab.upgrade.readyAt-Date.now())+100);
    }
   }else if(tab==='Refinación'){
    const tree=el('div',null,'gg-refine-tree');const graph=el('div',null,'gg-refine-lines');graph.setAttribute('aria-hidden','true');graph.innerHTML='<svg viewBox="0 0 600 420" preserveAspectRatio="none"><path d="M100 60 L220 190 M300 60 L220 190 M300 60 L380 190 M500 60 L380 190 M220 190 L300 350 M380 190 L300 350 M540 190 L300 350" fill="none" stroke="#8297a6" stroke-width="2"/></svg>';tree.append(graph);
@@ -613,7 +1068,8 @@ async function mineralMenu(tab){
    for(const [code,price] of Object.entries(data.prices)){const tile=mineralTile(code),n=data.cargo[code]||0;tile.append(el('h3',code.toUpperCase()),el('p',fmt(n)+' disponibles'),el('p','Precio base '+fmt(price)+' créditos/u'));qtyButton(tile,'VENDER','sell',code,n);if(ownStation)qtyButton(tile,'VENDER CBS +10%','cbs-sell',code,n);grid.append(tile);}
    const tile=mineralTile('paladio');tile.append(el('h3','PALADIO'),el('p',fmt(data.cargo.paladio||0)+' · 10 = 1 energía'));qtyButton(tile,'CANJEAR','exchange','paladio',Math.floor((data.cargo.paladio||0)/10)*10,10);grid.append(tile);
   }
-  body.append(grid,button('ACTUALIZAR',()=>{if(!busy)mineralMenu(tab);}));
+  if(tab!=='Skylab')body.append(grid);
+  body.append(button('Actualizar',()=>{if(!busy)mineralMenu(tab);}));
  }
  draw();
  }catch(e){body.append(el('p',e.message));}
@@ -633,9 +1089,9 @@ async function activityMenu(){
  for(const g of data.completed){const tile=el('section',null,'gg13-tile');tile.append(el('h3',g.gate.toUpperCase()+' · '+g.completions+' completadas'),el('p','Premio base por finalización'),el('p',gateRewardText(g.baseReward).join(' · ')));body.append(tile);}
  body.append(el('h3','Historial de pagos confirmados'));
  if(!data.entries.length)body.append(el('p','El detalle individual comienza con esta actualización. Las finalizaciones anteriores siguen contabilizadas arriba.'));
- const filter=el('select'),results=el('div');filter.setAttribute('aria-label','Filtrar historial por puerta');for(const gate of ['',...new Set(data.entries.map(r=>r.gate))]){const o=el('option',gate?gate.toUpperCase():'Todas las puertas');o.value=gate;filter.append(o);}function drawHistory(){results.replaceChildren();const entries=data.entries.filter(r=>!filter.value||r.gate===filter.value);results.append(el('small',entries.length+' pagos mostrados · últimos 100 registros disponibles'));for(const r of entries){const tile=el('section',null,'gg13-tile');tile.append(el('strong',r.gate.toUpperCase()+' · N.º '+r.completion),el('small',new Date(r.created_at).toLocaleString('es-CL')),el('p',gateRewardText(r.payout).join(' · ')));if(r.payout?.specialFactor===2)tile.append(el('small','Evento especiales ×2'));else if(r.payout?.specialFactor===1)tile.append(el('small','Recompensas normales'));results.append(tile);}}filter.onchange=drawHistory;body.append(filter,results);drawHistory();
+ const filter=el('select'),results=el('div');filter.setAttribute('aria-label','Filtrar historial por puerta');for(const gate of ['',...new Set(data.entries.map(r=>r.gate))]){const o=el('option',gate?gate.toUpperCase():'Todas las puertas');o.value=gate;filter.append(o);}function drawHistory(){results.replaceChildren();const entries=data.entries.filter(r=>!filter.value||r.gate===filter.value);results.append(el('small',entries.length+' pagos mostrados · últimos 100 registros disponibles'));for(const r of entries){const tile=el('section',null,'gg13-tile');tile.append(el('strong',r.gate.toUpperCase()+' · N.º '+r.completion),el('small',new Date(r.created_at).toLocaleString('es-CL')));for(const label of gateRewardText(r.payout)){const line=el('p',label);if((r.payout?.item&&label.endsWith(r.payout.item))||Object.keys(r.payout?.extras||{}).some(code=>window.ggRareReward239?.(code)&&label.endsWith(code)))window.ggPaintRare239?.(line);tile.append(line);}if(r.payout?.specialFactor===2)tile.append(el('small','Evento especiales ×2'));else if(r.payout?.specialFactor===1)tile.append(el('small','Recompensas normales'));results.append(tile);}}filter.onchange=drawHistory;body.append(filter,results);drawHistory();
  body.append(el('h3','Actividad de esta sesión'));
- for(const r of (window.gg17Activity?.()||[]))body.append(el('p',new Date(r.at).toLocaleTimeString('es-CL')+' · '+r.message));
+ for(const r of (window.gg17Activity?.()||[])){const line=el('p',new Date(r.at).toLocaleTimeString('es-CL')+' · '+r.message);if(r.special)window.ggPaintRare239?.(line);body.append(line);}
  }catch(e){body.append(el('p',e.message));}
 }
 function rewardCards(reward){const row=el('div',null,'gg-reward-cards');for(const [code,n] of Object.entries(reward||{})){const name=({'credits':'Créditos','uridium':'Uridium','experience':'Experiencia','xp':'Experiencia','honor':'Honor','energy':'Energía extra','log-disk':'Discos de registro','green-key':'Llaves de botín','booster-damage-seconds':'Booster de daño','booster-experience-seconds':'Booster EXP','booster-honor-seconds':'Booster de honor','premium-seconds':'Premium'})[code]||code;const tile=el('div',null,'gg-reward-chip');tile.dataset.kind=code==='credits'?'credits':code==='uridium'?'uridium':code.endsWith('-seconds')?'time':'other';tile.append(el('strong',fmt(code.endsWith('-seconds')?n/3600:n)+(code.endsWith('-seconds')?' h':'')),el('small',name));row.append(tile);}return row;}
@@ -686,83 +1142,332 @@ async function dailyMenu(){
  const head=el('section',null,'gg-daily-summary');head.append(el('strong','Día '+data.day+' / 28'),el('p',data.claimedToday?'Regalo de hoy acreditado':'Regalo disponible'),el('small','Reinicio diario UTC'));body.append(head);
  const grid=el('div',null,'gg-daily-grid');
  for(let i=0;i<data.calendar.length;i++){const d=i+1,tile=el('div',null,'gg13-tile gg-daily-card');const claimed=d<=data.day;tile.dataset.phase=claimed?'claimed':'pending';if(d%7===0)tile.dataset.milestone='true';tile.append(el('strong','Día '+d),el('small',claimed?'Obtenido':'Pendiente'),rewardCards(data.calendar[i]));grid.append(tile);}
- body.append(grid,el('p','Los boosters y premium se guardan como tiempo disponible; activación de sus efectos pendiente.'));
+ body.append(grid,el('p','Los potenciadores empiezan al recibirlos. El tiempo Premium se gestiona por separado.'));
  if(!data.claimedToday)body.append(button('RECLAMAR REGALO DE HOY',async()=>{if(busy)return;busy=true;try{await api('daily',{});await refresh();status.textContent=balance();dailyMenu();}catch(e){status.textContent=e.message;}finally{busy=false;}}));
  }catch(e){body.append(el('p',e.message));}
 }
 function missionPhase(m){return m.claimed?'claimed':m.accepted?(m.conditions.every((c,i)=>Number(m.progress[i]||0)>=c.count)?'ready':'active'):m.available?'available':'locked';}
+
+let missionTracker,missionTrackerTimer,missionTrackerSelected,refreshMissionTracker;
+window.addEventListener('gg:missionProgress',()=>refreshMissionTracker?.());
+function openMissionTracker(){
+ if(!missionTracker){
+  missionTracker=el('section',null,'gg-mission-tracker');
+  missionTracker.dataset.key='mission-tracker';
+  missionTracker.setAttribute('aria-label','Seguimiento de misiones');
+  const header=el('header'),content=el('div',null,'gg-mission-tracker-content');
+  const close=button('Cerrar',()=>{
+   missionTracker.hidden=true;
+   clearInterval(missionTrackerTimer);
+  });
+  header.append(el('strong','Misiones'),close);
+  missionTracker.append(header,content);
+  document.getElementById('hud').append(missionTracker);
+ }
+ modal?.close();
+ missionTracker.hidden=false;
+ window.gg213Windows?.restoreAll();
+ const content=missionTracker.querySelector('.gg-mission-tracker-content');
+ const picker=el('select'),details=el('div'),notice=el('small');
+ picker.setAttribute('aria-label','Misión para seguir');
+ notice.setAttribute('role','status');
+ content.replaceChildren(picker,details,notice);
+ let signature='',loading=false,queued=false,missions=[];
+ function show(){
+  const mission=missions.find(item=>item.id===picker.value);
+  details.replaceChildren();
+  if(!mission)return;
+  const objectives=el('ul');
+  for(const [index,goal] of mission.conditions.entries()){
+   const done=Math.min(goal.count,Number(mission.progress[index]||0));
+   const labels={alien:'Derrotar '+goal.target,box:'Recoger cajas',map:'Visitar '+goal.target,gate:'Completar '+goal.target,pilot:'Derrotar pilotos'};
+   const row=el('li');row.dataset.complete=String(done===goal.count);
+   row.append(el('span',labels[goal.type]||goal.type),el('strong',fmt(done)+' / '+fmt(goal.count)));
+   objectives.append(row);
+  }
+  const rewards=el('dl'),labels={experience:'Experiencia',credits:'Créditos',uridium:'Uridium',honor:'Honor'};
+  for(const [code,amount] of Object.entries(mission.reward||{})){
+   rewards.append(el('dt',labels[code]||code),el('dd',fmt(Number(amount))));
+  }
+  const payout=el('details');payout.append(el('summary','Recompensas'),rewards);
+  details.append(objectives,payout);
+ }
+ picker.onchange=()=>{missionTrackerSelected=picker.value;show();};
+ async function update(immediate=false){
+  if(loading){queued ||= immediate;return;}
+  if(missionTracker.hidden||!content.contains(picker)||document.getElementById('hud').hidden)return;
+  loading=true;
+  try{
+   const data=await api('missions');
+   if(missionTracker.hidden||!content.contains(picker))return;
+   notice.textContent='';
+   const next=data.missions.filter(m=>['active','ready'].includes(missionPhase(m)));
+   const key=JSON.stringify(next);
+   if(key===signature)return;
+   const rewardOpen=details.querySelector('details')?.open;
+   signature=key;missions=next;
+   picker.replaceChildren();
+   for(const mission of missions){
+    const phase=missionPhase(mission);
+    const suffix={active:'En curso',ready:'Por reclamar'}[phase];
+    const option=el('option',mission.name+' · '+suffix);option.value=mission.id;picker.append(option);
+   }
+   picker.hidden=!missions.length;
+   if(missions.some(m=>m.id===missionTrackerSelected))picker.value=missionTrackerSelected;
+   show();
+   if(rewardOpen&&details.querySelector('details'))details.querySelector('details').open=true;
+   if(!missions.length)notice.textContent='No hay misiones aceptadas.';
+  }catch(error){if(content.contains(picker))notice.textContent=error.message;}
+  finally{loading=false;if(queued){queued=false;update(true);}}
+ }
+ refreshMissionTracker=()=>update(true);
+ notice.textContent='Cargando misiones…';
+ clearInterval(missionTrackerTimer);
+ missionTrackerTimer=setInterval(update,5000);
+ update();
+}
 async function missionMenu(){
- body.replaceChildren(el('h2','Libro de misiones'));
+ body.replaceChildren(el('h2','Control de misiones'),button('Seguimiento de misiones',openMissionTracker));
  try{
- let data=await api('missions'),filter='all',query='';
- function draw(){if(!modal.open||mode!=='Misiones')return;body.replaceChildren(el('h2','Libro de misiones'),el('p','Catálogo inicial de prueba; las misiones originales aún no están cargadas.'));
- body.append(button('REGALOS DIARIOS',()=>{mode='Registro diario';dailyMenu();}));
- const phases={all:'Todas',available:'Disponibles',active:'En curso',ready:'Por reclamar',claimed:'Completadas',locked:'Bloqueadas'},nav=el('div',null,'gg-mission-tabs'),search=el('input'),grid=el('div',null,'gg13-grid gg-mission-grid');search.type='search';search.placeholder='Buscar misión…';search.value=query;search.setAttribute('aria-label','Buscar misión');
- for(const [key,label] of Object.entries(phases)){const count=data.missions.filter(m=>key==='all'||missionPhase(m)===key).length,b=button(label+' ('+count+')',()=>{filter=key;draw();});b.setAttribute('aria-pressed',String(filter===key));nav.append(b);}body.append(nav,search,grid);
- function list(){grid.replaceChildren();for(const m of data.missions){const phase=missionPhase(m);if(filter!=='all'&&phase!==filter||!m.name.toLowerCase().includes(query.toLowerCase()))continue;
- const tile=el('section',null,'gg13-tile gg-mission-card');tile.dataset.phase=phase;tile.append(el('h3',m.name),el('small','Nivel requerido '+m.level),el('strong',phases[phase],'gg-mission-status'));
- for(const [i,c] of m.conditions.entries()){const progress=el('progress');progress.max=Math.max(1,c.count);progress.value=Math.min(c.count,Number(m.progress[i]||0));const label=({'alien':'Eliminar alien','box':'Recoger cajas','map':'Visitar mapa','gate':'Completar puerta','pilot':'Eliminar piloto'}[c.type]||c.type)+' '+(c.target==='*'?'':c.target);progress.setAttribute('aria-label',label);tile.append(el('p',label+' · '+(m.progress[i]||0)+'/'+c.count),progress);}
- tile.append(el('small','Recompensas'),rewardCards(m.reward));
- if(!m.claimed&&phase!=='active'){const b=button(m.accepted?'RECLAMAR':'ACEPTAR',async()=>{if(busy)return;busy=true;try{data=await api('missions',{action:m.accepted?'claim':'accept',mission:m.id});await refresh();status.textContent=balance();draw();}catch(e){status.textContent=e.message;}finally{busy=false;}});b.disabled=!m.available;tile.append(b);}
- grid.append(tile);}if(!grid.children.length)grid.append(el('p','No hay misiones en esta categoría.'));}
- search.oninput=()=>{query=search.value;list();};list();body.append(button('ACTUALIZAR',()=>missionMenu()));}
- draw();
+  let data=await api('missions'), filter='all', query='', selected;
+  if(!modal.open||mode!=='Misiones')return;
+  const phases={all:'Todas',available:'Disponibles',active:'En curso',ready:'Por reclamar',claimed:'Completadas',locked:'Bloqueadas'};
+  const nav=el('div',null,'gg-mission-tabs');
+  const layout=el('div',null,'gg-mission-layout'), sidebar=el('aside'), detail=el('section',null,'gg-mission-detail');
+  const search=el('input'), list=el('div',null,'gg-mission-list');
+  const feedback=el('p',null,'gg-mission-feedback');
+  feedback.setAttribute('role','status');
+  search.type='search';search.placeholder='Buscar por nombre o nivel';search.setAttribute('aria-label','Buscar misión');
+  sidebar.append(search,list);layout.append(sidebar,detail);
+  body.append(nav,layout,feedback,button('Regalos diarios',()=>{mode='Registro diario';dailyMenu();}));
+  function drawDetail(m){
+   detail.replaceChildren();
+   if(!m){detail.append(el('p','No hay misiones para estos filtros.'));return;}
+   const phase=missionPhase(m);
+   detail.append(el('h3',m.name),el('small','Nivel '+m.level+' · '+phases[phase]));
+   const previous=data.missions.find(item=>item.id===m.requires);
+   if(previous&&!previous.claimed)detail.append(el('p','Completa y cobra primero '+previous.name+'.'));
+   detail.append(el('h4','Objetivos'));
+   const objectives=el('ul',null,'gg-mission-objectives');
+   for(const [index,c] of m.conditions.entries()){
+    const current=Math.min(c.count,Number(m.progress[index]||0));
+    const label=({alien:'Derrotar '+c.target,box:c.target==='bonus'?'Recoger cajas de bonificación':'Recoger cajas',map:c.target==='*-3'?'Visitar un mapa del sector 3':'Visitar '+c.target,gate:'Completar puerta '+c.target,pilot:'Derrotar pilotos'})[c.type]||c.type;
+    const item=el('li');item.dataset.complete=String(current===c.count);
+    item.append(el('span',label),el('strong',current+' / '+c.count));
+    objectives.append(item);
+   }
+   detail.append(objectives,el('h4','Recompensas'));
+   const rewards=el('dl',null,'gg-mission-rewards');
+   const labels={experience:'Experiencia',credits:'Créditos',uridium:'Uridium',honor:'Honor'};
+   for(const [code,quantity] of Object.entries(m.reward)){
+    rewards.append(el('dt',labels[code]||code),el('dd',fmt(quantity)));
+   }
+   detail.append(rewards);
+   const actions=el('div',null,'gg-mission-actions');
+   const action=button(phase==='ready'?'Cobrar recompensa':phase==='available'?'Aceptar misión':phases[phase],async()=>{
+    if(busy)return;
+    busy=true;action.disabled=true;feedback.textContent='';
+    try{
+     data=await api('missions',{action:phase==='ready'?'claim':'accept',mission:m.id});
+     filter='all';draw();
+     await refresh();status.textContent=balance();
+    }catch(e){feedback.textContent=e.message;draw();}
+    finally{busy=false;}
+   });
+   action.disabled=phase!=='available'&&phase!=='ready';
+   actions.append(button('Actualizar progreso',async()=>{
+    try{data=await api('missions');feedback.textContent='';draw();}
+    catch(e){feedback.textContent=e.message;}
+   }),action);
+   detail.append(actions);
+  }
+  function draw(){
+   nav.replaceChildren();
+   for(const [key,label] of Object.entries(phases)){
+    const tab=button(label,()=>{filter=key;draw();});
+    tab.setAttribute('aria-pressed',String(filter===key));nav.append(tab);
+   }
+   const matches=data.missions.filter(m=>(filter==='all'||missionPhase(m)===filter)&&
+    (m.name+' nivel '+m.level).toLowerCase().includes(query.toLowerCase()))
+    .sort((a,b)=>a.level-b.level);
+   selected=matches.find(m=>m.id===selected)?.id||matches[0]?.id;
+   list.replaceChildren();
+   for(const m of matches){
+    const row=button(m.name,()=>{selected=m.id;draw();});
+    if(Number(m.reward?.['LF-3'])>0){
+     row.classList.add('gg-mission-lf3');
+     row.append(el('span','LF-3','gg-mission-prize'));
+    }
+    row.append(el('small','Nivel '+m.level+' · '+phases[missionPhase(m)]));
+    row.setAttribute('aria-pressed',String(m.id===selected));list.append(row);
+   }
+   drawDetail(matches.find(m=>m.id===selected));
+  }
+  search.oninput=()=>{query=search.value.trim();draw();};
+  draw();
  }catch(e){body.append(el('p',e.message));}
 }
 async function socialGroup(){
  body.replaceChildren(el('h2','Grupo'));
  try{
   let data=await window.gg15Group('status'),query='';
+  let groupError='',selectedMember=null,waypointMember=null;
   groupPush=next=>{if(!next||!Array.isArray(next.pilots))return;data=next;if(!busy)draw();};
   function draw(){
    if(!modal.open||mode!=='Grupo')return;
-   body.replaceChildren(el('h2','Grupo · máximo 8 pilotos'));
-   const run=async(action,fields={})=>{if(busy)return;busy=true;try{data=await window.gg15Group(action,fields);}catch(e){status.textContent=e.message;}finally{busy=false;draw();}};
+   const panel=el('section',null,'gg-group-compact');
+   const focused=body.contains(document.activeElement)&&document.activeElement?.tagName==='INPUT';
+   const heading=el('header','Grupo');
+   heading.append(el('small',(data.group?.members.length||0)+' / 8'));
+   panel.append(heading);
+   const status=el('p',groupError,'gg-group-error');status.setAttribute('role','status');
+   const run=async(action,fields={})=>{
+    if(busy)return;
+    busy=true;groupError='';
+    try{data=await window.gg15Group(action,fields);}
+    catch(error){groupError=error.message;}
+    finally{busy=false;draw();}
+   };
    const me=window.gg15Pilot?.();
-   if(data.invite)body.append(el('p','Invitación de '+(data.invite.name||'Piloto')+' · vence a las '+new Date(data.invite.until).toLocaleTimeString('es-CL')),button('ACEPTAR INVITACIÓN',()=>run('accept',{from:data.invite.from})),button('RECHAZAR',()=>run('decline',{from:data.invite.from})));
-   if(!data.group)body.append(button('CREAR GRUPO',()=>run('create')));
-   else{
-    const summary=el('section',null,'gg-social-summary');summary.append(el('strong',data.group.members.length+' / 8 pilotos'),el('small',me?.id===data.group.leader?'Eres el líder':'Miembro del grupo'));const capacity=el('progress');capacity.max=8;capacity.value=data.group.members.length;capacity.setAttribute('aria-label','Ocupación del grupo');summary.append(capacity);body.append(summary,el('h3','Miembros'));const members=el('div',null,'gg-social-list');for(const m of data.group.members){const row=el('div',null,'gg-social-row'),info=el('div');info.append(el('strong',m.name+(m.id===me?.id?' · Tú':'')),el('small',(m.id===data.group.leader?'Líder · ':'')+'Mapa '+m.map));row.append(info);if(me?.id===data.group.leader&&m.id!==me.id)row.append(button('Ceder liderazgo',()=>{if(confirm('¿Transferir liderazgo a '+m.name+'?'))run('transfer',{target:m.id});}),button('Expulsar',()=>run('kick',{target:m.id})));members.append(row);}body.append(members);if(me?.id===data.group.leader){const search=el('input'),list=el('div',null,'gg-social-list');search.type='search';search.placeholder='Buscar piloto para invitar…';search.value=query;function invites(){list.replaceChildren();for(const p of data.pilots.filter(x=>!data.group.members.some(m=>m.id===x.id)&&x.name.toLowerCase().includes(query.toLowerCase()))){const row=el('div',null,'gg-social-row');row.append(el('strong',p.name),button('Invitar',()=>run('invite',{target:p.id})));list.append(row);}if(!list.children.length)list.append(el('p','No hay pilotos disponibles.'));}search.oninput=()=>{query=search.value;invites();};body.append(el('h3','Invitar pilotos'),search,list);invites();}
-    body.append(button('SALIR DEL GRUPO',()=>run('leave')));
+   const leader=!!data.group&&data.group.leader===me?.id;
+   const chosen=data.group?.members.find(m=>m.id===selectedMember&&m.id!==me?.id);
+   if(data.invite){
+    const row=el('div',null,'gg-group-line');
+    row.append(el('span','Invitación de '+(data.invite.name||'Piloto')),
+     button('Aceptar',()=>run('accept',{from:data.invite.from})),
+     button('Rechazar',()=>run('decline',{from:data.invite.from})));
+    panel.append(row);
    }
-   body.append(button('ACTUALIZAR',()=>run('status')));
+   for(const m of data.group?.members||[]){
+    const row=el('div',null,'gg-group-line'),info=el('div',null,'gg-group-pilot');
+    const selectMember=button(m.name+(m.id===me?.id?' · Tú':''),()=>{selectedMember=m.id;draw();});
+    selectMember.className='gg-group-member-select';selectMember.setAttribute('aria-pressed',String(selectedMember===m.id));
+    info.append(selectMember,el('small',[m.map,m.id===data.group.leader?'Líder':''].filter(Boolean).join(' · ')));
+    const stats=el('div',null,'gg-group-vitals');
+    const bars=(host,unit,keys)=>{
+     for(const [key,max,label] of keys){
+      if(!Number.isFinite(unit?.[key])||!(unit[max]>0))continue;
+      const bar=el('progress');bar.max=unit[max];bar.value=unit[key];
+      bar.setAttribute('aria-label',label);bar.title=label+' '+unit[key]+' / '+unit[max];
+      host.append(bar);
+     }
+    };
+    const update=()=>{
+     stats.replaceChildren();
+     const remote=data.group?.members.find(member=>member.id===m.id)||m;
+     const live=window.gg15GroupVitals?.(m.id);
+     const pilot=live?{...remote,...live}:remote;
+     bars(stats,pilot,[['hp','maxHp','Vida'],['shield','maxShield','Escudo']]);
+     if(pilot.selectedTarget){stats.append(el('small',pilot.selectedTarget.name));bars(stats,pilot.selectedTarget,[['hp','maxHp','Vida del objetivo']]);}
+    };
+    stats.refreshGroupVitals=update;update();info.append(stats);row.append(info);
+    if(leader&&m.id!==me.id)row.append(button('Ceder líder',()=>{if(confirm('¿Transferir liderazgo a '+m.name+'?'))run('transfer',{target:m.id});}),button('Expulsar',()=>run('kick',{target:m.id})));
+    panel.append(row);
+   }
+   if(!data.group||leader||!data.group.leaderOnlyInvites){
+    const form=el('form',null,'gg-group-line'),input=el('input'),send=el('button','Invitar');
+    input.placeholder='Nombre del piloto';input.value=query;input.setAttribute('aria-label','Nombre del piloto');
+    send.type='submit';
+    input.oninput=()=>{query=input.value;};
+    form.onsubmit=e=>{
+     e.preventDefault();
+     const name=input.value.trim().toLowerCase(),selectedId=window.gg15SelectedPilot?.();
+     const candidate=data.pilots.find(p=>name?p.name.toLowerCase()===name:p.id===selectedId);
+     if(candidate)run('invite',{target:candidate.id});
+     else status.textContent='Escribe el nombre exacto o selecciona un piloto disponible.';
+    };
+    form.append(input,send);panel.append(form);
+   }
+   const actions=el('footer',null,'gg-group-actions');
+   {
+    function waypoint(follow){
+     const point=data.group.members.find(m=>m.id===selectedMember);
+     if(!Number.isFinite(point?.x)||!Number.isFinite(point?.y)){status.textContent='El piloto debe estar en tu sector.';return;}
+     waypointMember=point.id;
+     window.ggGroupWaypoint?.(point,follow);
+     if(follow)window.ggGroupFollowStep?.(point);
+    }
+    function shortcut(symbol,label,handler,disabled=false){
+     const control=button(symbol,handler);control.title=label;control.setAttribute('aria-label',label);control.disabled=!data.group||disabled;actions.append(control);
+    }
+    shortcut('↪','Abandonar grupo',()=>{window.ggGroupWaypoint?.(null);waypointMember=null;run('leave');});
+    shortcut(data.group?.leaderOnlyInvites?'▣':'▢',data.group?.leaderOnlyInvites?'Permitir invitaciones a todos':'Reservar invitaciones al líder',()=>run('inviteLock',{locked:!data.group?.leaderOnlyInvites}),!leader);
+    shortcut('◎','Ubicar compañero en el minimapa',()=>waypoint(false),!chosen);
+    shortcut('➤','Seguir compañero',()=>waypoint(true),!chosen);
+    shortcut('×','Expulsar compañero',()=>run('kick',{target:chosen.id}),!leader||!chosen);
+   }
+   panel.append(actions,status);body.replaceChildren(panel);
+   if(focused){const search=panel.querySelector('input');search?.focus();}
   }
   draw();
+  const subscription=groupPush;
+  async function refreshGroup(){
+   if(!modal.open||groupPush!==subscription)return;
+   try{
+    if(!busy&&data.group){
+     const fresh=await window.gg15Group('status');
+     if(modal.open&&groupPush===subscription&&!busy){
+      data=fresh;
+      if(waypointMember){const point=data.group?.members.find(m=>m.id===waypointMember&&Number.isFinite(m.x)&&Number.isFinite(m.y));window.ggGroupFollowStep?.(point);}
+      window.dispatchEvent(new Event('gg:group-vitals'));
+     }
+    }
+   }finally{
+    if(modal.open&&groupPush===subscription)setTimeout(()=>refreshGroup().catch(()=>{}),1000);
+   }
+  }
+  setTimeout(()=>refreshGroup().catch(()=>{}),1000);
  }catch(e){body.append(el('p',e.message));}
 }
 async function clanMenu(){
  body.replaceChildren(el('h2','Clan'));
  try{
- let data=await api('clan');
+ let data=await api('clan'),selected='Resumen';
  function draw(){
   if(!modal.open||mode!=='Clan')return;
-  body.replaceChildren(el('h2','Clanes'),button('ACTUALIZAR CLAN',()=>run('status')));
+  const layout=el('div',null,'gg-clan-layout'),nav=el('nav',null,'gg-clan-nav'),content=el('div',null,'gg-clan-content');
+  nav.setAttribute('aria-label','Secciones de clan');
+  const sections=new Map();
+  for(const label of ['Resumen','Miembros','Diplomacia','Compañía','Banco','Estación de batalla']){
+   const panel=el('section',null,'gg-clan-page');
+   sections.set(label,panel);content.append(panel);
+   const tab=button(label,()=>{selected=label;draw();});
+   tab.setAttribute('aria-pressed',String(label===selected));nav.append(tab);
+   panel.hidden=label!==selected;
+  }
+  const overview=sections.get('Resumen'),members=sections.get('Miembros'),diplomacy=sections.get('Diplomacia'),bank=sections.get('Banco');
+  layout.append(nav,content);body.replaceChildren(el('h2','Clan'),layout);
+  if(selected==='Compañía'){faction(sections.get(selected));return;}
+  if(selected==='Estación de batalla'){stationMenu(sections.get(selected));return;}
+  overview.append(button('Actualizar clan',()=>run('status')));
   async function run(action,fields={}){if(busy)return;busy=true;try{if(action==='status'){data=await api('clan');status.textContent='Clan actualizado';}else{data=await api('clan',{action,...fields});status.textContent='Operación confirmada';try{await refresh();status.textContent='Operación confirmada · '+balance();}catch{status.textContent='Operación confirmada; inventario pendiente de actualizar';}}draw();}catch(e){status.textContent=e.message;}finally{busy=false;}}
   if(!data.clan){
+   for(const panel of [members,diplomacy,bank])panel.append(el('p','Únete a un clan para usar esta sección.'));
    const name=el('input'),tag=el('input');name.placeholder='Nombre del clan';name.maxLength=32;tag.placeholder='Etiqueta';tag.maxLength=6;
-   const create=el('section',null,'gg-social-summary');create.append(el('h3','Fundar clan'),el('p','Coste: 500.000 créditos'),name,tag,button('FUNDAR CLAN',()=>run('create',{name:name.value,tag:tag.value})));body.append(create,el('h3','Buscar clan'));const search=el('input'),list=el('div',null,'gg-social-list');search.type='search';search.placeholder='Nombre o etiqueta…';function clans(){list.replaceChildren();for(const c of data.list.filter(c=>('['+c.tag+'] '+c.name).toLowerCase().includes(search.value.toLowerCase()))){const row=el('div',null,'gg-social-row');row.append(el('strong','['+c.tag+'] '+c.name),button(data.applications?.includes(c.id)?'Cancelar solicitud':'Solicitar ingreso',()=>run(data.applications?.includes(c.id)?'cancel':'apply',{target:c.id})));list.append(row);}if(!list.children.length)list.append(el('p','No hay clanes que coincidan.'));}search.oninput=clans;body.append(search,list);clans();
+   const create=el('section',null,'gg-social-summary');create.append(el('h3','Fundar clan'),el('p','Coste: 500.000 créditos'),name,tag,button('FUNDAR CLAN',()=>run('create',{name:name.value,tag:tag.value})));overview.append(create,el('h3','Buscar clan'));const search=el('input'),list=el('div',null,'gg-social-list');search.type='search';search.placeholder='Nombre o etiqueta…';function clans(){list.replaceChildren();for(const c of data.list.filter(c=>('['+c.tag+'] '+c.name).toLowerCase().includes(search.value.toLowerCase()))){const row=el('div',null,'gg-social-row');row.append(el('strong','['+c.tag+'] '+c.name),button(data.applications?.includes(c.id)?'Cancelar solicitud':'Solicitar ingreso',()=>run(data.applications?.includes(c.id)?'cancel':'apply',{target:c.id})));list.append(row);}if(!list.children.length)list.append(el('p','No hay clanes que coincidan.'));}search.oninput=clans;overview.append(search,list);clans();
   }else{
    const c=data.clan,leader=c.leader===data.self,can=k=>leader||c.permissions.includes(k);
-   const summary=el('section',null,'gg-social-summary');summary.append(el('h3','['+c.tag+'] '+c.name),el('small',leader?'Líder':'Miembro'),rewardCards({credits:c.credits,uridium:c.uridium}),el('p',data.members.length+' miembros'));body.append(summary,el('h3','Miembros'));const memberList=el('div',null,'gg-social-list');body.append(memberList);
+   const summary=el('section',null,'gg-social-summary');summary.append(el('h3','['+c.tag+'] '+c.name),el('small',leader?'Líder':'Miembro'),el('p',data.members.length+' miembros'));overview.append(summary);members.append(el('h3','Miembros'));const memberList=el('div',null,'gg-social-list');members.append(memberList);
    for(const m of data.members){const row=el('section',null,'gg-social-member');row.append(el('strong',m.username+(m.account_id===c.leader?' · Líder':'')));memberList.append(row);
     if(can('expulsar')&&m.account_id!==c.leader&&m.account_id!==data.self)row.append(button('Expulsar '+m.username,()=>run('kick',{target:m.account_id})));
     if(leader&&m.account_id!==data.self){row.append(button('Ceder liderazgo',()=>{if(confirm('¿Transferir el liderazgo a '+m.username+'? Perderás tus permisos de líder.'))run('transfer',{target:m.account_id});}));const detail=el('details');detail.append(el('summary','Permisos'));row.append(detail);const picks=['expulsar','reclutar','diplomacia','cbs'].map(k=>{const input=el('input');input.type='checkbox';input.checked=m.permissions.includes(k);const label=el('label',' '+k+' ');label.prepend(input);detail.append(label);return [k,input];});detail.append(button('Guardar permisos',()=>run('permissions',{target:m.account_id,permissions:picks.filter(x=>x[1].checked).map(x=>x[0])})));}
    }
-   if(can('reclutar')){body.append(el('h3','Solicitudes de ingreso'));for(const q of data.requests){const row=el('div',null,'gg-social-row');row.append(el('strong',q.username),button('Aceptar',()=>run('accept',{target:q.account_id})),button('Rechazar',()=>run('reject',{target:q.account_id})));body.append(row);}if(!data.requests.length)body.append(el('p','Sin solicitudes pendientes.'));}
-   if(can('diplomacia')){const detail=el('details',null,'gg-social-summary');detail.append(el('summary','Diplomacia'));for(const other of data.list.filter(x=>x.id!==c.id)){const row=el('section',null,'gg-social-member'),phase=data.diplomacy.find(x=>x.target===other.id)?.state||'neutral';row.append(el('strong','['+other.tag+'] '+other.name),el('small',({war:'Guerra',alliance:'Alianza',neutral:'Neutral'})[phase]||phase));for(const [state,label] of [['war','Guerra'],['alliance','Alianza'],['neutral','Neutral']]){const b=button(label,()=>run('diplomacy',{target:other.id,state}));b.disabled=state===phase;row.append(b);}detail.append(row);}body.append(detail);}
-   if(leader){const credit=el('select'),uridium=el('select');for(let i=0;i<=5;i++){const o=el('option',i+' % diario');o.value=i;credit.append(o);}for(let i=0;i<=3;i++){const o=el('option',i/10+' % semanal');o.value=i;uridium.append(o);}credit.value=c.credit_tax;uridium.value=c.uridium_tax;body.append(el('p','Impuestos: créditos cada 24 horas, uridium cada 7 días'),credit,uridium,button('Guardar impuestos',()=>run('tax',{credit:Number(credit.value),uridium:Number(uridium.value)})));}
-   else body.append(button('ABANDONAR CLAN',()=>run('leave')));
+   if(can('reclutar')){members.append(el('h3','Solicitudes de ingreso'));for(const q of data.requests){const row=el('div',null,'gg-social-row');row.append(el('strong',q.username),button('Aceptar',()=>run('accept',{target:q.account_id})),button('Rechazar',()=>run('reject',{target:q.account_id})));members.append(row);}if(!data.requests.length)members.append(el('p','Sin solicitudes pendientes.'));}
+   if(can('diplomacia')){const detail=el('details',null,'gg-social-summary');detail.append(el('summary','Diplomacia'));for(const other of data.list.filter(x=>x.id!==c.id)){const row=el('section',null,'gg-social-member'),phase=data.diplomacy.find(x=>x.target===other.id)?.state||'neutral';row.append(el('strong','['+other.tag+'] '+other.name),el('small',({war:'Guerra',alliance:'Alianza',neutral:'Neutral'})[phase]||phase));for(const [state,label] of [['war','Guerra'],['alliance','Alianza'],['neutral','Neutral']]){const b=button(label,()=>run('diplomacy',{target:other.id,state}));b.disabled=state===phase;row.append(b);}detail.append(row);}detail.open=true;diplomacy.append(detail);}else diplomacy.append(el('p','Solo los miembros con permisos pueden gestionar la diplomacia.'));
+   bank.append(el('h3','Banco del clan'),rewardCards({credits:c.credits,uridium:c.uridium}));
+   if(leader){const credit=el('select'),uridium=el('select');for(let i=0;i<=5;i++){const o=el('option',i+' % diario');o.value=i;credit.append(o);}for(let i=0;i<=3;i++){const o=el('option',i/10+' % semanal');o.value=i;uridium.append(o);}credit.value=c.credit_tax;uridium.value=c.uridium_tax;bank.append(el('p','Impuestos: créditos cada 24 horas, uridium cada 7 días'),credit,uridium,button('Guardar impuestos',()=>run('tax',{credit:Number(credit.value),uridium:Number(uridium.value)})));}
+   else overview.append(button('ABANDONAR CLAN',()=>run('leave')));
   }
  }
  draw();
  }catch(e){body.append(el('p',e.message));}
 }
-function faction(){
+function faction(mount=body){
  const pilot=window.gg15Pilot?.();
- body.append(el('h2','Compañías'),el('p','MMO · EIC · VRU'));
- if(!pilot){body.append(el('p','Entra al juego primero.'));return;}
- body.append(el('p','Compañía actual: '+(['','MMO','EIC','VRU'][pilot.company]||'Sin elegir')),el('p','Honor: '+fmt(pilot.honor||0)),el('p',pilot.companyChosen?'Cambiar cuesta 5.000 uridium y reduce a la mitad el honor positivo.':'La primera elección es gratuita.'));
- const confirm=el('input');confirm.type='checkbox';const label=el('label',' Confirmo la elección y sus condiciones');label.prepend(confirm);body.append(label);
+ mount.append(el('h2','Compañías'),el('p','MMO · EIC · VRU'));
+ if(!pilot){mount.append(el('p','Entra al juego primero.'));return;}
+ mount.append(el('p','Compañía actual: '+(['','MMO','EIC','VRU'][pilot.company]||'Sin elegir')),el('p','Honor: '+fmt(pilot.honor||0)),el('p',pilot.companyChosen?'Cambiar cuesta 5.000 uridium y reduce a la mitad el honor positivo.':'La primera elección es gratuita.'));
+ const confirm=el('input');confirm.type='checkbox';const label=el('label',' Confirmo la elección y sus condiciones');label.prepend(confirm);mount.append(label);
  const grid=el('div',null,'gg13-grid');
  for(const [id,name] of [[1,'MMO'],[2,'EIC'],[3,'VRU']]){
   const b=button(name,async()=>{if(busy)return;if(!confirm.checked){status.textContent='Confirma la elección';return;}busy=true;b.disabled=true;
@@ -770,7 +1475,7 @@ function faction(){
    catch(e){status.textContent=e.message;}finally{busy=false;b.disabled=false;}
   });b.disabled=pilot.companyChosen&&pilot.company===id;grid.append(b);
  }
- body.append(grid,el('p','Disponible en una base segura, fuera de combate.'));
+ mount.append(grid,el('p','Disponible en una base segura, fuera de combate.'));
 }
 let pendingGate=null,gateRequest=null,gateAccountId=null;
 function createGateJournal(storage){
@@ -788,35 +1493,96 @@ async function gates(){
   syncGateAccount(state?.accountId);const accountId=gateAccountId;
   let data=await api('gates'),selected=gateRequest?.gate||pendingGate||'alpha',multiplier=false,paid=false;
   pendingGate=null;if(!modal.open||mode!=='Portales')return;if(!data.gates.includes(selected))selected=data.gates[0];
+  const results=[];let spins=1;
   async function action(kind,count=1){
    if(busy)return;if(!accountId||state?.accountId!==accountId){status.textContent='Actualiza el inventario antes de operar el portal.';return;}const request=gateRequest||{kind,gate:selected,count,useMultiplier:multiplier,allowUridium:paid,requestId:crypto.randomUUID(),expectedAccountId:accountId};if(gateRequest&&(kind!==request.kind||count!==request.count||selected!==request.gate)){status.textContent='Confirma primero la operación pendiente';return;}setGateRequest(request,accountId);busy=true;draw();
    try{
     data=await api('gates/'+kind,request);setGateRequest(null,accountId);
     if(kind==='build'||kind==='life')window.gg16RefreshGalaxy?.();state.balance=data.balance;if(data.batch&&kind==='spin'){const b=data.batch;status.textContent=fmt(b.spins)+' / '+fmt(b.requested)+' tiradas · '+fmt(b.uridiumUsed)+' uridium · '+fmt(b.energyUsed)+' energía · '+b.rewards.map(r=>(r.gate?r.gate.toUpperCase()+' ': '')+r.code+' ×'+fmt(r.quantity)).join(' | ')+' · '+balance();}else status.textContent=(data.reward?'Resultado: '+data.reward.code+' ×'+data.reward.quantity+(data.reward.gate?' · '+data.reward.gate.toUpperCase():''):'Operación realizada')+' · '+balance();
+    results.unshift(status.textContent.split(' · '+balance())[0]);if(results.length>12)results.pop();
    }catch(e){if(e.status>=400&&e.status<500&&e.status!==408&&e.status!==429)setGateRequest(null,accountId);status.textContent=e.message+(gateRequest?' · Reintenta para confirmar la operación pendiente.':'');}finally{busy=false;if(modal.open&&mode==='Portales')draw();}
   }
   function draw(){
-   body.replaceChildren(el('h2','Generador de puertas galácticas'));
-   const nav=el('div',null,'gg13-grid gg-gate-nav');
-   for(const id of data.gates){const g=data.states[id];const b=button('',()=>{selected=id;draw();});b.className='gg-gate-card';b.disabled=busy;b.setAttribute('aria-pressed',String(id===selected));const ring=el('span',null,'gg-gate-ring');ring.style.setProperty('--gate-progress',String(Math.min(100,Math.max(0,g.required?100*g.pieces.length/g.required:0)))+'%');ring.append(el('strong',id.slice(0,2).toUpperCase()));const meter=el('progress');meter.max=Math.max(1,g.required);meter.value=g.pieces.length;meter.setAttribute('aria-label','Piezas '+id);b.append(ring,el('strong',id.toUpperCase()),el('small',g.built?'Construida':g.canBuild?'Lista para construir':g.pieces.length+' / '+g.required+' piezas'),meter);nav.append(b);}
+   const layout=el('div',null,'gg-gate-console'),nav=el('nav',null,'gg-gate-list');
+   nav.setAttribute('aria-label','Seleccionar portal');
+   const center=el('section',null,'gg-gate-center'),controls=el('section',null,'gg-gate-controls');
+   body.replaceChildren(layout);layout.append(nav,center,controls);
+   const emblem=window.ggGateEmblem,pilot=emblem?.player();
+   const marks=window.ggRankVisual?.gateMarks(pilot?.gateRings,null,!!pilot?.godAllowed);
+   const panel=el('section',null,'gg-gate-controls'),picker=el('select');
+   picker.setAttribute('aria-label','Insignia sobre la placa');
+   for(const [value,label,available] of [
+    ['','Autom\u00e1tica',true],['triangle','Tri\u00e1ngulo',marks?.triangle],['crown','Corona de Kronos',marks?.crown]
+   ]){
+    const option=el('option',available?label:label+' (bloqueada)');
+    option.value=value;option.disabled=!available;picker.append(option);
+   }
+   const preference=pilot?.gateEmblem||'';
+   picker.value=[...picker.options].some(option=>option.value===preference&&!option.disabled)?preference:'';
+   picker.disabled=!accountId||!pilot;
+   picker.onchange=async()=>{
+    picker.disabled=true;
+    const choice=picker.value;
+    try{await emblem.set(choice);}
+    catch(error){picker.value=emblem.player()?.gateEmblem||'';status.textContent=error.message;}
+    finally{picker.disabled=false;}
+   };
+   panel.append(el('h3','Insignia sobre la placa'),picker);body.append(panel);
+
+   for(const id of data.gates){
+    const g=data.states[id],b=button('',()=>{selected=id;draw();body.querySelector('.gg-gate-list [aria-pressed=true]')?.focus();});
+    b.disabled=busy||!!gateRequest;b.setAttribute('aria-pressed',String(id===selected));
+    b.append(el('strong',id.toUpperCase()),el('small',g.built?'Construida':g.canBuild?'Lista':g.pieces.length+'/'+g.required));nav.append(b);
+   }
    const a=data.states[selected];
-   if(gateRequest){const retry=button('CONFIRMAR OPERACIÓN PENDIENTE',()=>{selected=gateRequest.gate;action(gateRequest.kind,gateRequest.count);});retry.disabled=busy;body.append(el('p','Hay una operación pendiente de confirmar; no se enviarán nuevas solicitudes hasta resolverla.'),retry);}
-   const summary=el('section',null,'gg-gate-summary');for(const [label,value] of [['Piezas',a.pieces.length+' / '+a.required],['Secciones',a.wave+' / '+a.waves],['Energía extra',fmt(data.energy)],['Multiplicador','×'+a.multiplier]]){const item=el('div');item.append(el('small',label),el('strong',value));summary.append(item);}body.append(nav,el('h3',selected.toUpperCase()),summary);
-   if(a.provisional)body.append(el('p','Configuración provisional: '+a.provisional));
-   const progress=el('progress');progress.max=a.required;progress.value=a.pieces.length;body.append(progress,el('p',a.pieces.length+' / '+a.required+' piezas'));
-   const pieces=new Set(a.pieces),grid=el('div',null,'gg-gate-pieces');for(let i=1;i<=a.required;i++){const collected=pieces.has(i),piece=el('span',String(i));piece.dataset.collected=String(collected);piece.title='Pieza '+i+' · '+(collected?'Obtenida':'Pendiente');grid.append(piece);}const details=el('details',null,'gg-gate-detail');details.append(el('summary','Ver piezas individuales'),grid);body.append(details);
-   const mult=el('input');mult.type='checkbox';mult.checked=multiplier;mult.onchange=()=>{multiplier=mult.checked;};const label=el('label',' Activar multiplicador','gg-gate-option');label.prepend(mult);
-   const pay=el('input');pay.type='checkbox';pay.checked=paid;pay.onchange=()=>{paid=pay.checked;draw();};const pl=el('label',' Autorizar uridium ('+fmt(data.spinPrice??100)+' por tirada / '+fmt(data.lifePrice??25000)+' por vida)','gg-gate-option');pl.prepend(pay);body.append(label,pl);
-   if(selected==='kronos')body.append(el('p','Se obtiene completando las otras puertas.'));
-   else{const row=el('div',null,'gg13-grid');for(const n of [1,10,100,1000]){const energy=Math.min(n,Math.max(0,Number(data.energy)||0)),possible=energy+(paid?Math.min(n-energy,Math.floor(Number(data.balance.uridium)/(data.spinPrice??100))):0),cost=Math.max(0,possible-energy)*(data.spinPrice??100);const spin=button(fmt(n)+' TIRADA'+(n===1?'':'S')+' · '+fmt(energy)+' E / '+fmt(cost)+' U máx.',()=>action('spin',n));spin.disabled=busy||!!gateRequest||possible===0;spin.title=possible<n?'Hasta '+fmt(possible)+' tiradas con saldo actual':'Se detiene si ya no hay piezas disponibles';row.append(spin);}body.append(row,el('p','Se utiliza primero la energía extra. Autoriza uridium para completar las tiradas. El lote se detiene cuando ya no hay piezas disponibles o falta saldo.'));}
-   if(a.canBuild){const b=button('CONSTRUIR PUERTA',()=>action('build'));b.disabled=busy||!!gateRequest;body.append(b);}
+   center.append(el('h3',selected.toUpperCase()));
+   const preview=el('div',null,'gg-gate-preview'),canvas=el('canvas');
+   canvas.width=340;canvas.height=160;canvas.setAttribute('aria-hidden','true');preview.append(canvas);
+   const ctx=canvas.getContext('2d');if(ctx){ctx.translate(170,80);ctx.scale(1.25,1.25);window.ggGraphics161?.portal(ctx,'#74d6ed',0,'galaxy');}
+   preview.append(el('strong',a.pieces.length+' / '+a.required+' piezas'));
+   center.append(preview);
+   if(gateRequest){const retry=button('CONFIRMAR OPERACIÓN PENDIENTE',()=>{selected=gateRequest.gate;action(gateRequest.kind,gateRequest.count);});retry.disabled=busy;controls.append(el('p','Hay una operación pendiente de confirmar; no se enviarán nuevas solicitudes hasta resolverla.'),retry);}
+   controls.append(el('h3','Generador'),el('p','Energía extra: '+fmt(data.energy)+' · Uridium: '+fmt(data.balance.uridium)));
+   if(a.provisional)center.append(el('p',a.provisional));
+   const pieces=new Set(a.pieces),grid=el('div',null,'gg-gate-pieces');for(let i=1;i<=a.required;i++){const collected=pieces.has(i),piece=el('span',String(i));piece.dataset.collected=String(collected);piece.title='Pieza '+i+' · '+(collected?'Obtenida':'Pendiente');grid.append(piece);}const details=el('details',null,'gg-gate-detail');details.append(el('summary','Ver piezas individuales'),grid);
+   const mult=el('input');mult.type='checkbox';mult.checked=multiplier;mult.onchange=()=>{multiplier=mult.checked;};const label=el('label',' Aplicar multiplicador ×'+a.multiplier,'gg-gate-option');label.prepend(mult);
+   const pay=el('input');pay.type='checkbox';pay.checked=paid;pay.onchange=()=>{paid=pay.checked;draw();};const pl=el('label',' Autorizar uridium ('+fmt(data.spinPrice??100)+' por tirada / '+fmt(data.lifePrice??25000)+' por vida)','gg-gate-option');pl.prepend(pay);controls.append(label,pl);
+   if(selected==='kronos'){
+    controls.append(el('h3','Piezas de Kronos'),el('p','Completa las puertas indicadas. Durante el evento doble, cada finalizaci\u00f3n aporta dos piezas. Las sobrantes se guardan para la siguiente Kronos.'));
+    const parts=data.kronosProgress||[];
+    const ready=parts.length?Math.min(...parts.map(({owned,required})=>Math.floor(owned/required))):0;
+    controls.append(el('strong','Kronos listas para armar: '+ready));
+    const progress=el('dl',null,'gg-kronos-progress');
+    for(const {gate,owned,required} of data.kronosProgress||[]){
+     const name=el('dt',gate.charAt(0).toUpperCase()+gate.slice(1));
+     const value=el('dd',owned+' / '+required);
+     if(owned>=required){name.classList.add('complete');value.classList.add('complete');}
+     progress.append(name,value);
+    }
+    controls.append(progress);
+   }
+   else{
+    const quantity=el('select');quantity.setAttribute('aria-label','Cantidad de tiradas');
+    for(const n of [1,10,100,1000]){const option=el('option',fmt(n)+(n===1?' tirada':' tiradas'));option.value=n;quantity.append(option);}
+    quantity.value=String(spins);quantity.disabled=busy||!!gateRequest;
+    const spin=button('Usar energía',()=>action('spin',spins));spin.className='gg-gate-primary';
+    const cost=el('small');
+    function updateCost(){const energy=Math.min(spins,Number(data.energy)),price=data.spinPrice??100;
+     const payable=paid?Math.min(spins-energy,Math.floor(Number(data.balance.uridium)/price)):0;
+     cost.textContent=fmt(energy+payable)+' tiradas disponibles · '+fmt(energy)+' energía + '+fmt(payable*price)+' U máx.';
+     spin.disabled=busy||!!gateRequest||energy+payable===0;
+    }
+    quantity.onchange=()=>{spins=Number(quantity.value);updateCost();};updateCost();controls.append(quantity,cost,spin);
+   }
+   const log=el('section',null,'gg-gate-log');log.append(el('h4','Registro'));for(const msg of results)log.append(el('p',msg));if(!results.length)log.append(el('small','Sin operaciones en esta sesión.'));controls.append(log);
+   if(a.canBuild){const b=button('CONSTRUIR PUERTA',()=>action('build'));b.disabled=busy||!!gateRequest;b.className='gg-gate-primary';center.append(b);}
    if(a.built){
-    body.append(el('p','Secciones completadas: '+a.wave+'/'+a.waves+' · Vidas: '+a.lives+'/10 · Completadas: '+a.completions));
-    const life=button('COMPRAR VIDA',()=>action('life'));life.disabled=busy||!!gateRequest||a.lives>=10||!paid||Number(data.balance.uridium)<(data.lifePrice??25000);body.append(life);
-    if(window.gg14GateState?.().inside){const current=window.gg14GateState();if(current.phase==='between'){body.append(el('p',current.completed?'Puerta completada. Regreso automático a la base.':'Siguiente ronda automática en 10 segundos. Usa el portal de salida para regresar.'),button('VOLVER A LA PARTIDA',()=>modal.close()));if(current.gate==='hades'&&!current.leader)body.append(el('p','En Hades, el líder puede sacar al grupo.'));}else body.append(el('p',current.phase==='countdown'?'La oleada comenzará tras la cuenta atrás.':'Los portales se abren al eliminar la oleada.'));}
-    else if(a.combatAvailable){const enter=button('IR AL PORTAL',async()=>{if(busy)return;busy=true;enter.disabled=true;try{window.gg16TravelGate(selected);modal.close();}catch(e){status.textContent=e.message;}finally{busy=false;enter.disabled=false;}});body.append(enter);}
+    center.append(el('p','Secciones completadas: '+a.wave+'/'+a.waves+' · Vidas: '+a.lives+'/10 · Completadas: '+a.completions));
+    const life=button('COMPRAR VIDA',()=>action('life'));life.disabled=busy||!!gateRequest||a.lives>=10||!paid||Number(data.balance.uridium)<(data.lifePrice??25000);center.append(life);
+    if(window.gg14GateState?.().inside){const current=window.gg14GateState();if(current.phase==='between'){center.append(el('p',current.completed?'Puerta completada. Regreso automático a la base.':'Siguiente ronda automática en 10 segundos. Usa el portal de salida para regresar.'),button('VOLVER A LA PARTIDA',()=>modal.close()));if(current.gate==='hades'&&!current.leader)center.append(el('p','En Hades, el líder puede sacar al grupo.'));}else center.append(el('p',current.phase==='countdown'?'La oleada comenzará tras la cuenta atrás.':'Los portales se abren al eliminar la oleada.'));}
+    else if(a.combatAvailable){const enter=button('IR AL PORTAL',async()=>{if(busy)return;busy=true;enter.disabled=true;try{window.gg16TravelGate(selected);modal.close();}catch(e){status.textContent=e.message;}finally{busy=false;enter.disabled=false;}});enter.className='gg-gate-primary';center.append(enter);}
     else if(selected==='hades'&&window.gg14HadesAction){
-     body.append(button('IR A HADES',()=>{try{window.gg16TravelGate('hades');modal.close();}catch(e){status.textContent=e.message;}}));const room=window.gg14HadesState?.();const box=el('section');box.append(el('h3','Grupo Hades'),el('p','Se requieren de 4 a 8 pilotos con la puerta construida y la misma sección. El líder puede iniciar cuando todos estén listos.'));
+     center.append(button('IR A HADES',()=>{try{window.gg16TravelGate('hades');modal.close();}catch(e){status.textContent=e.message;}}));const room=window.gg14HadesState?.();const box=el('section');box.append(el('h3','Grupo Hades'),el('p','Se requieren de 4 a 8 pilotos con la puerta construida y la misma sección. El líder puede iniciar cuando todos estén listos.'));
      async function lobbyAction(action,data={}){if(busy)return;busy=true;try{await window.gg14HadesAction(action,data);if(action==='start'){modal.close();return;}status.textContent='Grupo actualizado';}catch(e){status.textContent=e.message;}finally{busy=false;if(modal.open&&mode==='Portales')draw();}}
      if(room){
       box.append(el('p','Código del grupo: '+room.code),el('p','Pilotos: '+room.players.length+'/8 · Sección '+(room.wave+1)));
@@ -827,10 +1593,11 @@ async function gates(){
       const code=el('input');code.placeholder='Código del grupo';code.maxLength=10;
       box.append(button('CREAR GRUPO',()=>lobbyAction('create')),code,button('UNIRSE',()=>lobbyAction('join',{code:code.value})));
      }
-     box.append(button('ACTUALIZAR GRUPO',()=>lobbyAction('status')));body.append(box);
+     box.append(button('ACTUALIZAR GRUPO',()=>lobbyAction('status')));center.append(box);
     }
-    else body.append(el('p','Combate de esta puerta aún en desarrollo.'));
+    else center.append(el('p','Combate de esta puerta aún en desarrollo.'));
    }
+   center.append(details);
   }
   draw();
  }catch(e){if(modal.open&&mode==='Portales')body.replaceChildren(el('p',e.message));}
@@ -839,3 +1606,4 @@ window.addEventListener('gg13:refresh',()=>refresh().catch(()=>{}));window.gg13O
 document.getElementById('godMenu')?.addEventListener('click',()=>open('Controlador'));
 document.getElementById('gateMenu')?.addEventListener('click',()=>open('Portales'));
 })();
+window.addEventListener('gg:group-vitals',()=>document.querySelectorAll('.gg-group-vitals').forEach(node=>node.refreshGroupVitals?.()));

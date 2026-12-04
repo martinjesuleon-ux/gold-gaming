@@ -1,6 +1,6 @@
 'use strict';
 const crypto=require('node:crypto');
-const RULES=Object.freeze({minLevel:14,acceptMs:40000,nextAcceptMs:30000,countdownMs:15000,roundMs:315000,maxRounds:3,wins:2,minScore:50,winPoints:10,weakWinPoints:5,lossPoints:5,weakGap:200});
+const RULES=Object.freeze({minLevel:process.env.GG_UBA_TEST_LEVEL_ONE==='1'?1:14,acceptMs:40000,nextAcceptMs:30000,countdownMs:20000,roundMs:315000,maxRounds:3,wins:2,minScore:50,winPoints:10,weakWinPoints:5,lossPoints:5,weakGap:200});
 const fail=message=>Object.assign(Error(message),{status:400});
 const uuid=x=>typeof x==='string'&&/^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(x);
 function scoreResult(winner,loser){return {winner:Math.max(RULES.minScore,winner)+(winner-loser>=RULES.weakGap?RULES.weakWinPoints:RULES.winPoints),loser:Math.max(RULES.minScore,loser-RULES.lossPoints)};}
@@ -40,7 +40,7 @@ function expireOffer(m,now){
 function createLobby({eligible=()=>true}={}){
  const waiting=new Map(),matches=new Map();
  function enqueue(p,now=Date.now()){
-  if(!p||!Number.isInteger(p.level)||p.level<RULES.minLevel)throw fail('Nivel 14 requerido');
+  if(!p||!Number.isInteger(p.level)||p.level<RULES.minLevel)throw fail('Nivel '+RULES.minLevel+' requerido');
   if(!eligible(p))throw fail('Piloto no disponible');
   if(matches.has(p.id))return matches.get(p.id);
   if(waiting.has(p.id))return null;

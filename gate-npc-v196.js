@@ -6,7 +6,7 @@ function gatePilotEligible(n,p){
  return !!g&&!g.closed&&!g.completed&&!g.countdownPending&&!g.transition&&!p.gatePending&&!p.gateWaiting&&!p.deadUntil&&p.hp>0&&g.launchedWave===g.wave;
 }
 function npcPilotEligible(n,p,{now,sameZone,safeZone,cloaked}){
- return !!p&&p.hp>0&&!p.deadUntil&&!p.gatePending&&!p.cloaked&&!cloaked(p,now)&&sameZone(n,p)&&!safeZone(p)&&gatePilotEligible(n,p);
+ return !!p&&!p.adminGateVisit&&p.hp>0&&!p.deadUntil&&(!p.gatePending||!!p.portalJump239)&&(!p.cloaked||(!!p.id&&n.target===p.id))&&!cloaked(p,now)&&sameZone(n,p)&&!safeZone(p)&&gatePilotEligible(n,p);
 }
 // Normal-map pursuit cap is per pilot, not per zone. Gate waves remain unlimited.
 const NORMAL_PURSUIT_LIMIT=4;
@@ -74,12 +74,12 @@ function separateNpcPursuers(npcs,players,ctx,world,dt){
  if(!step)return;
  for(const n of npcs){
   const p=players.get(n.target);
-  if(n.hp<=0||n.empUntil>ctx.now||!npcPilotEligible(n,p,ctx))continue;
+  if(n.hp<=0||n.empUntil>ctx.now||n.combatAI||!npcPilotEligible(n,p,ctx))continue;
   if(!groups.has(p.id))groups.set(p.id,[]);
   groups.get(p.id).push(n);
  }
  const bound=(v,max)=>Math.max(25,Math.min(max-25,v));
- const radius=n=>n.type==='boss'?110:80;
+ const radius=n=>n.gateNPC?(n.type==='boss'?42:34):n.type==='boss'?58:40;
  const mobility=n=>n.freezeUntil>ctx.now?0:n.mineSlowUntil>ctx.now?.5:n.slowUntil>ctx.now?.7:1;
  for(const [id,list] of groups){
   if(list.length<2)continue;
@@ -198,48 +198,42 @@ function npcCombatProfile(n){
 }
 function npcPursuitExpired(n,p,now,distance){
  if(n.gateNPC)return false;
- if(distance(n,p)<=1000)return false;
- // Do not instantly abandon the pursuit merely because a pilot has moved.
- // A distant target must also be outside the last perceived position.
- const seen=delayedNpcPilot(p,now,n.combatAI?.reaction||2300);
- return distance(n,seen)>1000||distance(n,p)>2400;
+ return !p||distance(n,p)>1000;
 }
 function npcCombatNavigation(n,p,now,world){
-  let ai=n.combatAI;
-  if(!ai||ai.target!==p.id||now<ai.last||now-ai.last>2000){
-   let seed=2166136261;for(const c of String(n.id))seed=Math.imul(seed^c.charCodeAt(0),16777619)>>>0;
-   const reaction=1800+seed%1001,seen=delayedNpcPilot(p,now,reaction);
-   ai=n.combatAI={target:p.id,seed,reaction,dir:seed%2?1:-1,step:0,last:now,anchor:{x:seen.x,y:seen.y},goal:{x:n.x,y:n.y},next:now+350+seed%350,mode:'observe'};
-  }
-  ai.last=now;
-  const profile=npcCombatProfile(n);ai.profile=profile.kind;
-  const seen=delayedNpcPilot(p,now,ai.reaction);
-  const random=()=>{ai.seed=(Math.imul(ai.seed,1664525)+1013904223)>>>0;return ai.seed/4294967296;};
-  const bound=(v,max)=>Math.max(25,Math.min(max-25,v));
-  const dist=(a,b)=>Math.hypot(a.x-b.x,a.y-b.y);
-  if(now>=ai.next){
-   const old=ai.anchor,delta=dist(seen,old);
-   if(delta>45)ai.anchor={x:seen.x,y:seen.y};
-   const a=ai.anchor,d=dist(n,a),remaining=dist(n,ai.goal);
-   // A target that has actually moved, after the reaction delay, gets a fresh intercept.
-   // Otherwise finish the current maneuver rather than recomputing a formation each tick.
-   if(delta>45||remaining<18||now>=ai.expires||ai.mode==='observe'){
-    ai.step++;
-    const angle=Math.atan2(n.y-a.y,n.x-a.x);
-    const far=d>profile.radius+65,close=d<100;
-    const cross=!far&&!close&&ai.step%4===0&&npcCanFire(n,p);
-    if(!far&&!close&&ai.step%5===0)ai.dir*=-1;
-    const heading=angle+(far?0:close?.65*ai.dir:cross?Math.PI+ai.dir*.18:ai.dir*(profile.arc+random()*.55));
-    const radius=far?profile.approach+random()*25:cross?Math.min(235,profile.radius*.55):profile.radius-25+random()*50;
-    ai.goal={x:bound(a.x+Math.cos(heading)*radius,world.w),y:bound(a.y+Math.sin(heading)*radius,world.h)};
-    ai.mode=far?'pursue':cross?'cross':'orbit';
-    ai.scale=far?1:profile.orbitScale*(.9+random()*.18);
-    ai.expires=now+Math.max(2200,dist(n,ai.goal)/Math.max(40,(n.speed||150)*ai.scale)*1000+600);
-   }
-   ai.next=now+profile.decision+Math.floor(random()*180);
-  }
-  // Point weapons at the actual target in range while the flight AI follows its own path.
-  return {goal:ai.goal,scale:ai.scale??.7,observed:seen,mode:ai.mode};
+ let ai=n.combatAI;
+ if(!ai||ai.target!==p.id||now<ai.last||now-ai.last>2000){
+  let seed=2166136261;for(const c of String(n.id))seed=Math.imul(seed^c.charCodeAt(0),16777619)>>>0;
+  const reaction=120+seed%131,seen=delayedNpcPilot(p,now,reaction);
+  ai=n.combatAI={target:p.id,seed,reaction,last:now,anchor:{x:seen.x,y:seen.y},mode:'pursue'};
  }
-
+ ai.last=now;
+ const profile=npcCombatProfile(n);ai.profile=profile.kind;
+ const seen=delayedNpcPilot(p,now,ai.reaction);
+ const dx=seen.x-ai.anchor.x,dy=seen.y-ai.anchor.y;
+ const observedTravel=Math.hypot(dx,dy),pilotMoving=!!p.dest||observedTravel>45;
+ if(pilotMoving){
+  ai.anchor={x:seen.x,y:seen.y};
+  ai.packUntil=now+650;
+  const vx=p.dest?p.dest.x-p.x:dx,vy=p.dest?p.dest.y-p.y:dy;
+  if(Math.hypot(vx,vy)>3)ai.moveAngle=Math.atan2(vy,vx);
+ }
+ const followPack=pilotMoving||now<(ai.packUntil||0);
+ const tau=Math.PI*2,numericId=Number(n.id);
+ const phase=Number.isSafeInteger(numericId)&&numericId>0?(numericId*2.399963229728653)%tau:(ai.seed/4294967296)*tau;
+ const moveAngle=ai.moveAngle??0;
+ const attackRadius=Math.max(175,Math.min(285,npcAttackRange(n)*.58));
+ if(followPack){
+  const depth=125+(ai.seed%11)*10;
+  const lateral=((ai.seed>>>12)%15-7)*10;
+  const centerX=p.x-Math.cos(moveAngle)*depth-Math.sin(moveAngle)*lateral;
+  const centerY=p.y-Math.sin(moveAngle)*depth+Math.cos(moveAngle)*lateral;
+  ai.goal={x:Math.max(25,Math.min(world.w-25,centerX)),y:Math.max(25,Math.min(world.h-25,centerY))};
+  ai.mode='pursue';ai.scale=1;
+ }else{
+  ai.goal={x:Math.max(25,Math.min(world.w-25,p.x+Math.cos(phase)*attackRadius)),y:Math.max(25,Math.min(world.h-25,p.y+Math.sin(phase)*attackRadius))};
+  ai.mode='orbit';ai.scale=1;
+ }
+ return {goal:ai.goal,scale:ai.scale,observed:seen,mode:ai.mode};
+}
 module.exports={gatePilotEligible,npcPilotEligible,NORMAL_PURSUIT_LIMIT,createNpcPursuitSlots,createNpcFlightSlots,separateNpcPursuers,npcNavigation,recordNpcPilotTrail,delayedNpcPilot,npcCombatNavigation,npcCombatProfile,npcPursuitExpired,npcInteraction,npcDetectionRange,npcProvoked,npcCanFire,npcAttackRange,npcResetCombat};

@@ -138,3 +138,87 @@
 
 /* P.E.T. compact cockpit panel */
 #hud .gg-window[data-key=pet]{width:min(282px,calc(100vw - 20px))}#hud .gg-pet-compact{gap:6px}#hud .gg-pet-top{display:grid;grid-template-columns:70px minmax(0,1fr);gap:8px;align-items:center}#hud .gg-pet-portrait{border:1px solid #4b829d;background:linear-gradient(#162b3c,#090e16);padding:3px}#hud .gg-pet-portrait .gg-item-art{height:56px;border:0}#hud .gg-pet-stats{display:grid;gap:4px;min-width:0}#hud .gg-pet-unavailable{font-size:9px;color:#a4b4c1}#hud .gg-pet-actions{display:grid;grid-template-columns:28px 28px minmax(0,1fr) 28px;gap:4px;align-items:center}#hud .gg-pet-actions button{height:28px;padding:2px;font-size:13px}#hud .gg-pet-mode-select{min-width:0;width:100%;font-size:10px;background:#13202c;color:#d6e7ed;border:1px solid #54718a;height:27px}#hud .gg-pet-power[aria-pressed=true]{color:#8ee4a0;border-color:#68a77a}#hud .gg-pet-gear{font-size:9px;color:#a8b8c5}
+
+/* RC241 cockpit telemetry */
+#hud .gg241-panel {
+  border-color: #527385;
+  border-top: 2px solid #d7ad66;
+  border-radius: 7px;
+  font-variant-numeric: tabular-nums;
+}
+#hud .gg241-panel > h2 {
+  margin: 0 0 3px;
+  padding: 3px 0 5px;
+  color: #f2d9a0;
+  font: 700 11px/1.2 system-ui, sans-serif;
+  letter-spacing: .15em;
+  border-bottom: 1px solid #476272;
+}
+#hud #shipWindow { border-top-color: #75d5e6; }
+#hud #shipWindow > h2 { color: #abe9ef; }
+#hud .gg241-panel .gg-stat-grid {
+  display: grid;
+  grid-template-columns: repeat(2,minmax(0,1fr));
+  gap: 3px;
+}
+#hud .gg241-panel .gg-stat-grid > span {
+  padding: 3px 5px;
+  border-radius: 3px;
+  background: rgb(66 103 123 / 16%);
+}
+#hud #userWindow #gg-user-stats > span:first-child { grid-column: 1 / -1; }
+#hud #userWindow #gg-user-stats b { white-space: normal; overflow-wrap: anywhere; }
+#hud #userWindow #gg-user-stats span { min-height: 0; }
+#hud .gg241-details { min-width: 0; font-size: 10px; }
+#hud .gg241-details summary { cursor: pointer; color: #b1cbd8; }
+#hud .gg241-details #progressInfo { height: auto; }
+#hud #userWindow .pilot-actions { flex-wrap: wrap; }
+#hud #userWindow .pilot-actions button { flex: 1 1 44%; height: 24px; padding: 2px; }
+
+.gg-layout-settings { box-sizing:border-box; width:min(480px,94vw); max-height:90dvh; padding:14px; }
+.gg-layout-settings[open] { display:flex; flex-direction:column; gap:8px; }
+.gg-layout-settings h2 { margin:0; }
+.gg-layout-settings .gg-settings-nav { display:flex; gap:4px; }
+.gg-layout-settings .gg-settings-nav button { margin:0; padding:6px; }
+.gg-layout-settings .gg-settings-nav [aria-pressed=true] { color:#ffe2a0; border-color:#bb9859; }
+.gg-layout-settings > section { min-height:0; max-height:min(48dvh,340px); overflow:auto; padding:3px; }
+.gg-layout-settings > section[hidden] { display:none; }
+.gg-layout-settings .gg-settings-general { display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:5px 10px; align-items:center; }
+.gg-settings-general details { grid-column:1/-1; }
+.gg-settings-general summary { cursor:pointer; padding:5px 0; }
+.gg-layout-settings section label { margin:2px 0; }
+.gg-layout-settings .gg-key-grid { margin-top:6px; }
+.gg-layout-settings .gg-key-grid select { width:6.5em; min-width:0; margin:0; }
+@media(max-width:480px){.gg-layout-settings .gg-key-grid {grid-template-columns:1fr;}}
+
+#hud[data-flight-view=true] > :not(.arsenal):not(.radar):not([data-key=pet]):not(.gg-restore-hud){display:none!important}
+#hud .gg-restore-hud{position:fixed;top:12px;right:12px;z-index:50;padding:8px 12px;border:1px solid #7d9caf;border-radius:4px;background:#152736;color:#fff;pointer-events:auto}
+#hud .gg-restore-hud[hidden]{display:none}
+
+#hud .gg-pet-drag{display:inline-block;margin-inline:8px;padding:2px 5px;color:#b4d8ed;cursor:grab;touch-action:none;user-select:none}
+#hud .gg-pet-drag:active{cursor:grabbing}
+
+
+#hud .gg-spaceball-score{position:fixed;top:12px;left:50%;transform:translateX(-50%);z-index:18;width:min(250px,75vw);box-sizing:border-box;padding:8px;border:1px solid #8e7041;border-radius:8px;background:#101923ee;color:#f3d99e;box-shadow:0 4px 18px #0009;pointer-events:none}
+#hud .gg-spaceball-score[hidden]{display:none!important}
+#hud .gg-spaceball-score{pointer-events:auto}
+#hud .gg-spaceball-score header{display:flex;gap:6px;align-items:center;cursor:move;touch-action:none;font-weight:700}
+#hud .gg-spaceball-score header button:first-of-type{margin-inline-start:auto;pointer-events:auto;cursor:pointer}
+#hud [data-spaceball-menu][hidden]{display:none!important}
+#hud .gg-spaceball-teams{display:grid;grid-template-columns:repeat(3,1fr);gap:5px;margin-top:6px;text-align:center}
+#hud .gg-spaceball-teams div{padding:4px 0;border:1px solid transparent;border-radius:4px;background:#563020;color:#fff}
+#hud .gg-spaceball-teams [data-company="2"]{background:#163f65}
+#hud .gg-spaceball-teams [data-company="3"]{background:#204e36}
+#hud .gg-spaceball-teams b{display:block;font-size:17px;font-variant-numeric:tabular-nums}
+#hud .gg-spaceball-teams .is-controlling{border-color:#ffe39a;box-shadow:inset 0 0 9px #ffda7755}
+
+#hud .gg-window[data-key=chat]{width:min(330px,calc(100vw - 24px))}
+.gg-chat-tabs{display:flex;gap:4px;padding:5px}
+.gg-chat-tabs button{flex:1;min-width:0;font-size:11px;padding:4px}
+.gg-chat-tabs button[aria-pressed=true]{outline:1px solid #d3ae68;color:#ffe2a0}
+.gg-chat-log{height:130px;overflow:auto;padding:4px 8px;background:#0b141d}
+.gg-chat-log p{margin:3px 0;overflow-wrap:anywhere}
+.gg-chat-log strong{color:#efd39a}
+#hud .gg-window[data-key=chat] form{padding:5px}
+#hud .gg-window[data-key=chat] input,.gg-ship-message input{box-sizing:border-box;width:100%}
+.gg-ship-message{position:fixed;bottom:100px;left:50%;transform:translateX(-50%);width:min(330px,90vw);pointer-events:auto;z-index:100;background:#111c29;border:1px solid #d3ae68;padding:6px}

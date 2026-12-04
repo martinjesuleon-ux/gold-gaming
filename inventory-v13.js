@@ -1,11 +1,12 @@
 'use strict';
+const {grantTime}=require('./boosters-v112');
 const {rewardFactorRead,premiumPrice,premiumRead}=require('./boosters-v112');
 const crypto=require('node:crypto');const {extend:extendBooster}=require('./boosters-v112');const {settle:settleEquipment}=require('./equipment-upgrade-v19');const {createFormations}=require('./formations-v19');const drones=require('./drones-v19');const {createPilot,bonus:pilotBonus}=require('./pilot-v19');
 const {bonusLoot,pirateLoot,pirateEventsForDay,pirateEventLoot}=require('./loot-v14');
 const {MAPS,boxFactor}=require('./maps-v14');
 const {normalizePosition}=require('./position-rc118');const POSITION_WORLD={w:12000,h:8000};
 const {rewardFor}=require('./pvp-v15');
-const {DEFS,GATES,SHARED,KRONOS,REWARDS,PLAYABLE,PROVISIONAL,WAVES,spinGate,itemDraw}=require('./gates-v14');
+const {DEFS,GATES,SHARED,kronosProgress,kronosCompletionPieces,kronosPreviewPieces,spendKronosPieces,REWARDS,PLAYABLE,PROVISIONAL,WAVES,spinGate,itemDraw,migrateEpsilonCheckpoint}=require('./gates-v14');
 const {quote,configurations}=require('./equipment-v13');
 const {assertShipDoesNotUsePet,hasMountedGear}=require('./pet-equipment-rules-v173');
 const catalog=require('./data/catalog-v13.json');
@@ -21,6 +22,7 @@ function createInventory(pool,{uridiumFactor=async()=>1,gateSpecialFactor=async(
    level integer NOT NULL DEFAULT 1,
    CONSTRAINT gg_v13_inventory_level_v230_check CHECK(level BETWEEN 1 AND 16 OR (level=20 AND ((category='lasers' AND code='LF-4') OR (category='shields' AND code='SG3N-B03')))),
    PRIMARY KEY(account_id,instance_id));
+   ALTER TABLE gg_v13_inventory ADD COLUMN IF NOT EXISTS cloak_uses integer CHECK(cloak_uses>=0);
    DO $inventory_level_migration$
    BEGIN
     IF NOT EXISTS (SELECT 1 FROM pg_constraint WHERE conrelid='gg_v13_inventory'::regclass AND conname='gg_v13_inventory_level_v230_check' AND convalidated) THEN
@@ -39,6 +41,7 @@ function createInventory(pool,{uridiumFactor=async()=>1,gateSpecialFactor=async(
    ship text NOT NULL DEFAULT 'phoenix', configs jsonb NOT NULL DEFAULT '[[],[]]',
    active integer NOT NULL DEFAULT 0 CHECK(active IN (0,1)));
    ALTER TABLE gg_v13_hangar ADD COLUMN IF NOT EXISTS design text;
+   ALTER TABLE gg_v13_hangar ADD COLUMN IF NOT EXISTS switched_ms bigint NOT NULL DEFAULT 0;
    CREATE TABLE IF NOT EXISTS gg_v13_purchases (
    account_id uuid NOT NULL REFERENCES accounts(id) ON DELETE CASCADE,
    request_id uuid NOT NULL, response jsonb NOT NULL,
@@ -56,11 +59,24 @@ function createInventory(pool,{uridiumFactor=async()=>1,gateSpecialFactor=async(
    completions integer NOT NULL DEFAULT 0 CHECK(completions>=0),
    PRIMARY KEY(account_id,gate));
    ALTER TABLE gg_v14_gates ADD COLUMN IF NOT EXISTS kills jsonb NOT NULL DEFAULT '[]';
+   ALTER TABLE gg_v14_gates ADD COLUMN IF NOT EXISTS epsilon_layout smallint NOT NULL DEFAULT 1;
    CREATE TABLE IF NOT EXISTS gg_gate_reward_log(account_id uuid NOT NULL REFERENCES accounts(id) ON DELETE CASCADE,gate text NOT NULL,completion integer NOT NULL,payout jsonb NOT NULL,created_at timestamptz NOT NULL DEFAULT now(),PRIMARY KEY(account_id,gate,completion));
    CREATE TABLE IF NOT EXISTS gg_v14_gate_spins (
    account_id uuid NOT NULL REFERENCES accounts(id) ON DELETE CASCADE,
    request_id uuid NOT NULL, response jsonb NOT NULL,
    PRIMARY KEY(account_id,request_id));`);
+ }
+ async function initializePilot(c,id,company){
+  const ship='phoenix';
+  await c.query('INSERT INTO player_progress(account_id,ship,credits,uridium) VALUES($1,$2,100000,10000)',[id,ship]);
+  await c.query('INSERT INTO gg_v14_location(account_id,company,map,company_chosen) VALUES($1,$2,$3,true)',[id,company,company+'-1']);
+  await c.query('INSERT INTO gg_v13_hangar(account_id,ship) VALUES($1,$2)',[id,ship]);
+  for(const [category,code] of [['lasers','LF-3'],['shields','SG3N-B02'],['engines','G3N-7900']]){
+   await c.query('INSERT INTO gg_v13_inventory(account_id,instance_id,category,code) VALUES($1,$2,$3,$4)',[id,crypto.randomUUID(),category,code]);
+  }
+  for(const ammo of catalog.ammo)await addStack(c,id,ammo.id,5000);
+  await addStack(c,id,'PLT-3030',1000);
+  return ship;
  }
  async function transaction(id,fn){
   const c=await pool.connect();
@@ -112,7 +128,9 @@ function createInventory(pool,{uridiumFactor=async()=>1,gateSpecialFactor=async(
     q={id:code,category,quantity,currency:'uridium',total:50000};
    }
    if(category==='drones'){const d=catalog.drones[code];if(!['flax','iris'].includes(code)||!d||!Number.isSafeInteger(quantity)||quantity<1||quantity>8)throw fail('Dron o cantidad inválida');const n=Number((await c.query("SELECT count(*) AS n FROM gg_v13_inventory WHERE account_id=$1 AND category='drones' AND code IN ('flax','iris')",[id])).rows[0].n);if(n+quantity>8)throw fail('Límite de ocho VANT normales');q={id:code,category,quantity,currency:d.currency,total:d.prices.slice(n,n+quantity).reduce((a,b)=>a+b,0)};}
-   if(category==='cpus'&&(await c.query("SELECT 1 FROM gg_v13_inventory WHERE account_id=$1 AND code=$2 AND category='cpus'",[id,code])).rowCount)throw fail('CPU ya adquirido');
+   const cloakUses=category==='cpus'?catalog.cpus.find(x=>x.id===code&&['CLO4K-CPU','CLO4K-XL-CPU'].includes(code))?.uses:null;
+   if(cloakUses)await retireSpentCloaks(c,id);
+   if(category==='cpus'&&!cloakUses&&(await c.query("SELECT 1 FROM gg_v13_inventory WHERE account_id=$1 AND code=$2 AND category='cpus'",[id,code])).rowCount)throw fail('CPU ya adquirido');
    if(category==='designs'&&(await c.query("SELECT 1 FROM gg_v13_inventory WHERE account_id=$1 AND code=$2 AND category='ship-designs'",[id,code])).rowCount)throw fail('Diseño ya adquirido');
    if(category==='ships'&&(code==='phoenix'||(await c.query('SELECT 1 FROM gg_v13_inventory WHERE account_id=$1 AND code=$2 AND category=$3',[id,code,category])).rowCount))throw fail('Nave ya disponible');
    if(!q||!['credits','uridium'].includes(q.currency)||!Number.isSafeInteger(q.total)||q.total<0||!Number.isSafeInteger(q.quantity)||q.quantity<1)throw fail('Cotización inválida');
@@ -123,8 +141,13 @@ function createInventory(pool,{uridiumFactor=async()=>1,gateSpecialFactor=async(
    if(!balance)throw fail('Saldo insuficiente',409);
    if(category==='petGear'&&q.upgradeId){
     await c.query("UPDATE gg_v13_inventory SET level=$3 WHERE account_id=$1 AND instance_id=$2 AND category='petGear'",[id,q.upgradeId,q.targetLevel]);
+   }else if(category==='petGear'){
+    await c.query('INSERT INTO gg_v13_inventory(account_id,instance_id,code,category,level) VALUES($1,$2,$3,$4,$5)',
+     [id,crypto.randomUUID(),code,category,q.targetLevel]);
    }else if(['ammo','fuel','rockets','specialRockets','launcherAmmo','mines','consumables','resources'].includes(category)){
     await c.query('INSERT INTO gg_v13_ammo(account_id,code,quantity) VALUES($1,$2,$3) ON CONFLICT(account_id,code) DO UPDATE SET quantity=gg_v13_ammo.quantity+EXCLUDED.quantity',[id,code,q.quantity]);
+   }else if(cloakUses){
+    for(let i=0;i<q.quantity;i++)await c.query('INSERT INTO gg_v13_inventory(account_id,instance_id,code,category,cloak_uses) VALUES($1,$2,$3,$4,$5)',[id,crypto.randomUUID(),code,category,cloakUses]);
    }else{
     for(let i=0;i<q.quantity;i++)await c.query('INSERT INTO gg_v13_inventory(account_id,instance_id,code,category) VALUES($1,$2,$3,$4)',[id,crypto.randomUUID(),code,category==='designs'?'ship-designs':category]);
    }
@@ -134,18 +157,35 @@ function createInventory(pool,{uridiumFactor=async()=>1,gateSpecialFactor=async(
     const mounted=mountOwnedDrones(hangar?.configs||[[],[]],owned);
     if(mounted.changed)await c.query('INSERT INTO gg_v13_hangar(account_id,ship,configs) VALUES($1,$2,$3) ON CONFLICT(account_id) DO UPDATE SET configs=EXCLUDED.configs',[id,hangar?.ship||'phoenix',JSON.stringify(mounted.configs)]);
    }
-   if(category==='cpus'){const uses=catalog.cpus.find(x=>x.id===code)?.uses;if(uses)await addStack(c,id,code+'-uses',uses);}
+   if(category==='cpus'){const uses=catalog.cpus.find(x=>x.id===code)?.uses;if(uses)await addStack(c,id,code+'-uses',uses*q.quantity);}
    const result={ok:true,...q,balance,request:{category,code,quantity,targetLevel:targetLevel??null}};
    await c.query('INSERT INTO gg_v13_purchases(account_id,request_id,response) VALUES($1,$2,$3)',[id,requestId,JSON.stringify(result)]);
    return result;
   });
  }
+ async function sellCloak(id,{instanceId,expectedUses}){
+  if(typeof instanceId!=='string'||!/^([0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12})$/i.test(instanceId))throw fail('CPU inválida');
+  return transaction(id,async c=>{
+   await retireSpentCloaks(c,id);
+   const item=(await c.query("SELECT code,cloak_uses FROM gg_v13_inventory WHERE account_id=$1 AND instance_id=$2 AND category='cpus' AND cloak_uses>0",[id,instanceId])).rows[0];
+   const spec=catalog.cpus.find(cpu=>cpu.id===item?.code);
+   if(!spec||item.cloak_uses!==expectedUses)throw fail('La CPU cambió. Actualiza el hangar.',409);
+   const refund=Math.floor(spec.price*item.cloak_uses/(2*spec.uses));
+   const debit=await c.query('UPDATE gg_v13_ammo SET quantity=quantity-$3 WHERE account_id=$1 AND code=$2 AND quantity>=$3',[id,item.code+'-uses',item.cloak_uses]);
+   if(!debit.rowCount)throw fail('No se pudieron descontar las cargas',409);
+   await c.query('UPDATE gg_v13_inventory SET cloak_uses=0 WHERE account_id=$1 AND instance_id=$2',[id,instanceId]);
+   await retireSpentCloaks(c,id);
+   await c.query('UPDATE player_progress SET uridium=uridium+$2 WHERE account_id=$1',[id,refund]);
+   return {refund};
+  });
+ }
  async function snapshot(id){
   return transaction(id,async(c,p)=>{
    await settleEquipment(c,id);
+   await retireSpentCloaks(c,id);
    // Reading inventory must not activate an empty combat loadout.
    const hangar=(await c.query('SELECT ship,configs,active,design FROM gg_v13_hangar WHERE account_id=$1',[id])).rows[0]||{ship:'phoenix',configs:[[],[]],active:0};
-   const items=(await c.query('SELECT instance_id AS "instanceId",code,category,level,drone_points AS points FROM gg_v13_inventory WHERE account_id=$1 ORDER BY category,code,instance_id',[id])).rows;
+   const items=(await c.query('SELECT instance_id AS "instanceId",code,category,level,cloak_uses AS "cloakUses",drone_points AS points FROM gg_v13_inventory WHERE account_id=$1 ORDER BY category,code,instance_id',[id])).rows;
    const ammo=(await c.query('SELECT code,quantity FROM gg_v13_ammo WHERE account_id=$1',[id])).rows;
    const petEquipment=(await c.query('SELECT equipment FROM gg_pet_equipment_v173 WHERE account_id=$1',[id])).rows[0]?.equipment||{laser:[],generator:[]};
    const petProgress=items.some(i=>i.category==='pet')?(await c.query('SELECT experience FROM gg_pet_progress_v173 WHERE account_id=$1',[id])).rows[0]:null;
@@ -163,16 +203,27 @@ function createInventory(pool,{uridiumFactor=async()=>1,gateSpecialFactor=async(
    const computed=configurations(ship,configs,owned);
    const petEquipment=(await c.query('SELECT equipment FROM gg_pet_equipment_v173 WHERE account_id=$1',[id])).rows[0]?.equipment;
    assertShipDoesNotUsePet(configs,petEquipment);
-   await c.query('INSERT INTO gg_v13_hangar(account_id,ship,configs,active,design) VALUES($1,$2,$3,$4,$5) ON CONFLICT(account_id) DO UPDATE SET ship=EXCLUDED.ship,configs=EXCLUDED.configs,active=EXCLUDED.active,design=EXCLUDED.design',[id,ship,JSON.stringify(configs),active,design]);
+   const change=await checkSwitch(c,id,active);
+   await c.query('INSERT INTO gg_v13_hangar(account_id,ship,configs,active,design,switched_ms) VALUES($1,$2,$3,$4,$5,$6) ON CONFLICT(account_id) DO UPDATE SET ship=EXCLUDED.ship,configs=EXCLUDED.configs,active=EXCLUDED.active,design=EXCLUDED.design,switched_ms=EXCLUDED.switched_ms',[id,ship,JSON.stringify(configs),active,design,change.at]);
    return {ok:true,stats:computed[active]};
   });
+ }
+ async function checkSwitch(c,id,target){
+  const h=(await c.query('SELECT active,switched_ms FROM gg_v13_hangar WHERE account_id=$1 FOR UPDATE',[id])).rows[0];
+  const now=Date.now();
+  if(!h)return {exists:false,at:0,remaining:0};
+  const remaining=Math.max(0,Number(h.switched_ms)+5000-now);
+  if(h.active===target)return {exists:true,at:Number(h.switched_ms),remaining};
+  if(remaining)throw Object.assign(fail('Espera '+Math.ceil(remaining/1000)+' s para cambiar de configuración',409),{retryAfterMs:remaining});
+  return {exists:true,at:now,remaining:5000};
  }
  async function activateConfig(id,active){
   if(![0,1].includes(active))throw fail('Configuración inválida');
   return transaction(id,async c=>{
-   const r=await c.query('UPDATE gg_v13_hangar SET active=$2 WHERE account_id=$1 RETURNING active',[id,active]);
-   if(!r.rowCount)throw fail('Configura primero tu nave en el hangar');
-   return {ok:true,active:r.rows[0].active};
+   const change=await checkSwitch(c,id,active);
+   if(!change.exists)throw fail('Configura primero tu nave en el hangar');
+   await c.query('UPDATE gg_v13_hangar SET active=$2,switched_ms=$3 WHERE account_id=$1',[id,active,change.at]);
+   return {ok:true,active,cooldownMs:change.remaining};
   });
  }
  async function combatLoadout(id){
@@ -185,20 +236,43 @@ function createInventory(pool,{uridiumFactor=async()=>1,gateSpecialFactor=async(
    if(mountedConfigs.changed){h.configs=mountedConfigs.configs;await c.query('UPDATE gg_v13_hangar SET configs=$2 WHERE account_id=$1',[id,JSON.stringify(h.configs)]);}
    const stats=configurations(h.ship,h.configs,new Map(items.map(i=>[i.instanceId,i])));
    const d=catalog.designs.find(d=>d.id===h.design&&d.ship===h.ship&&items.some(i=>i.category==='ship-designs'&&i.code===d.id));
-   const f=await formations.read(c,id),dr=await drones.read(c,id,h.active),mounted=new Set((h.configs[h.active]?.drones||[]).map(d=>d.id));return {ship:h.ship,pilotBonus:pilotBonus((await pilot.read(c,id)).skills),droneVisuals:dr.drones.filter(d=>mounted.has(d.instanceId)).map(d=>({code:d.code,design:d.design,rank:d.rank})),formation:f.active,formationReadyAt:f.readyAt,nextUpgradeAt:upgrades.nextDue,design:d?.id||null,designBonus:d?.bonus||{},active:h.active,...stats[h.active]};
+   const f=await formations.read(c,id),dr=await drones.read(c,id,h.active),mounted=new Set((h.configs[h.active]?.drones||[]).map(d=>d.id));return {ship:h.ship,pilotBonus:pilotBonus((await pilot.read(c,id)).skills),droneVisuals:dr.drones.filter(d=>mounted.has(d.instanceId)).map(d=>({code:d.code,design:d.design,rank:d.rank})),formation:f.active,formationReadyAt:f.readyAt,nextUpgradeAt:upgrades.nextDue,design:d?.id||null,designBonus:{...(catalog.ships.find(s=>s.id===h.ship)?.bonus||{}),...(d?.bonus||{})},active:h.active,...stats[h.active]};
   });
+ }
+ async function retireSpentCloaks(c,id){
+  await c.query(`UPDATE gg_v13_inventory i SET cloak_uses=COALESCE((
+   SELECT a.quantity FROM gg_v13_ammo a WHERE a.account_id=i.account_id AND a.code=i.code||'-uses'
+  ),0) WHERE i.account_id=$1 AND i.category='cpus' AND i.code IN ('CLO4K-CPU','CLO4K-XL-CPU') AND i.cloak_uses IS NULL`,[id]);
+  const {rows}=await c.query(`DELETE FROM gg_v13_inventory i WHERE i.account_id=$1 AND i.category='cpus'
+   AND i.code IN ('CLO4K-CPU','CLO4K-XL-CPU') AND i.cloak_uses=0 RETURNING i.instance_id`,[id]);
+  if(!rows.length)return;
+  const spent=new Set(rows.map(row=>row.instance_id));
+  const h=(await c.query('SELECT configs FROM gg_v13_hangar WHERE account_id=$1',[id])).rows[0];
+  if(!Array.isArray(h?.configs))return;
+  const keep=items=>items.filter(item=>!spent.has(item));
+  const configs=h.configs.map(config=>Array.isArray(config)?keep(config):
+   Array.isArray(config?.ship)?{...config,ship:keep(config.ship)}:config);
+  await c.query('UPDATE gg_v13_hangar SET configs=$2 WHERE account_id=$1',[id,JSON.stringify(configs)]);
  }
  async function useCpu(id,code,destination=null,arrival=null){
   return transaction(id,async c=>{
    const h=(await c.query('SELECT configs,active FROM gg_v13_hangar WHERE account_id=$1',[id])).rows[0];
    const config=h?.configs?.[h.active],ids=Array.isArray(config)?config:config?.ship||[];
    const items=(await c.query("SELECT instance_id,code FROM gg_v13_inventory WHERE account_id=$1 AND category='cpus'",[id])).rows;
-   if(!items.some(i=>i.code===code&&ids.includes(i.instance_id)))throw fail('Equipa este CPU primero');
+   const equipped=items.find(i=>i.code===code&&ids.includes(i.instance_id));
+   if(!equipped)throw fail('Equipa este CPU primero');
    const costs=code==='AJP-01'?[['jump-voucher',1]]:['ISH-01','SMB-01'].includes(code)?[['ACM-01',10],['xenomit',100]]:['CLO4K-CPU','CLO4K-XL-CPU'].includes(code)?[[code+'-uses',1]]:null;
    if(!costs)throw fail('CPU no activable');
    if(code==='AJP-01'){const loc=(await c.query('SELECT map,company FROM gg_v14_location WHERE account_id=$1',[id])).rows[0];if(!loc||!Object.hasOwn(MAPS,destination)||destination===loc.map||/^5-|^B-L/.test(loc.map)||/^5-|^B-L/.test(destination))throw fail('Mapa no permitido para AJP');}
+   const cloak=costs[0][0]===code+'-uses';
+   if(cloak){
+    await retireSpentCloaks(c,id);
+    const spent=await c.query('UPDATE gg_v13_inventory SET cloak_uses=cloak_uses-1 WHERE account_id=$1 AND instance_id=$2 AND cloak_uses>0 RETURNING cloak_uses',[id,equipped.instance_id]);
+    if(!spent.rowCount)throw fail('Equipa una CPU de camuflaje con cargas');
+   }
    const remaining={};
    for(const [item,n] of costs){const r=(await c.query('UPDATE gg_v13_ammo SET quantity=quantity-$3 WHERE account_id=$1 AND code=$2 AND quantity>=$3 RETURNING quantity',[id,item,n])).rows[0];if(!r)throw fail('Necesitas '+n+' '+item);remaining[item]=Number(r.quantity);}
+   if(cloak)await retireSpentCloaks(c,id);
    if(code==='AJP-01'){const pos=normalizePosition(arrival,POSITION_WORLD);await c.query('UPDATE gg_v14_location SET map=$2,position=$3 WHERE account_id=$1',[id,destination,pos?JSON.stringify(pos):null]);}
    return remaining;
   });
@@ -217,21 +291,21 @@ function createInventory(pool,{uridiumFactor=async()=>1,gateSpecialFactor=async(
   if(!hasMountedGear(equipment,owned,code))throw fail('Equipa el módulo '+code+' en el hangar del P.E.T.');
   return owned.find(i=>i.category==='petGear'&&i.code===code&&equipment.gear.includes(i.instanceId));
  }
- async function petCooldowns(id){const r=(await pool.query('SELECT (SELECT ready_at FROM gg_pet_kami_cooldown_v189 WHERE account_id=$1) AS kami,(SELECT ready_at FROM gg_pet_combo_cooldown_v180 WHERE account_id=$1) AS combo',[id])).rows[0];return {kamiReadyAt:require('./pet-test-kit-v175').testKitEnabled(id)?0:Number(r?.kami||0),comboReadyAt:Number(r?.combo||0)};}
- async function petKamikaze(id){
+ async function petCooldowns(id){const r=(await pool.query('SELECT (SELECT ready_at FROM gg_pet_kami_cooldown_v189 WHERE account_id=$1) AS kami,(SELECT ready_at FROM gg_pet_combo_cooldown_v180 WHERE account_id=$1) AS combo',[id])).rows[0];return {kamiReadyAt:Number(r?.kami||0),comboReadyAt:Number(r?.combo||0)};}
+ async function petKamikaze(id,test=false){
   return transaction(id,async c=>{
    const owned=(await c.query("SELECT instance_id AS \"instanceId\",code,category,level FROM gg_v13_inventory WHERE account_id=$1 AND category IN ('pet','petGear')",[id])).rows;
    if(!owned.some(x=>x.category==='pet')||!owned.some(x=>x.code==='G-KK1'))throw fail('Compra el módulo G-KK1 Kamikaze en la tienda');
    const gear=await requireMountedGear(c,id,owned,'G-KK1'),rules=require('./pet-gear-levels-v177');
-   const spec=rules.levelRulesEnabled(id)?rules.spec('G-KK1',gear?.level):null;
-   const test=require('./pet-test-kit-v175').testKitEnabled(id),now=Date.now(),cooldown=test?0:(spec?.cooldown??10000);
-   const previous=Number((await c.query('SELECT ready_at FROM gg_pet_kami_cooldown_v189 WHERE account_id=$1',[id])).rows[0]?.ready_at||0);
-   if(!test&&previous>now)throw fail('Kamikaze: espera '+Math.ceil((previous-now)/1000)+' s');
+   const spec=rules.spec('G-KK1',gear?.level||1);
    if(require('./pet-test-kit-v175').vitalsEnabled(id)){const v=(await c.query('SELECT hp FROM gg_pet_vitals_v173 WHERE account_id=$1',[id])).rows[0];if(v&&Number(v.hp)===0)throw fail('El P.E.T. está destruido');}
    const r=(await c.query("UPDATE gg_v13_ammo SET quantity=quantity-10 WHERE account_id=$1 AND code='pet-fuel' AND quantity>=10 RETURNING quantity",[id])).rows[0];
    if(!r)throw fail('Necesitas 10 unidades de combustible');
-   const readyAt=now+cooldown;await c.query('INSERT INTO gg_pet_kami_cooldown_v189(account_id,ready_at) VALUES($1,$2) ON CONFLICT(account_id) DO UPDATE SET ready_at=EXCLUDED.ready_at',[id,readyAt]);
-   return {fuel:Number(r.quantity),kamikaze:spec,readyAt:test?0:readyAt};
+   if(test&&id===require('./pet-test-kit-v175').TEST_ACCOUNT)return {fuel:Number(r.quantity),readyAt:0};
+   const now=Date.now(),readyAt=now+spec.cooldown;
+   const cooldown=await c.query('INSERT INTO gg_pet_kami_cooldown_v189(account_id,ready_at) VALUES($1,$2) ON CONFLICT(account_id) DO UPDATE SET ready_at=EXCLUDED.ready_at WHERE gg_pet_kami_cooldown_v189.ready_at<=$3 RETURNING ready_at',[id,readyAt,now]);
+   if(!cooldown.rowCount)throw fail('Kamikaze en recarga');
+   return {fuel:Number(r.quantity),kamikaze:spec,readyAt};
   });
  }
  async function petInterval(id,mode){
@@ -251,14 +325,13 @@ function createInventory(pool,{uridiumFactor=async()=>1,gateSpecialFactor=async(
    }
    // The source table does not specify its time unit. Enable only with an explicit 10-second period.
    let cost=10;
-   if(process.env.GG_PET_FUEL_TABLE_PERIOD_MS==='10000'){
-    const row=(await c.query('SELECT experience FROM gg_pet_progress_v173 WHERE account_id=$1',[id])).rows[0];
-    cost=require('./pet-progression-v173').levelForExperience(Number(row?.experience||0)).fuel;
-   }
+   const row=(await c.query('SELECT experience FROM gg_pet_progress_v173 WHERE account_id=$1',[id])).rows[0];
+   const progression=require('./pet-progression-v173').levelForExperience(Number(row?.experience||0));
+   if(process.env.GG_PET_FUEL_TABLE_PERIOD_MS==='10000')cost=progression.fuel;
    let guardLevel=null;if(mode==='combo-guard'){const combos=require('./pet-combos-v180');if(!combos.comboEnabled(id))throw fail('Combo guardia en pruebas');const item=await requireMountedGear(c,id,owned,'CGM-02');if(!item)throw fail('Equipa CGM-02');guardLevel=item.level;cost=combos.comboGuardFuel(cost,guardLevel);}
    const r=(await c.query("UPDATE gg_v13_ammo SET quantity=quantity-$2 WHERE account_id=$1 AND code='pet-fuel' AND quantity>=$2 RETURNING quantity",[id,cost])).rows[0];
    if(!r)throw fail('Combustible insuficiente');
-   return {fuel:Number(r.quantity),lootRange,guardLevel};
+   return {fuel:Number(r.quantity),lootRange,guardLevel,level:progression.level};
   });
  }
  async function location(id){return transaction(id,async c=>{const r=(await c.query('SELECT company,map,company_chosen,position FROM gg_v14_location WHERE account_id=$1',[id])).rows[0];return r&&MAPS[r.map]?r:{company:1,map:'1-1',company_chosen:false};});}
@@ -311,8 +384,7 @@ function createInventory(pool,{uridiumFactor=async()=>1,gateSpecialFactor=async(
       else if(owned&&loot.category==='cpus')loot={code:loot.code+'-uses',quantity:10,duplicate:true};
      }
      if(loot.category==='booster'){
-      // Duration per booster uses the standard ten-hour award; activation is a separate feature.
-      await c.query('INSERT INTO gg_v16_entitlements(account_id,code,seconds) VALUES($1,$2,$3) ON CONFLICT(account_id,code) DO UPDATE SET seconds=gg_v16_entitlements.seconds+EXCLUDED.seconds',[id,loot.code,36000]);
+      await grantTime(c,id,loot.code,36000);
      }else if(loot.category){
       await c.query('INSERT INTO gg_v13_inventory(account_id,instance_id,code,category) VALUES($1,$2,$3,$4)',[id,crypto.randomUUID(),loot.code,loot.category]);
       if(loot.category==='cpus')await addStack(c,id,loot.code+'-uses',10);
@@ -334,11 +406,15 @@ function createInventory(pool,{uridiumFactor=async()=>1,gateSpecialFactor=async(
  const validRequest=x=>typeof x==='string'&&/^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(x);
  async function gateRows(c,id){
   const rows=Object.fromEntries(GATES.map(g=>[g,{gate:g,pieces:[],multiplier:1,built:false,wave:0,lives:0,completions:0,kills:[]}]));
-  for(const row of (await c.query('SELECT gate,pieces,multiplier,built,wave,lives,completions,kills FROM gg_v14_gates WHERE account_id=$1',[id])).rows)if(rows[row.gate])rows[row.gate]=row;
+  for(const row of (await c.query('SELECT gate,pieces,multiplier,built,wave,lives,completions,kills,epsilon_layout AS "epsilonLayout" FROM gg_v14_gates WHERE account_id=$1',[id])).rows){
+   const {epsilonLayout,...gate}=row;
+   if(gate.gate==='epsilon'&&gate.built&&epsilonLayout===1)Object.assign(gate,migrateEpsilonCheckpoint(gate.wave,gate.kills));
+   if(rows[gate.gate])rows[gate.gate]=gate;
+  }
   return rows;
  }
  async function saveGateRow(c,id,g){
-  await c.query('INSERT INTO gg_v14_gates(account_id,gate,pieces,multiplier,built,wave,lives,completions,kills) VALUES($1,$2,$3,$4,$5,$6,$7,$8,$9) ON CONFLICT(account_id,gate) DO UPDATE SET pieces=EXCLUDED.pieces,multiplier=EXCLUDED.multiplier,built=EXCLUDED.built,wave=EXCLUDED.wave,lives=EXCLUDED.lives,completions=EXCLUDED.completions,kills=EXCLUDED.kills',[id,g.gate,JSON.stringify(g.pieces),g.multiplier,g.built,g.wave,g.lives,g.completions,JSON.stringify(g.kills||[])]);
+  await c.query('INSERT INTO gg_v14_gates(account_id,gate,pieces,multiplier,built,wave,lives,completions,kills,epsilon_layout) VALUES($1,$2,$3,$4,$5,$6,$7,$8,$9,$10) ON CONFLICT(account_id,gate) DO UPDATE SET pieces=EXCLUDED.pieces,multiplier=EXCLUDED.multiplier,built=EXCLUDED.built,wave=EXCLUDED.wave,lives=EXCLUDED.lives,completions=EXCLUDED.completions,kills=EXCLUDED.kills,epsilon_layout=EXCLUDED.epsilon_layout',[id,g.gate,JSON.stringify(g.pieces),g.multiplier,g.built,g.wave,g.lives,g.completions,JSON.stringify(g.kills||[]),g.gate==='epsilon'?2:1]);
  }
  async function addStack(c,id,code,quantity){
   if(quantity>0)await c.query('INSERT INTO gg_v13_ammo(account_id,code,quantity) VALUES($1,$2,$3) ON CONFLICT(account_id,code) DO UPDATE SET quantity=gg_v13_ammo.quantity+EXCLUDED.quantity',[id,code,quantity]);
@@ -346,8 +422,9 @@ function createInventory(pool,{uridiumFactor=async()=>1,gateSpecialFactor=async(
  async function gateView(c,id,rows){
   const energy=Number((await c.query("SELECT quantity FROM gg_v13_ammo WHERE account_id=$1 AND code='gate-energy'",[id])).rows[0]?.quantity||0);
   const balance=(await c.query('SELECT credits,uridium FROM player_progress WHERE account_id=$1',[id])).rows[0];
-  const states=Object.fromEntries(GATES.map(g=>[g,{...DEFS[g],...rows[g],required:DEFS[g].pieces,ready:rows[g].built,canBuild:!rows[g].built&&rows[g].pieces.length===DEFS[g].pieces,combatAvailable:PLAYABLE.includes(g),provisional:PROVISIONAL[g]||null}]));
-  const premium=await premiumRead(c,id);return {gates:GATES,states,alpha:states.alpha,energy,balance,premium,spinPrice:premiumPrice(100,premium),lifePrice:premiumPrice(25000,premium)};
+  const progress=kronosProgress(rows.kronos.pieces);
+  const states=Object.fromEntries(GATES.map(g=>[g,{...DEFS[g],...rows[g],...(g==='kronos'?{pieces:kronosPreviewPieces(progress)}:{}),required:DEFS[g].pieces,ready:rows[g].built,canBuild:!rows[g].built&&(g==='kronos'?progress.every(({owned,required})=>owned>=required):rows[g].pieces.length===DEFS[g].pieces),combatAvailable:PLAYABLE.includes(g),provisional:PROVISIONAL[g]||null}]));
+  const premium=await premiumRead(c,id);return {gates:GATES,states,kronosProgress:progress,alpha:states.alpha,energy,balance,premium,spinPrice:premiumPrice(100,premium),lifePrice:premiumPrice(25000,premium)};
  }
  async function gateStatus(id){return transaction(id,async c=>gateView(c,id,await gateRows(c,id)));}
  async function gateAction(id,body,action){
@@ -388,8 +465,8 @@ function createInventory(pool,{uridiumFactor=async()=>1,gateSpecialFactor=async(
     }
     batch={requested:count,spins,energyUsed,uridiumUsed,rewards:[...totals.values()]};
    }else if(action==='build'){
-    if(g.built||g.pieces.length!==def.pieces)throw fail('Completa las piezas antes de construir');
-    g.built=true;g.pieces=[];g.wave=0;g.lives=3;g.kills=[];await saveGateRow(c,id,g);
+    if(g.built||(gate==='kronos'?kronosProgress(g.pieces).some(({owned,required})=>owned<required):g.pieces.length!==def.pieces))throw fail('Completa las piezas antes de construir');
+    g.built=true;g.pieces=gate==='kronos'?spendKronosPieces(g.pieces):[];g.wave=0;g.lives=3;g.kills=[];await saveGateRow(c,id,g);
    }else if(action==='life'){
     if(!g.built||g.lives>=10)throw fail('No se pueden comprar más vidas');
     const lifePrice=premiumPrice(25000,await premiumRead(c,id));if(!allowUridium||Number(p.uridium)<lifePrice)throw fail('Se necesitan '+lifePrice+' uridium y autorización');
@@ -424,7 +501,14 @@ function createInventory(pool,{uridiumFactor=async()=>1,gateSpecialFactor=async(
    return state;
   });
  }
- async function hadesKill(ids,wave,key,payout,killer,dronePoints=0){
+ const {grantInTransaction:grantPetXp}=require('./pet-progression-v173').createPetProgression(pool);
+ async function creditGatePetXp(c,id,xp,eligible){
+  const amount=require('./pet-combat-rules-v173').petXpFromReward(xp,eligible,process.env.GG_PET_XP_PERCENT);
+  if(!amount)return 0;
+  const credited=await grantPetXp(c,id,amount);
+  return credited?amount:0;
+ }
+ async function hadesKill(ids,wave,key,payout,killer,dronePoints=0,eligiblePets=new Set()){
   if(typeof key!=='string'||!/^(?:0|[1-9]\d*):(?:0|[1-9]\d*)$/.test(key)||!ids.includes(killer))throw fail('Enemigo inválido');
   const [group,slot]=key.split(':').map(Number),entry=WAVES.hades[wave]?.[group];
   if(!entry||slot<0||slot>=entry[1]||!payout||!['credits','xp','uridium','honor'].every(k=>Number.isSafeInteger(payout[k])&&payout[k]>=0))throw fail('Recompensa inválida');
@@ -438,11 +522,12 @@ function createInventory(pool,{uridiumFactor=async()=>1,gateSpecialFactor=async(
     g.kills.push(key);await saveGateRow(c,id,g);
     const paid={credits:share(payout.credits,id),xp:share(payout.xp,id),uridium:multiply(share(payout.uridium,id),factor===2),honor:share(payout.honor,id)};payouts[id]=paid;
     balances[id]=(await c.query('UPDATE player_progress SET credits=credits+$2,experience=experience+$3,uridium=uridium+$4,honor=honor+$5,level=CASE WHEN experience+$3<10000 THEN 1 ELSE 2+FLOOR(LOG(2,((experience+$3)::numeric/10000)))::int END,updated_at=now() WHERE account_id=$1 RETURNING credits,experience,level,uridium,honor',[id,paid.credits,paid.xp,paid.uridium,paid.honor])).rows[0];
+    paid.petXp=await creditGatePetXp(c,id,paid.xp,eligiblePets.has(id));
    }
    return {balances,payouts,rankChanged:await drones.award(c,killer,dronePoints)};
   });
  }
- async function hadesAdvance(ids,wave,outcome){
+ async function hadesAdvance(ids,wave,outcome,eligiblePets=new Set()){
   if(!['clear','death'].includes(outcome))throw fail('Acción inválida');
   return hadesTransaction(ids,async(c,rows,state)=>{
    if(state.wave!==wave)throw fail('Sección inválida');
@@ -456,7 +541,7 @@ function createInventory(pool,{uridiumFactor=async()=>1,gateSpecialFactor=async(
      for(const [code,n] of [['UCB-100',ammo],['log-disk',disks],['green-key',keys]])await addStack(c,id,code,n);
      const item=itemDraw('hades',g.completions===0,crypto.randomInt(1000)),quantity=specialGateQuantity(item,specialFactor);
      for(let i=0;i<quantity;i++)await c.query('INSERT INTO gg_v13_inventory(account_id,instance_id,code,category) VALUES($1,$2,$3,$4)',[id,crypto.randomUUID(),item,'lasers']);
-     g.completions++;payouts[id]={balance,uridium:u,xp,honor,ammo,disks,xenomit:0,vouchers:0,keys,item,itemQuantity:quantity,specialFactor};await logGateReward(c,id,'hades',g.completions,payouts[id]);
+     g.completions++;payouts[id]={balance,uridium:u,xp,honor,ammo,disks,xenomit:0,vouchers:0,keys,item,itemQuantity:quantity,specialFactor};payouts[id].petXp=await creditGatePetXp(c,id,xp,eligiblePets.has(id));await logGateReward(c,id,'hades',g.completions,payouts[id]);
     }
     g.wave=nextWave;g.lives=lives;if(complete||failed)g.built=false;if(outcome==='clear'||failed)g.kills=[];await saveGateRow(c,id,g);
    }
@@ -477,7 +562,7 @@ function createInventory(pool,{uridiumFactor=async()=>1,gateSpecialFactor=async(
    return {gate,wave:g.wave,lives:g.lives,completions:g.completions,kills:g.kills};
   });
  }
- async function gateKill(id,gate,wave,key,payout,dronePoints=0){
+ async function gateKill(id,gate,wave,key,payout,dronePoints=0,petEligible=false){
   if(!PLAYABLE.includes(gate)||!Number.isInteger(wave)||typeof key!=='string'||!/^(?:0|[1-9]\d*):(?:0|[1-9]\d*)$/.test(key))throw fail('Enemigo inválido');
   const [group,slot]=key.split(':').map(Number),entry=WAVES[gate]?.[wave]?.[group];
   if(!entry||slot<0||slot>=entry[1]||!payout||!['credits','xp','uridium','honor'].every(k=>Number.isSafeInteger(payout[k])&&payout[k]>=0))throw fail('Recompensa inválida');
@@ -488,7 +573,8 @@ function createInventory(pool,{uridiumFactor=async()=>1,gateSpecialFactor=async(
    g.kills.push(key);await saveGateRow(c,id,g);
    const {credits,xp,uridium,honor}=payout,paidUridium=multiply(uridium,(await uridiumFactor(c))===2);
    const balance=(await c.query('UPDATE player_progress SET credits=credits+$2,experience=experience+$3,uridium=uridium+$4,honor=honor+$5,level=CASE WHEN experience+$3<10000 THEN 1 ELSE 2+FLOOR(LOG(2,((experience+$3)::numeric/10000)))::int END,updated_at=now() WHERE account_id=$1 RETURNING credits,experience,level,uridium,honor',[id,credits,xp,paidUridium,honor])).rows[0];
-   return {balance,payout:{credits,xp,uridium:paidUridium,honor},rankChanged:await drones.award(c,id,dronePoints)};
+   const petXp=await creditGatePetXp(c,id,xp,petEligible);
+   return {balance,payout:{credits,xp,uridium:paidUridium,honor,petXp},rankChanged:await drones.award(c,id,dronePoints)};
   });
  }
  async function gateRewardLog(id){
@@ -497,7 +583,7 @@ function createInventory(pool,{uridiumFactor=async()=>1,gateSpecialFactor=async(
   return {entries:rows.map(r=>({...r,payout:{...r.payout,balance:undefined}})),completed:completed.map(g=>{const [uridium,xp,honor,ammo,disks,xenomit,vouchers,keys]=REWARDS[g.gate]||[];return {...g,baseReward:{uridium,xp,honor,ammo,disks,xenomit,vouchers,keys}};})};
  }
  async function logGateReward(c,id,gate,completion,payout){await c.query('INSERT INTO gg_gate_reward_log(account_id,gate,completion,payout) VALUES($1,$2,$3,$4)',[id,gate,completion,JSON.stringify(payout)]);}
- async function gateAdvance(id,expectedWave,outcome,gate='alpha'){
+ async function gateAdvance(id,expectedWave,outcome,gate='alpha',petEligible=false){
   if(!PLAYABLE.includes(gate)||!Number.isInteger(expectedWave)||expectedWave<0||expectedWave>=DEFS[gate].waves||!['clear','death'].includes(outcome))throw fail('Progreso inválido');
   return transaction(id,async c=>{
    const rows=await gateRows(c,id),g=rows[gate];
@@ -510,7 +596,8 @@ function createInventory(pool,{uridiumFactor=async()=>1,gateSpecialFactor=async(
     const balance=(await c.query('UPDATE player_progress SET uridium=uridium+$2,experience=experience+$3,honor=honor+$4,level=CASE WHEN experience+$3<10000 THEN 1 ELSE 2+FLOOR(LOG(2,((experience+$3)::numeric/10000)))::int END,updated_at=now() WHERE account_id=$1 RETURNING credits,uridium,experience,level,honor',[id,uridium,xp,honor])).rows[0];
     for(const [code,n] of [['UCB-100',ammo],['log-disk',disks],['xenomit',xenomit],['repair-voucher',vouchers],['green-key',keys]])await addStack(c,id,code,n);
     if(gate==='kronos'){await addStack(c,id,'UBR-100',500);await addStack(c,id,'RSB-75',5000);await addStack(c,id,'gate-energy',250);}
-    const k=rows.kronos;if(!k.built&&KRONOS[gate]){const offset=Object.keys(KRONOS).slice(0,Object.keys(KRONOS).indexOf(gate)).reduce((sum,key)=>sum+KRONOS[key],0);for(let n=offset+1;n<=offset+KRONOS[gate];n++){if(!k.pieces.includes(n)){k.pieces.push(n);await saveGateRow(c,id,k);break;}}}
+    const k=rows.kronos,kronosPieces=kronosCompletionPieces(gate,specialFactor);
+    if(kronosPieces.length){k.pieces.push(...kronosPieces);await saveGateRow(c,id,k);}
     // Draw once; only whitelisted special rewards are multiplied by the independent event.
     const item=itemDraw(gate,g.completions===0,crypto.randomInt(1000));
     const itemQuantity=specialGateQuantity(item,specialFactor);
@@ -520,7 +607,7 @@ function createInventory(pool,{uridiumFactor=async()=>1,gateSpecialFactor=async(
      const category=require('./gate-reward-category-v191').rewardCategory(item);
      for(let i=0;i<itemQuantity;i++)await c.query('INSERT INTO gg_v13_inventory(account_id,instance_id,code,category) VALUES($1,$2,$3,$4)',[id,crypto.randomUUID(),item,category]);
     }
-    g.completions++;payout={uridium,xp,honor,ammo,disks,xenomit,vouchers,keys,balance,item,itemQuantity,specialFactor,...(gate==='kronos'?{extras:{'UBR-100':500,'RSB-75':5000,'gate-energy':250}}:{})};await logGateReward(c,id,gate,g.completions,payout);
+    g.completions++;payout={uridium,xp,honor,ammo,disks,xenomit,vouchers,keys,balance,item,itemQuantity,specialFactor,...(gate==='kronos'?{extras:{'UBR-100':500,'RSB-75':5000,'gate-energy':250}}:{})};payout.petXp=await creditGatePetXp(c,id,xp,petEligible);await logGateReward(c,id,gate,g.completions,payout);
    }
    if(complete||failed){g.built=false;g.wave=0;g.lives=0;g.kills=[];}
    else if(outcome==='clear'){g.wave++;g.kills=[];}
@@ -529,9 +616,14 @@ function createInventory(pool,{uridiumFactor=async()=>1,gateSpecialFactor=async(
   });
  }
  async function grantChampion(body){
-  const username=typeof body?.username==='string'?body.username.trim():'';const design=catalog.designs.find(d=>d.id===body?.code&&d.acquisition==='admin'&&d.ship==='goliath'&&/^Champion(?:-[a-z-]+)?$/.test(d.id));if(username.length<2||username.length>18||!design)throw fail('Piloto o diseño inválido');
-  const c=await pool.connect();try{await c.query('BEGIN');const account=(await c.query('SELECT a.id,a.username FROM accounts a JOIN player_progress p ON p.account_id=a.id WHERE lower(a.username)=lower($1) FOR UPDATE OF p',[username])).rows[0];if(!account)throw fail('Piloto no encontrado',404);const existing=(await c.query("SELECT instance_id FROM gg_v13_inventory WHERE account_id=$1 AND code=$2 AND category='ship-designs'",[account.id,design.id])).rows[0];if(!existing)await c.query("INSERT INTO gg_v13_inventory(account_id,instance_id,code,category) VALUES($1,$2,$3,'ship-designs')",[account.id,crypto.randomUUID(),design.id]);await c.query('COMMIT');return {username:account.username,code:design.id,alreadyOwned:!!existing};}catch(e){await c.query('ROLLBACK').catch(()=>{});throw e;}finally{c.release();}
+  const username=typeof body?.username==='string'?body.username.trim():'';
+  const category=body?.category??'designs';
+  const item=['ships','designs'].includes(category)
+   ?catalog[category].find(entry=>entry.id===body?.code&&entry.price===null):null;
+  if(username.length<2||username.length>18||!item)throw fail('Piloto o artículo inválido');
+  const inventoryCategory=category==='ships'?'ships':'ship-designs';
+  const c=await pool.connect();try{await c.query('BEGIN');const account=(await c.query('SELECT a.id,a.username FROM accounts a JOIN player_progress p ON p.account_id=a.id WHERE lower(a.username)=lower($1) FOR UPDATE OF p',[username])).rows[0];if(!account)throw fail('Piloto no encontrado',404);const existing=(await c.query("SELECT instance_id FROM gg_v13_inventory WHERE account_id=$1 AND code=$2 AND category=$3",[account.id,item.id,inventoryCategory])).rows[0];if(!existing)await c.query("INSERT INTO gg_v13_inventory(account_id,instance_id,code,category) VALUES($1,$2,$3,$4)",[account.id,crypto.randomUUID(),item.id,inventoryCategory]);await c.query('COMMIT');return {username:account.username,code:item.id,alreadyOwned:!!existing};}catch(e){await c.query('ROLLBACK').catch(()=>{});throw e;}finally{c.release();}
  }
- return {ready,grantChampion,purchase,snapshot,equip,activateConfig,combatLoadout,useCpu,consumeAmmo,petInterval,petKamikaze,petCooldowns,location,chooseCompany,pvpReward,saveLocation,savePosition,awardBox,gateStatus,gateSpin,gateBuild,gateLife,hadesEligibility,hadesStart,hadesKill,hadesAdvance,gateCheckpoint,gateKill,gateAdvance,gateRewardLog};
+ return {ready,initializePilot,grantChampion,purchase,sellCloak,snapshot,equip,activateConfig,combatLoadout,useCpu,consumeAmmo,petInterval,petKamikaze,petCooldowns,location,chooseCompany,pvpReward,saveLocation,savePosition,awardBox,gateStatus,gateSpin,gateBuild,gateLife,hadesEligibility,hadesStart,hadesKill,hadesAdvance,gateCheckpoint,gateKill,gateAdvance,gateRewardLog};
 }
 module.exports={createInventory};

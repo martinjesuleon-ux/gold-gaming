@@ -3,12 +3,12 @@ const crypto=require('node:crypto');
 const {levels}=require('./data/pet-progression-v173.json');
 const catalog=require('./data/catalog-v13.json');
 // Same pilot already authorized by the server's test controller. No request-supplied target.
-const TEST_ACCOUNT='14733365-e185-4d81-90a8-b3c95baf0af7';
+const TEST_ACCOUNT='d5930450-f8f9-4fbf-a8ab-d3c1dc71a460';
 const testKitEnabled=id=>id===TEST_ACCOUNT&&process.env.GG_PET_TEST_KIT_ENABLED!=='0';
-const equipmentEnabled=id=>testKitEnabled(id)||process.env.GG_PET_EQUIPMENT_ENABLED==='1';
-const gearEnabled=id=>equipmentEnabled(id)&&(testKitEnabled(id)||process.env.GG_PET_GEAR_EQUIP_ENABLED==='1');
-const guardEnabled=id=>equipmentEnabled(id)&&(testKitEnabled(id)||process.env.GG_PET_GUARD_ENABLED==='1');
-const vitalsEnabled=id=>testKitEnabled(id)||process.env.GG_PET_VITALS_ENABLED==='1';
+const equipmentEnabled=id=>testKitEnabled(id)||process.env.GG_PET_EQUIPMENT_ENABLED!=='0';
+const gearEnabled=id=>equipmentEnabled(id)&&(testKitEnabled(id)||process.env.GG_PET_GEAR_EQUIP_ENABLED!=='0');
+const guardEnabled=id=>equipmentEnabled(id)&&(testKitEnabled(id)||process.env.GG_PET_GUARD_ENABLED!=='0');
+const vitalsEnabled=id=>testKitEnabled(id)||process.env.GG_PET_VITALS_ENABLED!=='0';
 const KIT=Object.freeze([
  ['LF-4','lasers',100,catalog.rules.maxUpgrade],
  ['LF-P01','lasers',12,catalog.rules.maxUpgrade],

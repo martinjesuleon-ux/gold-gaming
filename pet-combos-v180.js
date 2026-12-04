@@ -1,7 +1,7 @@
 'use strict';
 const {supportSpec}=require('./pet-support-gears-v178');
 const fail=(message,status=400)=>Object.assign(Error(message),{status});
-function comboEnabled(id){const rules=require('./pet-test-kit-v175');return rules.gearEnabled(id)&&rules.vitalsEnabled(id)&&rules.guardEnabled(id)&&(rules.testKitEnabled(id)||process.env.GG_PET_COMBOS_ENABLED==='1');}
+function comboEnabled(id){const rules=require('./pet-test-kit-v175');return rules.gearEnabled(id)&&rules.vitalsEnabled(id)&&rules.guardEnabled(id)&&(rules.testKitEnabled(id)||process.env.GG_PET_COMBOS_ENABLED!=='0');}
 function repairQuote(level,now,readyAt,stock){
  const spec=supportSpec('CSR-02',level);
  if(!spec||!Number.isSafeInteger(now)||now<0||!Number.isSafeInteger(readyAt)||readyAt<0||!Number.isSafeInteger(stock)||stock<0)throw fail('Datos de reparación inválidos');

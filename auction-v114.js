@@ -1,4 +1,5 @@
 'use strict';
+const {grantTime}=require('./boosters-v112');
 const crypto=require('node:crypto');
 const {MODULES}=require('./stations-v113');const catalog=require('./data/catalog-v13.json');
 const HOUR=3600000,DAY=24*HOUR,WEEK=7*DAY,MONDAY=Date.UTC(1970,0,5),MIN=500000,OWN_INCREMENT=1500000;
@@ -31,7 +32,7 @@ function createAuctions(pool){
  async function transaction(fn){const c=await pool.connect();try{await c.query('BEGIN');await c.query('SELECT pg_advisory_xact_lock(71413001)');const result=await fn(c);await c.query('COMMIT');return result;}catch(e){await c.query('ROLLBACK').catch(()=>{});throw e;}finally{c.release();}}
  async function owned(c,id,l){if(l.category==='drones'){const n=Number((await c.query("SELECT count(*) AS n FROM gg_v13_inventory WHERE account_id=$1 AND category='drones' AND code IN ('flax','iris')",[id])).rows[0].n);return n+l.quantity>8;}return l.unique&&(await c.query('SELECT 1 FROM gg_v13_inventory WHERE account_id=$1 AND category=$2 AND code=$3',[id,l.category,l.code])).rowCount>0;}
  async function grant(c,id,l){
-  if(l.category==='booster'){await c.query('INSERT INTO gg_v16_entitlements(account_id,code,seconds) VALUES($1,$2,36000) ON CONFLICT(account_id,code) DO UPDATE SET seconds=gg_v16_entitlements.seconds+EXCLUDED.seconds',[id,l.code]);return;}
+  if(l.category==='booster'){await grantTime(c,id,l.code,36000);return;}
   if(l.category==='stack')await c.query('INSERT INTO gg_v13_ammo(account_id,code,quantity) VALUES($1,$2,$3) ON CONFLICT(account_id,code) DO UPDATE SET quantity=gg_v13_ammo.quantity+EXCLUDED.quantity',[id,l.code,l.quantity]);
   else for(let i=0;i<l.quantity;i++)await c.query('INSERT INTO gg_v13_inventory(account_id,instance_id,code,category) VALUES($1,$2,$3,$4)',[id,crypto.randomUUID(),l.code,l.category]);
   if(l.category==='cpus'){const uses=catalog.cpus.find(x=>x.id===l.code)?.uses;if(uses)await c.query('INSERT INTO gg_v13_ammo(account_id,code,quantity) VALUES($1,$2,$3) ON CONFLICT(account_id,code) DO UPDATE SET quantity=gg_v13_ammo.quantity+EXCLUDED.quantity',[id,l.code+'-uses',uses]);}

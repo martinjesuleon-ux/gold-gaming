@@ -1,5 +1,22 @@
 'use strict';
 (function(root){
+ const abilityDefs169={
+ 'repair-hp':['Reparar PV','aegis',null,'#69f6a1','cross'], 'repair-shield':['Reparar escudo','aegis',null,'#77dfff','shield'], 'repair-pod':['Cápsula de reparación','aegis',null,'#69f6a1','pod'],
+ 'draw-fire':['Atraer fuego','citadel',null,'#ff985e','target'], 'fortify':['Atrincherarse','citadel',null,'#ffd178','armor'], 'protect':['Protección','citadel',null,'#8ecfff','shield'], 'travel':['Viaje','citadel',null,'#7deaff','speed'],
+ 'recon':['Reconocimiento','spearhead',null,'#8fffe6','scan'], 'jam':['JAM-X','spearhead',null,'#b79aff','bolt'], 'mark':['Marca de objetivo','spearhead',null,'#ffcf70','target'], 'ultimate-cloak':['Camuflaje definitivo','spearhead',null,'#acb7ea','cloak'],
+ 'weaken':['Debilitar escudos','goliath','Diminisher','#ff88ba','break'], 'fortress':['Fortaleza','goliath','Sentinel','#8fcbff','armor'], 'nano-repair':['Nano-Clúster de reparación','goliath','Solace','#aaff91','cross'], 'prism':['Escudo prismático','goliath','Spectrum','#db9aff','prism'], 'singularity':['Singularidad II','goliath','Venom','#bd7aff','vortex'], 'afterburner':['Postcombustión','vengeance','Lightning','#ffa55e','speed']
+ };
+ function abilityAvailable169(id,p){const d=abilityDefs169[id?.slice(8)];return !!d&&p?.ship===d[1]&&(!d[2]||p.design===d[2]);}
+ function abilityStatus169(id,p,now){const a=p?.abilities?.[id.slice(8)];return {active:Math.max(0,(Number(a?.until)||0)-now),cooldown:Math.max(0,(Number(a?.readyAt)||0)-now),jam:Math.max(0,(Number(p?.jamUntil)||0)-now)};}
+ function equipmentStamp169(p){return [...equippedExtras(p)].sort().join('|')+'|'+(p?.ship||'')+'|'+(p?.design||'');}
+ const petShortcuts=[
+  ['deploy','Sacar P.E.T.','▶'],['recall','Ocultar P.E.T.','◀'],
+  ['passive','Modo pasivo','◌'],['guard','Guardia','⛨'],
+  ['loot','Auto-botín','G-AL1'],['repair','Reparación','G-REP1'],['resource','Auto-recurso','G-AR1'],
+  ['locate-resource','Radar de recursos','G-RL1'],['locate-enemy','Radar de enemigos','G-EL1'],
+  ['combo-guard','Combo guardia','CGM-02'],['combo-repair','Combo reparación','CSR-02'],
+  ['kami','Kamikaze','G-KK1'],['trade','Comerciante','G-TRA1']
+ ].map(([action,name,art])=>['pet:'+action,name,'petAction',art]);
  const groups=[
  ['laser','Láseres','✴',[['fire','Activar / detener láser'],...['LCB-10','MCB-25','MCB-50','UCB-100','SAB-50','RSB-75'].map(x=>[x,x,'ammo'])]],
  ['rocket','Misiles','➤',['R-310','PLT-2026','PLT-2021','PLT-3030','PLD-8','DCR-250','R-IC3'].map(x=>[x,x,['PLD-8','DCR-250','R-IC3'].includes(x)?'specialRockets':'rockets'])],
@@ -14,25 +31,26 @@
  ['GEMINEX-XI','Bodega ampliada','cpus','passive'],['AJP-01','Salto avanzado','cpus','chip'],
  ['HST-1','Lanzamisiles HST-1','launchers','launcher'],['HST-2','Lanzamisiles HST-2','launchers','launcher']]],
  ['buy','Comprar ahora','⊞',[['menu:Tienda','Abrir tienda',null,'menu']]],
- ['tech','Tecnología','⚗',[['menu:Ensamblaje','Objetos tecnológicos',null,'menu']]],
- ['ability','Habilidades de nave','⬡',[['menu:Habilidades','Habilidades disponibles',null,'menu']]],
+ ['tech','Tecnología','⚗',[['backup-shields','Escudos de reserva','technology','gg19Tech'],['battle-repair','Robot de reparación de combate','technology','gg19Tech'],['energy-leech','Sanguijuela de energía','technology','gg19Tech'],['precision-targeter','Apuntador de precisión','technology','gg19Tech'],['menu:Ensamblaje','Fabricar tecnologías',null,'menu']]],
+ ['ability','Habilidades de nave','⬡',Object.entries(abilityDefs169).map(([id,d])=>['ability:'+id,d[0],'ability','gg18Ability']).concat([['menu:Habilidades','Detalles de habilidades',null,'menu'],['admin-kami','Kamikaze de prueba',null,'ggAdminKamikaze']])],
  ['formation','Formaciones de VANT','⠿',[...['normal','turtle','arrow','lance','star','pincer','double-arrow','diamond','chevron','moth','crab','heart','barrage','bat','ring','drill','veteran','dome','wheel','wave'].map((x,i)=>['formation:'+x,['Normal','Tortuga','Flecha','Lanza','Estrella','Pinza','Flecha doble','Diamante','Galón','Polilla','Cangrejo','Corazón','Andanada','Murciélago','Anillo','Taladro','Veterano','Cúpula','Rueda','Ola'][i],null,'gg19Formation'])]],
- ['other','Otros accesos','◉',[['menu:Boosters','Potenciadores',null,'menu'],['menu:Refinación','Refinación',null,'menu'],['menu:Portales','Portales',null,'menu']]]
+ ['other','Otros accesos','◉',[...petShortcuts,['menu:Boosters','Potenciadores',null,'menu'],['menu:Refinación','Refinación',null,'menu'],['menu:Portales','Portales',null,'menu']]]
  ];
  const items=new Map(groups.flatMap(g=>g[3]).map(x=>[x[0],x]));
  function equippedExtras(p){return new Set([...(p?.cpus||[]),...(p?.robot?['repair']:[]),...(p?.launcher?[p.launcher]:[])]);}
- function visibleItems(group,p){return group[0]==='cpu'?group[3].filter(x=>equippedExtras(p).has(x[0])).concat(group[3].length?[...['ISH-01','SMB-01'].filter(x=>equippedExtras(p).has(x)).map(x=>items.get(x))]:[]):group[3];}
- function cooldown(id,p,now){let until=0;if(['R-310','PLT-2026','PLT-2021','PLT-3030'].includes(id))until=p?.rocketUntil;else if(['PLD-8','DCR-250','R-IC3'].includes(id))until=p?.ordnanceUntil?.[id];else if(['ECO-10','SAR-01','SAR-02','HSTRM-01','UBR-100','CBR','RL-LB1','HST-1','HST-2'].includes(id))until=p?.ordnanceUntil?.hellstorm;else if(id==='EMP')until=p?.empUntil;else if(['ACM-01','DDM-01','SABM-01','SLM-01','EMPM-01','ISH-01','SMB-01'].includes(id))until=p?.mineUntil;else if(id==='AROL-X')until=p?.rocketUntil;else if(id?.startsWith('formation:'))until=p?.formationReadyAt;return Math.max(0,(Number(until)||0)-now);}
+ function visibleItems(group,p){if(group[0]==='ability')return group[3].filter(x=>x[0]==='menu:Habilidades'||(x[0]==='admin-kami'?p?.godAllowed:abilityAvailable169(x[0],p)));return group[0]==='cpu'?group[3].filter(x=>equippedExtras(p).has(x[0])).concat(group[3].length?[...['ISH-01','SMB-01'].filter(x=>equippedExtras(p).has(x)).map(x=>items.get(x))]:[]):group[3];}
+ function technologyStatus(id,p,now){const t=p?.technologies?.[id];return {active:Math.max(0,(Number(t?.until)||0)-now),cooldown:Math.max(0,(Number(t?.readyAt)||0)-now)};}
+ function cooldown(id,p,now){if(id==='RSB-75')return Math.max(0,root.gg164RsbRemaining?.()||0);let until=0;if(items.get(id)?.[2]==='technology')return technologyStatus(id,p,now).cooldown;if(items.get(id)?.[2]==='ability')return abilityStatus169(id,p,now).cooldown;if(['R-310','PLT-2026','PLT-2021','PLT-3030'].includes(id))until=p?.rocketUntil;else if(['PLD-8','DCR-250','R-IC3'].includes(id))until=p?.ordnanceUntil?.[id];else if(['ECO-10','SAR-01','SAR-02','HSTRM-01','UBR-100','CBR','RL-LB1','HST-1','HST-2'].includes(id))until=p?.ordnanceUntil?.hellstorm;else if(id==='EMP')until=p?.empReadyAt??p?.empUntil;else if(['ISH-01','SMB-01'].includes(id))until=p?.specialReady?.[id];else if(['ACM-01','DDM-01','SABM-01','SLM-01','EMPM-01'].includes(id))until=p?.mineUntil;else if(id==='AROL-X')until=p?.rocketUntil;else if(id?.startsWith('formation:'))until=p?.formationReadyAt;return Math.max(0,(Number(until)||0)-now);}
  const defaults=['fire','LCB-10','MCB-25','MCB-50','UCB-100','SAB-50','RSB-75','R-310','PLT-2026','PLT-2021','PLT-3030','PLD-8','DCR-250','R-IC3','ECO-10','SAR-01','SAR-02','HSTRM-01','UBR-100','CBR'];
  function validate(value){return Array.isArray(value)&&value.length===20&&value.every(x=>x===null||items.has(x))?[...value]:[...defaults];}
  function assign(value,index,id,from=null){const next=validate(value);if(!Number.isInteger(index)||index<0||index>=20||!(id===null||items.has(id)))return next;if(from!==null){if(!Number.isInteger(from)||from<0||from>=20||next[from]!==id)return next;next[from]=next[index];}next[index]=id;return next;}
  function key(account){return 'gg.quick.arsenal.v234:'+account;}
  function load(storage,account){try{return account?validate(JSON.parse(storage.getItem(key(account)))):[...defaults];}catch{return [...defaults];}}
  function save(storage,account,slots){if(!account)return false;try{storage.setItem(key(account),JSON.stringify(validate(slots)));return true;}catch{return false;}}
- root.ggQuickArsenalRules={groups,defaults,validate,assign,load,save,equippedExtras,visibleItems,cooldown};
+ root.ggQuickArsenalRules={groups,defaults,validate,assign,load,save,equippedExtras,visibleItems,cooldown,technologyStatus,abilityAvailable169,abilityStatus169};
  if(!root.document)return;
  const d=root.document;
- const lastRocket={normal:null,launcher:null};
+
  function init(){
   const panel=d.querySelector('#hud .arsenal'),source=panel?.querySelector('.gg-slots');if(!source||panel.dataset.quickArsenal)return;
   const premium=d.getElementById('gg-premium-slots');if(!premium)return;premium.replaceChildren();premium.setAttribute('aria-label','Diez ranuras Premium independientes');panel.dataset.quickArsenal='true';source.className='gg-arsenal-source';source.hidden=true;
@@ -60,12 +78,37 @@
    else {c.fillStyle=color;c.beginPath();c.arc(0,0,17,0,Math.PI*2);c.fill();c.strokeStyle='#dbeaf2';c.lineWidth=3;c.stroke();c.strokeStyle='#203549';for(let i=0;i<8;i++){c.rotate(Math.PI/4);c.beginPath();c.moveTo(12,0);c.lineTo(24,0);c.stroke();}c.fillStyle='#142534';c.beginPath();c.arc(0,0,6,0,Math.PI*2);c.fill();}
    return art;
   }
+  function abilityArt169(code){
+   const def=abilityDefs169[code];if(!def)return null;
+   const art=mk('canvas');art.width=96;art.height=64;const c=art.getContext('2d');if(!c)return null;
+   const color=def[3],kind=def[4];c.translate(48,32);
+   const g=c.createRadialGradient(0,0,2,0,0,31);g.addColorStop(0,color+'65');g.addColorStop(1,color+'00');c.fillStyle=g;c.fillRect(-40,-31,80,62);
+   c.strokeStyle=color;c.lineWidth=2;c.beginPath();for(let i=0;i<6;i++){const a=Math.PI/6+i*Math.PI/3,x=Math.cos(a)*27,y=Math.sin(a)*27;i?c.lineTo(x,y):c.moveTo(x,y);}c.closePath();c.stroke();
+   c.strokeStyle=color;c.fillStyle=color;c.lineCap='round';c.lineJoin='round';c.lineWidth=3;c.shadowColor=color;c.shadowBlur=5;
+   const line=(pts)=>{c.beginPath();pts.forEach(([x,y],i)=>i?c.lineTo(x,y):c.moveTo(x,y));c.stroke();};
+   const arc=(r,a=0,b=Math.PI*2)=>{c.beginPath();c.arc(0,0,r,a,b);c.stroke();};
+   if(kind==='cross'||kind==='pod'){line([[-12,0],[12,0]]);line([[0,-12],[0,12]]);if(kind==='pod'){c.strokeRect(-18,-18,36,36);}}
+   else if(['shield','armor','break','prism'].includes(kind)){line([[0,-17],[17,-10],[14,8],[0,19],[-14,8],[-17,-10],[0,-17]]);if(kind==='break')line([[4,-13],[-5,-2],[5,3],[-5,14]]);else if(kind==='armor'){line([[-9,-7],[9,-7]]);line([[-9,1],[9,1]]);}else if(kind==='prism'){line([[0,-10],[10,7],[-10,7],[0,-10]]);}else line([[-7,1],[-2,7],[8,-6]]);}
+   else if(kind==='speed'){for(let i=-1;i<=1;i++)line([[-13+i*10,-10],[-3+i*10,0],[-13+i*10,10]]);}
+   else if(kind==='target'||kind==='scan'){arc(13);if(kind==='target'){line([[-20,0],[-7,0]]);line([[7,0],[20,0]]);line([[0,-20],[0,-7]]);line([[0,7],[0,20]]);}else line([[0,0],[13,-13]]);}
+   else if(kind==='bolt'){line([[4,-19],[-11,2],[1,2],[-4,19],[13,-3],[1,-3],[4,-19]]);}
+   else if(kind==='cloak'){c.setLineDash([4,4]);arc(17);c.setLineDash([]);line([[-10,9],[0,-12],[10,9],[0,5],[-10,9]]);}
+   else {for(let i=0;i<3;i++){c.save();c.rotate(i*Math.PI*2/3);c.beginPath();c.arc(0,0,16,0,1.7);c.stroke();c.restore();}arc(5);}
+   return art;
+  }
   function icon(b,id){
    const item=items.get(id),theme=root.ggVisualTheme?.current()||'gold',stamp=id+':'+theme+':'+(theme==='classic'?root.ggLocalPack?.revision?.()||0:0)+':'+(id==='repair'?root.gg15Pilot?.()?.robot||'':'');
    if(b.dataset.iconStamp===stamp)return;b.dataset.iconStamp=stamp;b.replaceChildren();
    if(!item){b.append(mk('span','gg-quick-icon','+'));return;}
    const category=item[2],code=id==='repair'?(root.gg15Pilot?.()?.robot||'REP-1'):id.split(':').at(-1);let art;
    if(id.startsWith('formation:')&&root.ggGraphics161){art=mk('canvas');art.width=64;art.height=44;const c=art.getContext('2d');if(c){if(code==='drill'){c.translate(32,29);c.scale(.145,.145);c.fillStyle='#67c8f3';c.beginPath();c.moveTo(0,-30);c.lineTo(22,18);c.lineTo(0,9);c.lineTo(-22,18);c.closePath();c.fill();c.fillStyle='#f8d57a';for(const q of root.ggGraphics161.formationOffsets(10,code))c.fillRect(q.y-10,-q.x-10,20,20);}else{const pts=root.ggGraphics161.formationOffsets(10,code),left=Math.min(-28,...pts.map(q=>q.y)),right=Math.max(28,...pts.map(q=>q.y)),top=Math.min(-30,...pts.map(q=>-q.x)),bottom=Math.max(22,...pts.map(q=>-q.x)),scale=Math.min(52/(right-left),35/(bottom-top));c.translate(32-(left+right)*scale/2,22-(top+bottom)*scale/2);c.scale(scale,scale);c.fillStyle='#67c8f3';c.beginPath();c.moveTo(0,-30);c.lineTo(22,18);c.lineTo(0,9);c.lineTo(-22,18);c.closePath();c.fill();c.fillStyle='#f8d57a';for(const q of pts)c.fillRect(q.y-8,-q.x-8,16,16);}}}
+   else if(category==='petAction'){
+    art=mk('span','gg-pet-shortcut');
+    const moduleIcon=item[3].length>1?root.ggShopVisual?.art('petGear',{id:item[3]}):null;
+    art.append(moduleIcon||mk('span',null,item[3]));
+   }
+   else if(category==='technology'){art=root.gg153TechArt?.(code,item[1]);}
+   else if(category==='ability'){art=abilityArt169(code);}
    else if(category){art=root.ggShopVisual?.art(category,{id:code})||combatArt(category,code);}
    if(art){art.setAttribute('aria-hidden','true');art.removeAttribute('role');art.removeAttribute('aria-label');b.append(art);}else b.append(mk('span','gg-quick-icon',id==='fire'?'✴':id.startsWith('menu:')?'◈':'⬡'));
    b.append(mk('span','gg-quick-code',item[1]),mk('span','gg-quick-count'),mk('span','gg-quick-cool'),mk('span','gg-quick-state'));
@@ -73,24 +116,32 @@
   function paint(b,id){
    icon(b,id);const item=items.get(id),src=sourceById.get(id),pilot=root.gg15Pilot?.(),stock=root.gg235AmmoStock?.(id)??inventory[id],qty=src?.querySelector('.gg-ammo-count')?.textContent??(stock===undefined?'':String(stock));
    const count=b.querySelector('.gg-quick-count');if(count&&count.textContent!==qty)count.textContent=qty;
-   const toggle=item?.[3]==='toggle',passive=item?.[3]==='passive',equipped=equippedExtras(pilot).has(id),cpuItem=groups.find(g=>g[0]==='cpu')[3].some(x=>x[0]===id)||['ISH-01','SMB-01'].includes(id),active=!!(toggle&&pilot?.cpuStates?.[id])||(passive&&equipped)||(id?.startsWith('CLO4K-')&&equipped&&pilot?.cloaked)||(id==='ISH-01'&&equipped&&pilot?.ishUntil>Date.now())||!!src?.classList.contains('active')||(id?.startsWith('formation:')&&pilot?.formation===id.slice(10))||(id==='repair'&&!!pilot?.repairOn);
-   b.classList.toggle('active',!!active);b.classList.toggle('gg-quick-unavailable',!!cpuItem&&!equipped);const status=b.querySelector('.gg-quick-state'),stateText=cpuItem?(!equipped?'NO EQUIP.':passive?'PASIVO':toggle?(active?'ON':'OFF'):id==='repair'?(active?'ON':'OFF'):''):'';if(status&&status.textContent!==stateText)status.textContent=stateText;const cd=cooldown(id,pilot,Date.now()),cdNode=b.querySelector('.gg-quick-cool');if(cdNode){const seconds=cd>0?String(Math.ceil(cd/1000)):'';if(cdNode.textContent!==seconds)cdNode.textContent=seconds;b.classList.toggle('gg-quick-recharging',cd>0);}b.classList.toggle('gg-quick-chosen',chosen===id&&!!id);const firing=id&&(lastRocket.normal===id||lastRocket.launcher===id);b.style.outline=firing?'2px solid #f2ba58':'';b.style.outlineOffset=firing?'-2px':'';
-   const label=item?(id==='repair'&&pilot?.robot?pilot.robot+' · '+item[1]:src?.title||item[1])+(stateText?' · '+stateText:'')+(cd>0?' · Recarga '+Math.ceil(cd/1000)+' s':''):'Ranura vacía';if(b.title!==label)b.title=label;b.setAttribute('aria-label',label);
+   const toggle=item?.[3]==='toggle',passive=item?.[3]==='passive',equipped=equippedExtras(pilot).has(id),cpuItem=groups.find(g=>g[0]==='cpu')[3].some(x=>x[0]===id)||['ISH-01','SMB-01'].includes(id),active=!!(toggle&&pilot?.cpuStates?.[id])||(passive&&equipped)||(id?.startsWith('CLO4K-')&&equipped&&pilot?.cloaked)||(id==='ISH-01'&&equipped&&pilot?.ishUntil>Date.now())||!!src?.classList.contains('active')||(id?.startsWith('formation:')&&pilot?.formation===id.slice(10))||(id==='repair'&&!!(pilot?.repairOn||pilot?.cpuStates?.['NC-RRB']));
+   const isTech=item?.[2]==='technology',isAbility=item?.[2]==='ability',timed=isTech||isAbility,tech=isAbility?abilityStatus169(id,pilot,Date.now()):technologyStatus(id,pilot,Date.now()),abilityMissing=isAbility&&!abilityAvailable169(id,pilot),techEmpty=isTech&&Number(stock??0)<=0;b.classList.toggle('active',!!active||(timed&&tech.active>0&&!abilityMissing));b.classList.toggle('gg-quick-unavailable',!!cpuItem&&!equipped||techEmpty||abilityMissing||isAbility&&tech.jam>0);const status=b.querySelector('.gg-quick-state'),stateText=isAbility?(abilityMissing?'NO EQUIP.':tech.jam>0?'JAM-X':tech.active>0?'ACTIVA':tech.cooldown>0?'RECARGA':'LISTA'):cpuItem?(!equipped?'NO EQUIP.':passive?'PASIVO':toggle?(active?'ON':'OFF'):id==='repair'?(pilot?.cpuStates?.['NC-RRB']?'AUTO':active?'ON':'MANUAL'):''):'';if(status&&status.textContent!==stateText)status.textContent=stateText;const cd=abilityMissing?0:isAbility&&tech.jam>0?tech.jam:timed&&tech.active>0?tech.active:cooldown(id,pilot,Date.now()),cdNode=b.querySelector('.gg-quick-cool');if(cdNode){const seconds=cd>0?String(Math.ceil(cd/1000)):'';if(cdNode.textContent!==seconds)cdNode.textContent=seconds;b.classList.toggle('gg-quick-recharging',cd>0&&!(timed&&tech.active>0));}b.classList.toggle('gg-quick-chosen',chosen===id&&!!id);const missile=['rockets','specialRockets','launcherAmmo'].includes(item?.[2]);if(missile)b.setAttribute('aria-pressed',String(active));else b.removeAttribute('aria-pressed');const armed=missile&&active;b.style.outline=armed?'2px solid #f2ba58':'';b.style.outlineOffset=armed?'-2px':'';
+   const label=item?(id==='repair'&&pilot?.robot?pilot.robot+' · '+item[1]:src?.title||item[1])+(stateText?' · '+stateText:'')+(cd>0?' · '+(timed&&tech.active>0?'Activa ':'Recarga ')+Math.ceil(cd/1000)+' s':'')+(techEmpty?' · Sin unidades':''):'Ranura vacía';if(b.title!==label)b.title=label;b.setAttribute('aria-label',label);
   }
-  function refresh(){const stamp=[...equippedExtras(root.gg15Pilot?.())].sort().join('|');if(open&&groups[group][0]==='cpu'&&stamp!==extraStamp){extraStamp=stamp;buildTray();return;}for(let i=0;i<20;i++)paint(buttons[i],slots[i]);for(const [id,b] of trayButtons)paint(b,id);}
+  function refresh(){const stamp=equipmentStamp169(root.gg15Pilot?.());if(open&&['cpu','ability'].includes(groups[group][0])&&stamp!==extraStamp){extraStamp=stamp;buildTray();return;}for(let i=0;i<20;i++)paint(buttons[i],slots[i]);for(const [id,b] of trayButtons)paint(b,id);}
   function slotLabel(i){return i<10?'Ranura '+(i+1):'Ranura Premium '+(i-9);}function useSlot(i){if(!Number.isInteger(i)||i<0||i>=20||i>=10&&premium.hidden)return;return use(slots[i],true);}function change(index,id,from=null){if(index>=10&&premium.hidden||from!==null&&from>=10&&premium.hidden)return;slots=assign(slots,index,id,from);chosen=null;persist();refresh();say(slotLabel(index)+' configurada');}
-  async function use(id,quick=false){if(!id||!root.ggArsenalCanUse?.())return;if(quick&&items.get(id)?.[2]==='ammo'&&typeof root.ggQuickFireAmmo==='function'){root.ggQuickFireAmmo(id);refresh();return;}const src=sourceById.get(id);if(src){src.click();refresh();return;}const item=items.get(id);if(!item)return;try{const p=root.gg15Pilot?.();if(item[3]==='toggle'){if(toggling.has(id))return;toggling.add(id);try{if(!equippedExtras(p).has(id))throw Error('CPU no equipado');const r=await root.gg235CpuToggle(id,!p.cpuStates?.[id]);say(item[1]+' '+(r.cpuStates[id]?'activado':'desactivado'));}finally{toggling.delete(id);refresh();}return;}if(item[3]==='passive'){say(item[1]+' · efecto pasivo mientras está equipado');return;}if(item[3]==='chip'){root.gg13Open?.('Chip');return;}if(item[3]==='launcher'){group=2;if(!open){open=true;expanded.hidden=false;toggle.textContent='▾';toggle.setAttribute('aria-expanded','true');}buildTray();return;}if(item[3]==='menu'){root.gg13Open?.(id.slice(5));return;}const fn=root[item[3]];if(typeof fn!=='function')throw Error('Acción no disponible');await fn(id.startsWith('formation:')?id.slice(10):id);if(root.gg13RefreshInventory)await root.gg13RefreshInventory();say(item[1]+' confirmado');}catch(e){say(e.message||'Acción no disponible');}}
+  async function use(id,quick=false){if(!id||!root.ggArsenalCanUse?.())return;if(quick&&items.get(id)?.[2]==='ammo'&&typeof root.ggQuickFireAmmo==='function'){root.ggQuickFireAmmo(id);refresh();return;}const src=sourceById.get(id);if(src){src.click();refresh();return;}const item=items.get(id);if(!item)return;try{const p=root.gg15Pilot?.();
+   if(id==='admin-kami'){if(p?.godAllowed)root.ggAdminKamikaze?.();return;}
+   if(item[2]==='petAction'){
+    if(!root.ggFlightAction?.(id.slice(4)))say(item[1]+' · no disponible ahora');
+    return;
+   }
+   if(item[2]==='ability'){if(toggling.has(id))return;if(!abilityAvailable169(id,p))throw Error('Habilidad no disponible para esta nave');const status=abilityStatus169(id,p,Date.now());if(status.jam>0||status.active>0||status.cooldown>0)throw Error(status.jam>0?'Habilidades bloqueadas por JAM-X':status.active>0?'Habilidad activa':'Habilidad en recarga');toggling.add(id);try{await root.gg18Ability(id.slice(8));say(item[1]+' activada');}finally{toggling.delete(id);refresh();}return;}if(item[2]==='technology'){if(toggling.has(id))return;const t=technologyStatus(id,p,Date.now());if(t.active>0||t.cooldown>0)throw Error(t.active>0?'Tecnología activa':'Tecnología en recarga');if(Number(root.gg235AmmoStock?.(id)??inventory[id]??0)<=0)throw Error('Sin unidades. Fabrica y recoge en Ensamblaje.');toggling.add(id);try{await root.gg19Tech(id);if(root.gg13RefreshInventory)await root.gg13RefreshInventory();say(item[1]+' activada');}finally{toggling.delete(id);refresh();}return;}if(item[3]==='toggle'){if(toggling.has(id))return;toggling.add(id);try{if(!equippedExtras(p).has(id))throw Error('CPU no equipado');const r=await root.gg235CpuToggle(id,!p.cpuStates?.[id]);say(item[1]+' '+(r.cpuStates[id]?'activado':'desactivado'));}finally{toggling.delete(id);refresh();}return;}if(item[3]==='passive'){say(item[1]+' · efecto pasivo mientras está equipado');return;}if(item[3]==='chip'){root.gg13Open?.('Chip');return;}if(item[3]==='launcher'){group=2;if(!open){open=true;expanded.hidden=false;toggle.textContent='▾';toggle.setAttribute('aria-expanded','true');}buildTray();return;}if(item[3]==='menu'){root.gg13Open?.(id.slice(5));return;}const fn=root[item[3]];if(typeof fn!=='function')throw Error('Acción no disponible');await fn(id.startsWith('formation:')?id.slice(10):id);if(root.gg13RefreshInventory)await root.gg13RefreshInventory();say(item[1]+' confirmado');}catch(e){say(e.message||'Acción no disponible');}}
   function start(e,id,from=null){if(!id)return;drag={id,from};chosen=null;e.dataTransfer?.setData('text/plain',id);if(e.dataTransfer)e.dataTransfer.effectAllowed=from===null?'copy':'move';}
   function end(){drag=null;for(const b of buttons)b.classList.remove('gg-quick-drop');}
-  function buildTray(){tray.replaceChildren();trayButtons.clear();for(const [id] of visibleItems(groups[group],root.gg15Pilot?.())){const b=btn('gg-quick-item',items.get(id)[1]);b.draggable=true;b.ondragstart=e=>start(e,id);b.ondragend=end;b.onclick=e=>{if(e.shiftKey){chosen=chosen===id?null:id;refresh();say(chosen?'Seleccionado: '+items.get(id)[1]+' · pulsa una ranura':'Selección cancelada');}else{chosen=null;use(id);}};trayButtons.set(id,b);tray.append(b);}categoryButtons.forEach((b,i)=>b.setAttribute('aria-pressed',String(i===group)));extraStamp=[...equippedExtras(root.gg15Pilot?.())].sort().join('|');refresh();}
+  function buildTray(){tray.dataset.group=groups[group][0];tray.replaceChildren();trayButtons.clear();for(const [id] of visibleItems(groups[group],root.gg15Pilot?.())){const b=btn('gg-quick-item',items.get(id)[1]);b.draggable=true;b.ondragstart=e=>start(e,id);b.ondragend=end;b.onclick=e=>{if(e.shiftKey){chosen=chosen===id?null:id;refresh();say(chosen?'Seleccionado: '+items.get(id)[1]+' · pulsa una ranura':'Selección cancelada');}else{chosen=null;use(id);}};trayButtons.set(id,b);tray.append(b);}categoryButtons.forEach((b,i)=>b.setAttribute('aria-pressed',String(i===group)));extraStamp=equipmentStamp169(root.gg15Pilot?.());refresh();}
   for(let i=0;i<20;i++){const b=btn('gg-quick-slot',slotLabel(i));if(i<10)b.dataset.slot=String(i+1);else b.dataset.premiumSlot=String(i-9);b.draggable=true;b.onclick=()=>{if(chosen)change(i,chosen);else useSlot(i);};b.ondragstart=e=>{if(!slots[i]){e.preventDefault();return;}start(e,slots[i],i);};b.ondragend=end;b.ondragover=e=>{if(drag){e.preventDefault();b.classList.add('gg-quick-drop');}};b.ondragleave=()=>b.classList.remove('gg-quick-drop');b.ondrop=e=>{e.preventDefault();if(drag)change(i,drag.id,drag.from);end();};b.oncontextmenu=e=>{e.preventDefault();if(open)change(i,null);};buttons.push(b);(i<10?bar:premium).append(b);}
   groups.forEach((g,i)=>{const b=btn('gg-quick-category',g[1]);b.textContent=g[2];b.onclick=()=>{group=i;chosen=null;buildTray();};categoryButtons.push(b);categories.append(b);});
   const reset=btn('gg-quick-reset','Restaurar ranuras originales');reset.textContent='Restaurar';reset.onclick=()=>{slots=[...defaults];chosen=null;persist();refresh();say('Ranuras restauradas');};hint.replaceChildren(reset);reset.title='Restaurar ranuras originales · Arrastrar para asignar · Clic derecho para vaciar';
   toggle.onclick=()=>{open=!open;expanded.hidden=!open;toggle.textContent=open?'▾':'▴';toggle.setAttribute('aria-expanded',String(open));if(!open){chosen=null;end();refresh();}else buildTray();};
   root.ggQuickArsenal={refresh,nameAt:i=>items.get(slots[i])?.[1]||'Ranura vacía',useSlot};
-  root.addEventListener('gg13:inventory',e=>{const id=e.detail?.accountId;if(id!==account){account=id||null;lastRocket.normal=lastRocket.launcher=null;slots=load(root.localStorage,account);chosen=null;end();}inventory=Object.fromEntries((e.detail?.ammo||[]).map(a=>[a.code,a.quantity]));refresh();});
-  root.addEventListener('gg126:rocketFired',e=>{const {ammo,launcher}=e.detail||{};if(!items.has(ammo))return;lastRocket[launcher?'launcher':'normal']=ammo;refresh();});
+  root.addEventListener('gg13:inventory',e=>{const id=e.detail?.accountId;if(id!==account){account=id||null;slots=load(root.localStorage,account);chosen=null;end();}inventory=Object.fromEntries((e.detail?.ammo||[]).map(a=>[a.code,a.quantity]));refresh();});
+
   root.addEventListener('gg:visualTheme',refresh);root.addEventListener('gg:localPack',refresh);root.addEventListener('gg18:abilityState',refresh);
+  // Keep technology countdowns current even while the pilot is idle.
+  setInterval(()=>{if(d.hidden||!root.ggArsenalCanUse?.())return;for(let i=0;i<20;i++)if(['technology','ability'].includes(items.get(slots[i])?.[2])||slots[i]==='RSB-75')paint(buttons[i],slots[i]);if(open&&['tech','ability','laser'].includes(groups[group][0]))for(const [id,b] of trayButtons)if(['technology','ability'].includes(items.get(id)?.[2])||id==='RSB-75')paint(b,id);},500);
   refresh();root.ggArsenalKeys?.decorate();
  }
  if(d.readyState==='loading')d.addEventListener('DOMContentLoaded',init);else init();

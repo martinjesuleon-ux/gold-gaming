@@ -46,8 +46,22 @@ function factors(active={},nearby=[],now=Date.now()){
  for(const ally of nearby)for(const [code,until] of Object.entries(ally||{}))if(Number(until)>now&&CATALOG[code])for(const [k,v] of Object.entries(CATALOG[code].shared))shared[k]=Math.max(shared[k]||0,v);
  return Object.fromEntries(stats.map(([,k])=>[k,1+(bonus[k]||0)+(shared[k]||0)]));
 }
+const rewardCodes=Object.fromEntries(Object.values(CATALOG).filter(item=>!item.premium).flatMap(item=>[item.code,item.legacy].filter(Boolean).map(key=>[key,item.code])));
+async function grantTime(c,id,code,seconds){
+ if(code==='premium-seconds'){
+  await c.query('INSERT INTO gg_v16_entitlements(account_id,code,seconds) VALUES($1,$2,$3) ON CONFLICT(account_id,code) DO UPDATE SET seconds=gg_v16_entitlements.seconds+EXCLUDED.seconds',[id,code,seconds]);
+ }else await extend(c,id,rewardCodes[code],seconds);
+}
 async function ready(pool){await pool.query(`CREATE TABLE IF NOT EXISTS gg_booster_active(account_id uuid NOT NULL REFERENCES accounts(id) ON DELETE CASCADE,code text NOT NULL,until_ms bigint NOT NULL,PRIMARY KEY(account_id,code));
- CREATE TABLE IF NOT EXISTS gg_booster_requests(account_id uuid NOT NULL REFERENCES accounts(id) ON DELETE CASCADE,request_id uuid NOT NULL,response jsonb NOT NULL,PRIMARY KEY(account_id,request_id));`);}
+ CREATE TABLE IF NOT EXISTS gg_booster_requests(account_id uuid NOT NULL REFERENCES accounts(id) ON DELETE CASCADE,request_id uuid NOT NULL,response jsonb NOT NULL,PRIMARY KEY(account_id,request_id));`);
+ // Consume legacy balances in the same statement as the credit, including on retries.
+ await pool.query(`WITH mapping AS (SELECT key,value FROM jsonb_each_text($1::jsonb)),
+ reserves AS (DELETE FROM gg_v16_entitlements e USING mapping m WHERE e.code=m.key AND seconds>0 RETURNING e.account_id,m.value AS code,e.seconds),
+ stacks AS (DELETE FROM gg_v13_ammo WHERE code='MUL-B03' AND quantity>0 RETURNING account_id,code,quantity::bigint*18000 AS seconds),
+ totals AS (SELECT account_id,code,sum(seconds)::bigint*1000 AS ms FROM (SELECT * FROM reserves UNION ALL SELECT * FROM stacks) r GROUP BY account_id,code)
+ INSERT INTO gg_booster_active(account_id,code,until_ms) SELECT account_id,code,$2::bigint+ms FROM totals
+ ON CONFLICT(account_id,code) DO UPDATE SET until_ms=greatest(gg_booster_active.until_ms,$2::bigint)+(excluded.until_ms-$2::bigint)`,[JSON.stringify(rewardCodes),Date.now()]);
+}
 async function read(c,id){const rows=(await c.query('SELECT code,until_ms FROM gg_booster_active WHERE account_id=$1 AND until_ms>$2',[id,Date.now()])).rows;return Object.fromEntries(rows.filter(x=>CATALOG[x.code]).map(x=>[x.code,Number(x.until_ms)]));}
 async function extend(c,id,code,seconds){if(!CATALOG[code]||!Number.isSafeInteger(seconds)||seconds<1)throw fail('Booster inválido');const now=Date.now();await c.query('INSERT INTO gg_booster_active(account_id,code,until_ms) VALUES($1,$2,$3::bigint+$4::bigint) ON CONFLICT(account_id,code) DO UPDATE SET until_ms=GREATEST(gg_booster_active.until_ms,$3::bigint)+$4::bigint',[id,code,now,seconds*1000]);}
 function createBoosters(pool,{allowPremium=premiumAllowed}={}){
@@ -72,6 +86,7 @@ function createBoosters(pool,{allowPremium=premiumAllowed}={}){
    const result=await view(c,id);await c.query('INSERT INTO gg_booster_requests(account_id,request_id,response) VALUES($1,$2,$3)',[id,requestId,JSON.stringify({action,code,result})]);await c.query('COMMIT');return result;
   }catch(e){await c.query('ROLLBACK').catch(()=>{});throw e;}finally{c.release();}
  }
- return {ready:()=>ready(pool),read:id=>read(pool,id),status:id=>view(pool,id),action};
+ const readMany=async ids=>(await pool.query("SELECT account_id,code,until_ms FROM gg_booster_active WHERE account_id=ANY($1::uuid[]) AND until_ms>$2 AND code<>'PREMIUM'",[ids,Date.now()])).rows;
+ return {ready:()=>ready(pool),read:id=>read(pool,id),readMany,status:id=>view(pool,id),action};
 }
-module.exports={CATALOG,createBoosters,ready,read,extend,factors,rewardFactor,rewardFactorRead,scaleReward,premiumPrice,premiumRead,premiumCargo,rocketCooldown};
+module.exports={CATALOG,createBoosters,ready,read,extend,grantTime,factors,rewardFactor,rewardFactorRead,scaleReward,premiumPrice,premiumRead,premiumCargo,rocketCooldown};

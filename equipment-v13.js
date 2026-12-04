@@ -7,7 +7,7 @@ function quote(category,id,quantity=1){
  requireRule(allowed.includes(category),'Categoría inválida');
  const item=lookup(catalog[category],id);
  requireRule(item&&item.retired!==true&&item.price!==null&&['credits','uridium'].includes(item.currency),'Objeto no disponible');
- requireRule(Number.isSafeInteger(quantity)&&quantity>0&&quantity<=(['ammo','rockets','specialRockets','launcherAmmo','mines','consumables'].includes(category)?100000:['ships','designs','cpus','robots'].includes(category)?1:100),'Cantidad inválida');
+ requireRule(Number.isSafeInteger(quantity)&&quantity>0&&quantity<=(['ammo','rockets','specialRockets','launcherAmmo','mines','consumables'].includes(category)?100000:['ships','designs','robots'].includes(category)||(category==='cpus'&&!['CLO4K-CPU','CLO4K-XL-CPU'].includes(id))?1:100),'Cantidad inválida');
  return {id,category,quantity,currency:item.currency,total:item.price*quantity};
 }
 function stats(shipId,items,droneItems=[]){
@@ -20,7 +20,7 @@ function stats(shipId,items,droneItems=[]){
   const level=item.level??1;
   requireRule(Number.isInteger(level)&&level>=1&&(level<=16||(level===20&&['LF-4','SG3N-B03'].includes(item.code))),'Nivel inválido');
   const laser=lookup(catalog.lasers,item.code),gen=lookup(catalog.shields,item.code),engine=lookup(catalog.engines,item.code);
-  if(laser){requireRule(laser.id!=='LF-P01','Láser exclusivo P.E.T.');lasers++;damage+=laser.damage*(1+(level-1)*catalog.rules.laserUpgradePerStep);}
+  if(laser){requireRule(laser.id!=='LF-P01','Láser exclusivo P.E.T.');lasers++;damage+=laser.damage*(1+(level-1)*catalog.rules.laserUpgradePerStep)*(ship.shipLaserDamageMultiplier??1);}
   else if(gen){generators++;shield+=gen.shield*(1+(level-1)*catalog.rules.shieldUpgradePerStep);absorption=Math.max(absorption,gen.absorption);}
   else if(engine){generators++;speed+=engine.speed;}
   else if(catalog.launchers.some(x=>x.id===item.code)||catalog.cpus.some(x=>x.id===item.code)||catalog.robots.some(x=>x.id===item.code)){}

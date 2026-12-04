@@ -1,4 +1,5 @@
 'use strict';
+const {grantTime}=require('./boosters-v112');
 const crypto=require('node:crypto'),net=require('node:net');
 const {MILESTONES,availableMilestones,pendingRewards}=require('./referral-milestones-v222');
 const LEVEL=15,TTL=30*86400000;
@@ -80,7 +81,7 @@ function createReferrals(pool){
     const reward=MILESTONES[milestone];await add(c,id,reward.stacks);
     for(const [category,code,quantity,level] of reward.items)for(let i=0;i<quantity;i++)await c.query('INSERT INTO gg_v13_inventory(account_id,instance_id,category,code,level) VALUES($1,$2,$3,$4,$5)',[id,crypto.randomUUID(),category,code,level]);
     const times={...(reward.packs||{}),...(reward.days?{'premium-seconds':reward.days}:{})};
-    for(const [code,days] of Object.entries(times))await c.query('INSERT INTO gg_v16_entitlements(account_id,code,seconds) VALUES($1,$2,$3) ON CONFLICT(account_id,code) DO UPDATE SET seconds=gg_v16_entitlements.seconds+EXCLUDED.seconds',[id,code,days*86400]);
+    for(const [code,days] of Object.entries(times))await grantTime(c,id,code,days*86400);
     await c.query('INSERT INTO gg_referral_milestones_v222(account_id,milestone,reward) VALUES($1,$2,$3)',[id,milestone,JSON.stringify(reward)]);
     awarded.push({milestone,reward});
    }

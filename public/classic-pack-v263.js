@@ -41,7 +41,7 @@
   const wrap=(n,m)=>((n%m)+m)%m;
   const frame=e.mode==='directional'?wrap(Math.round((a+e.heading*Math.PI/180)*e.frames/(2*Math.PI)),e.frames):e.mode==='animated'?wrap(Math.floor(t*e.fps/1000),e.frames):0;
   const w=width??e.width,h=height??e.height;
-  c.save();if(rotated&&e.mode==='directional')c.rotate(-a);
+  c.save();if(rotated&&e.mode==='directional'){const step=2*Math.PI/e.frames,offset=e.heading*Math.PI/180;const baked=Math.round((a+offset)/step)*step-offset;c.rotate(/^sprite:(?:classic-)?ship-/.test(key)?-baked:-a);}
   c.drawImage(img,(frame%e.columns)*sw,Math.floor(frame/e.columns)*sh,sw,sh,-w/2,-h/2,w,h);c.restore();return true;
  }
  function cover(c,key,w,h){const e=resolve(key);if(!e||e.mode!=='static')return false;const img=image(e);if(!img||!img.naturalWidth||!img.naturalHeight||img.naturalWidth>8192||img.naturalHeight>8192)return false;const scale=Math.max(w/img.naturalWidth,h/img.naturalHeight),dw=img.naturalWidth*scale,dh=img.naturalHeight*scale;c.drawImage(img,(w-dw)/2,(h-dh)/2,dw,dh);return true;}

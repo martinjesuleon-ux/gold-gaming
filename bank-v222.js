@@ -1,4 +1,5 @@
 'use strict';
+const {grantTime}=require('./boosters-v112');
 // Bank redemption foundation. All rewards and eligibility are server-owned.
 const crypto=require('node:crypto');
 const catalog=require('./data/catalog-v13.json');
@@ -16,7 +17,22 @@ function normalizeReward(v){
  for(const k of ['credits','uridium','xp','honor','premiumDays'])if(Object.hasOwn(v,k)){rule(integer(v[k],k==='premiumDays'?365:1000000000),'Cantidad inválida');out[k]=v[k];}
  if(Object.hasOwn(v,'packs')){rule(record(v.packs)&&Object.keys(v.packs).length>0,'Paquetes inválidos');out.packs={};for(const [code,n] of Object.entries(v.packs)){rule(['NBX-B01','QR-01'].includes(code)&&integer(n,52),'Paquete inválido');out.packs[code]=n;}}
  if(Object.hasOwn(v,'stacks')){rule(record(v.stacks)&&Object.keys(v.stacks).length<=50,'Munición inválida');out.stacks={};for(const [code,n] of Object.entries(v.stacks)){rule(stackCodes.has(code)&&integer(n),'Munición inválida');out.stacks[code]=n;}}
- if(Object.hasOwn(v,'items')){rule(Array.isArray(v.items)&&v.items.length<=20,'Objetos inválidos');out.items=v.items.map(i=>{rule(record(i)&&itemCategories.includes(i.category)&&catalog[i.category].some(x=>x.id===i.code)&&integer(i.quantity,100),'Objeto inválido');return {category:i.category,code:i.code,quantity:i.quantity};});rule(out.items.reduce((n,i)=>n+i.quantity,0)<=1000,'Demasiados objetos');}
+ if(Object.hasOwn(v,'items')){
+  rule(Array.isArray(v.items)&&v.items.length<=20,'Objetos inválidos');
+  out.items=v.items.map(i=>{
+   rule(record(i)&&integer(i.quantity,100),'Cantidad de objetos inválida');
+   const design=i.category==='drone-designs';
+   const known=design?['Havoc','Hercules','Spartan'].includes(i.code):itemCategories.includes(i.category)&&catalog[i.category].some(x=>x.id===i.code);
+   rule(known,'Objeto inválido');
+   const item={category:i.category,code:i.code,quantity:i.quantity};
+   if(Object.hasOwn(i,'level')){
+    rule(integer(i.level,16)&&(i.level===1||require('./equipment-upgrade-v19').eligible(i)),'Nivel de objeto inválido');
+    item.level=i.level;
+   }
+   return item;
+  });
+  rule(out.items.reduce((n,i)=>n+i.quantity,0)<=1000,'Demasiados objetos');
+ }
  rule(Object.keys(out).some(k=>k==='stacks'?Object.keys(out.stacks).length:k==='items'?out.items.length:k==='packs'?Object.keys(out.packs).length:out[k]),'Premio vacío');
  return out;
 }
@@ -51,8 +67,8 @@ function createBank(pool){
    eligibility(row,prev);const reward=normalizeReward(row.reward);
    await c.query('UPDATE player_progress SET credits=credits+$2,uridium=uridium+$3,experience=experience+$4,honor=honor+$5,level=CASE WHEN experience+$4<10000 THEN 1 ELSE 2+FLOOR(LOG(2,((experience+$4)::numeric/10000)))::int END,updated_at=now() WHERE account_id=$1',[id,reward.credits||0,reward.uridium||0,reward.xp||0,reward.honor||0]);
    for(const [key,n] of Object.entries(reward.stacks||{}))await c.query('INSERT INTO gg_v13_ammo(account_id,code,quantity) VALUES($1,$2,$3) ON CONFLICT(account_id,code) DO UPDATE SET quantity=gg_v13_ammo.quantity+EXCLUDED.quantity',[id,key,n]);
-   for(const i of reward.items||[])for(let n=0;n<i.quantity;n++)await c.query('INSERT INTO gg_v13_inventory(account_id,instance_id,code,category) VALUES($1,$2,$3,$4)',[id,crypto.randomUUID(),i.code,i.category]);
-   for(const [pack,n] of Object.entries(reward.packs||{}))await c.query('INSERT INTO gg_v16_entitlements(account_id,code,seconds) VALUES($1,$2,$3) ON CONFLICT(account_id,code) DO UPDATE SET seconds=gg_v16_entitlements.seconds+EXCLUDED.seconds',[id,pack,n*604800]);
+   for(const i of reward.items||[])for(let n=0;n<i.quantity;n++)await c.query('INSERT INTO gg_v13_inventory(account_id,instance_id,code,category,level) VALUES($1,$2,$3,$4,$5)',[id,crypto.randomUUID(),i.code,i.category,i.level??1]);
+   for(const [pack,n] of Object.entries(reward.packs||{}))await grantTime(c,id,pack,n*604800);
    if(reward.premiumDays)await c.query("INSERT INTO gg_v16_entitlements(account_id,code,seconds) VALUES($1,'premium-seconds',$2) ON CONFLICT(account_id,code) DO UPDATE SET seconds=gg_v16_entitlements.seconds+EXCLUDED.seconds",[id,reward.premiumDays*86400]);
    await c.query('UPDATE gg_bank_codes_v222 SET used=used+1 WHERE code=$1',[code]);
    await c.query('INSERT INTO gg_bank_redemptions_v222(account_id,request_id,code,reward) VALUES($1,$2,$3,$4)',[id,requestId,code,JSON.stringify(reward)]);

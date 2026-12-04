@@ -16,7 +16,7 @@ function profile(experience=0,slots=INITIAL){
  for(const type of TYPES){
   const count=slots[type]??INITIAL[type];
   if(!Number.isInteger(count)||count<INITIAL[type]||count>current[type])throw fail('Ranuras P.E.T. inválidas');
-  purchased[type]=count;
+  purchased[type]=process.env.GG_PET_LEVEL_SLOTS==='1'?current[type]:count;
  }
  const next=levels[current.level+1]||null;
  return {experience,level:current.level,levelStartExperience:current.experience,nextExperience:next?.experience??null,limits:Object.fromEntries(TYPES.map(k=>[k,current[k]])),slots:purchased,maxHp:current.maxHp,hpUpgrade:current.hpUpgrade,repair:current.repair,fuel:current.fuel,damageBonus:current.damageBonus,shieldBonus:current.shieldBonus,equipmentTier:current.equipmentTier};
@@ -92,10 +92,10 @@ function createPetProgression(pool){
  async function equipmentState(c,id,p,requested){
   const {EMPTY,validatePetEquipment,shipReservations}=require('./pet-equipment-rules-v173');
   const configs=(await c.query('SELECT configs FROM gg_v13_hangar WHERE account_id=$1',[id])).rows[0]?.configs||[[],[]];
-  const rows=(await c.query("SELECT instance_id AS \"instanceId\",code,category,level FROM gg_v13_inventory WHERE account_id=$1 AND category IN ('lasers','shields','petGear')",[id])).rows;
+  const rows=(await c.query("SELECT instance_id AS \"instanceId\",code,category,level FROM gg_v13_inventory WHERE account_id=$1 AND category IN ('lasers','shields','petGear','petProtocol')",[id])).rows;
   const saved=(await c.query('SELECT equipment FROM gg_pet_equipment_v173 WHERE account_id=$1',[id])).rows[0]?.equipment||EMPTY();
   const gearEnabled=require('./pet-test-kit-v175').gearEnabled(id);
-  const candidate=requested===undefined?saved:{...requested,gear:requested?.gear??saved.gear??[]};
+  const candidate=requested===undefined?saved:{...requested,protocol:requested?.protocol??saved.protocol??[],gear:requested?.gear??saved.gear??[]};
   if(requested!==undefined&&(!requested||typeof requested!=='object'||Array.isArray(requested)))throw fail('Equipamiento inválido');
   if(!gearEnabled&&requested!==undefined&&JSON.stringify(candidate.gear||[])!==JSON.stringify(saved.gear||[]))throw fail('Asignación de módulos en pruebas',403);
   const result=validatePetEquipment(p,candidate,new Map(rows.map(i=>[i.instanceId,i])),configs);
