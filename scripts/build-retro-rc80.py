@@ -12,7 +12,7 @@ def merge(base,manifest,output):
     seen=set()
     for row in rows:
         k=row['key'];mode=row['mode']
-        if not re.fullmatch(r'(npc|impact|projectile):[A-Za-z0-9:_-]+',k) or k in seen:raise ValueError('Clave inválida '+k)
+        if not re.fullmatch(r'(npc|impact|projectile):[A-Za-z0-9:_-]{1,110}',k) or k in seen:raise ValueError('Clave inválida '+k)
         seen.add(k)
         if row.get('reviewed') is not True or not str(row.get('permission','')).strip():raise ValueError('Falta revisión gráfica o autorización '+k)
         if mode not in ('static','directional','animated'):raise ValueError('Modo inválido')
@@ -33,8 +33,9 @@ def merge(base,manifest,output):
             step=-1 if row.get('reverse') else 1
             frames=[frames[(offset+i*step)%len(frames)] for i in range(len(frames))]
         maxcell=512 if mode=='directional' else 384
-        scale=min(1,maxcell/max(w,h));cw,ch=max(1,round(w*scale)),max(1,round(h*scale))
         cols=min(len(frames),8);nr=math.ceil(len(frames)/cols)
+        scale=min(1,maxcell/max(w,h),8192/(w*cols),8192/(h*nr),math.sqrt(16000000/(w*h*cols*nr)))
+        cw,ch=max(1,int(w*scale)),max(1,int(h*scale))
         sheet=Image.new('RGBA',(cw*cols,ch*nr))
         for i,im in enumerate(frames):
             if im.size!=(cw,ch):im=im.resize((cw,ch),Image.Resampling.LANCZOS)
