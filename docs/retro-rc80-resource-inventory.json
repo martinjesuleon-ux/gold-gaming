@@ -1,0 +1,353 @@
+{
+  "version": 1,
+  "scope": "RC80 research inventory only; no graphics included or licensed",
+  "upstream": {
+    "repository": "https://github.com/klukarkata/DarkOrbit",
+    "tree": "fd8d330270e4936c5ee62a608dfb36769a2e48d7",
+    "prefix": "WEBCODE/do_es/spacemap/graphics/",
+    "catalogs": [
+      "WEBCODE/do_es/spacemap/xml/game.xml",
+      "WEBCODE/do_es/spacemap/xml/resources.xml"
+    ],
+    "license": "none declared"
+  },
+  "assets": [
+    {
+      "path": "ships/ship75.swf",
+      "keys": [
+        "npc:saimon"
+      ],
+      "kind": "directional",
+      "verification": "game.xml: Saimon",
+      "rights": "unverified"
+    },
+    {
+      "path": "ships/ship76.swf",
+      "keys": [
+        "npc:sibelonit"
+      ],
+      "kind": "directional",
+      "verification": "game.xml: Sibelonit",
+      "rights": "unverified"
+    },
+    {
+      "path": "shields/venom-effect.swf",
+      "keys": [
+        "impact:ability:singularity"
+      ],
+      "kind": "animated",
+      "verification": "Named in resources.xml; proposed Gold ability mapping, visual verification pending",
+      "rights": "unverified"
+    },
+    {
+      "path": "shields/spectrum-effect.swf",
+      "keys": [
+        "impact:ability:prism"
+      ],
+      "kind": "animated",
+      "verification": "Named in resources.xml; proposed Gold ability mapping, visual verification pending",
+      "rights": "unverified"
+    },
+    {
+      "path": "shields/sentinel-effect.swf",
+      "keys": [
+        "impact:ability:fortress"
+      ],
+      "kind": "animated",
+      "verification": "Named in resources.xml; proposed Gold ability mapping, visual verification pending",
+      "rights": "unverified"
+    },
+    {
+      "path": "shields/diminisher-effect.swf",
+      "keys": [
+        "impact:ability:weaken"
+      ],
+      "kind": "animated",
+      "verification": "Named in resources.xml; proposed Gold ability mapping, visual verification pending",
+      "rights": "unverified"
+    },
+    {
+      "path": "shields/solace-effect.swf",
+      "keys": [
+        "impact:ability:nano-repair"
+      ],
+      "kind": "animated",
+      "verification": "Named in resources.xml; proposed Gold ability mapping, visual verification pending",
+      "rights": "unverified"
+    },
+    {
+      "path": "shields/instaShield.swf",
+      "keys": [
+        "impact:ISH-01"
+      ],
+      "kind": "animated",
+      "verification": "game.xml pyro class 5",
+      "rights": "unverified"
+    },
+    {
+      "path": "pyroEffects/smartbomb1.swf",
+      "keys": [
+        "impact:SMB-01"
+      ],
+      "kind": "animated",
+      "verification": "game.xml pyro class 4",
+      "rights": "unverified"
+    },
+    {
+      "path": "mines/emp_mine.swf",
+      "keys": [],
+      "kind": "animated",
+      "verification": "EMP mine only; not verified as EMP-01 combat ability",
+      "rights": "unverified"
+    },
+    {
+      "path": "lasers/laser0.swf",
+      "keys": [
+        "projectile:laser:LCB-10"
+      ],
+      "kind": "static_or_animated",
+      "verification": "game.xml: red; proposed ammunition assignment",
+      "rights": "unverified"
+    },
+    {
+      "path": "lasers/skillLaser0.swf",
+      "keys": [
+        "projectile:laser:LCB-10:wide"
+      ],
+      "kind": "static_or_animated",
+      "verification": "game.xml: corresponding skillResKey; proposed ammunition assignment",
+      "rights": "unverified"
+    },
+    {
+      "path": "lasers/laser1.swf",
+      "keys": [
+        "projectile:laser:MCB-25"
+      ],
+      "kind": "static_or_animated",
+      "verification": "game.xml: blue; proposed ammunition assignment",
+      "rights": "unverified"
+    },
+    {
+      "path": "lasers/skillLaser1.swf",
+      "keys": [
+        "projectile:laser:MCB-25:wide"
+      ],
+      "kind": "static_or_animated",
+      "verification": "game.xml: corresponding skillResKey; proposed ammunition assignment",
+      "rights": "unverified"
+    },
+    {
+      "path": "lasers/laser2.swf",
+      "keys": [
+        "projectile:laser:MCB-50"
+      ],
+      "kind": "static_or_animated",
+      "verification": "game.xml: green; proposed ammunition assignment",
+      "rights": "unverified"
+    },
+    {
+      "path": "lasers/skillLaser2.swf",
+      "keys": [
+        "projectile:laser:MCB-50:wide"
+      ],
+      "kind": "static_or_animated",
+      "verification": "game.xml: corresponding skillResKey; proposed ammunition assignment",
+      "rights": "unverified"
+    },
+    {
+      "path": "lasers/laser3.swf",
+      "keys": [
+        "projectile:laser:UCB-100"
+      ],
+      "kind": "static_or_animated",
+      "verification": "game.xml: white; proposed ammunition assignment",
+      "rights": "unverified"
+    },
+    {
+      "path": "lasers/skillLaser3.swf",
+      "keys": [
+        "projectile:laser:UCB-100:wide"
+      ],
+      "kind": "static_or_animated",
+      "verification": "game.xml: corresponding skillResKey; proposed ammunition assignment",
+      "rights": "unverified"
+    },
+    {
+      "path": "lasers/laser4.swf",
+      "keys": [
+        "projectile:laser:SAB-50"
+      ],
+      "kind": "static_or_animated",
+      "verification": "game.xml: blue absorber; proposed ammunition assignment",
+      "rights": "unverified"
+    },
+    {
+      "path": "lasers/skillLaser4.swf",
+      "keys": [
+        "projectile:laser:SAB-50:wide"
+      ],
+      "kind": "static_or_animated",
+      "verification": "game.xml: corresponding skillResKey; proposed ammunition assignment",
+      "rights": "unverified"
+    },
+    {
+      "path": "lasers/laser5.swf",
+      "keys": [
+        "projectile:laser:RSB-75"
+      ],
+      "kind": "static_or_animated",
+      "verification": "game.xml: pommes schuss; proposed ammunition assignment",
+      "rights": "unverified"
+    },
+    {
+      "path": "lasers/skillLaser5.swf",
+      "keys": [
+        "projectile:laser:RSB-75:wide"
+      ],
+      "kind": "static_or_animated",
+      "verification": "game.xml: corresponding skillResKey; proposed ammunition assignment",
+      "rights": "unverified"
+    },
+    {
+      "path": "lasers/laser6.swf",
+      "keys": [],
+      "kind": "static_or_animated",
+      "verification": "game.xml: pulse; proposed ammunition assignment",
+      "rights": "unverified"
+    },
+    {
+      "path": "lasers/skillLaser6.swf",
+      "keys": [],
+      "kind": "static_or_animated",
+      "verification": "game.xml: corresponding skillResKey; proposed ammunition assignment",
+      "rights": "unverified"
+    },
+    {
+      "path": "rockets/rocket1.swf",
+      "keys": [],
+      "kind": "static_or_animated",
+      "verification": "Binary file exists; ammo mapping pending",
+      "rights": "unverified"
+    },
+    {
+      "path": "rockets/rocket2.swf",
+      "keys": [],
+      "kind": "static_or_animated",
+      "verification": "Binary file exists; ammo mapping pending",
+      "rights": "unverified"
+    },
+    {
+      "path": "rockets/rocket3.swf",
+      "keys": [],
+      "kind": "static_or_animated",
+      "verification": "Binary file exists; ammo mapping pending",
+      "rights": "unverified"
+    },
+    {
+      "path": "rockets/rocket4.swf",
+      "keys": [],
+      "kind": "static_or_animated",
+      "verification": "Binary file exists; ammo mapping pending",
+      "rights": "unverified"
+    },
+    {
+      "path": "rockets/rocket5.swf",
+      "keys": [],
+      "kind": "static_or_animated",
+      "verification": "Binary file exists; ammo mapping pending",
+      "rights": "unverified"
+    },
+    {
+      "path": "rockets/rocket6.swf",
+      "keys": [],
+      "kind": "static_or_animated",
+      "verification": "Binary file exists; ammo mapping pending",
+      "rights": "unverified"
+    },
+    {
+      "path": "rockets/rocket7.swf",
+      "keys": [],
+      "kind": "static_or_animated",
+      "verification": "Binary file exists; ammo mapping pending",
+      "rights": "unverified"
+    },
+    {
+      "path": "rockets/rocket8.swf",
+      "keys": [],
+      "kind": "static_or_animated",
+      "verification": "Binary file exists; ammo mapping pending",
+      "rights": "unverified"
+    },
+    {
+      "path": "rockets/rocket9.swf",
+      "keys": [],
+      "kind": "static_or_animated",
+      "verification": "Binary file exists; ammo mapping pending",
+      "rights": "unverified"
+    },
+    {
+      "path": "rockets/rocket10.swf",
+      "keys": [],
+      "kind": "static_or_animated",
+      "verification": "Binary file exists; ammo mapping pending",
+      "rights": "unverified"
+    },
+    {
+      "path": "assets/drones.swf",
+      "keys": [],
+      "kind": "animated",
+      "verification": "Binary file exists; export/visual mapping pending",
+      "rights": "unverified"
+    },
+    {
+      "path": "assets/drones2.swf",
+      "keys": [],
+      "kind": "animated",
+      "verification": "Binary file exists; export/visual mapping pending",
+      "rights": "unverified"
+    },
+    {
+      "path": "robots/battleRepairRobot1.swf",
+      "keys": [],
+      "kind": "animated",
+      "verification": "Binary file exists; export/visual mapping pending",
+      "rights": "unverified"
+    },
+    {
+      "path": "effects/sab_shot.swf",
+      "keys": [],
+      "kind": "animated",
+      "verification": "Binary file exists; export/visual mapping pending",
+      "rights": "unverified"
+    },
+    {
+      "path": "pyroEffects/portalAnimation0.swf",
+      "keys": [],
+      "kind": "animated",
+      "verification": "Binary file exists; export/visual mapping pending",
+      "rights": "unverified"
+    },
+    {
+      "path": "shields/shieldDamage.swf",
+      "keys": [],
+      "kind": "animated",
+      "verification": "Binary file exists; export/visual mapping pending",
+      "rights": "unverified"
+    },
+    {
+      "path": "effects/speed-buff-effect.swf",
+      "keys": [],
+      "kind": "animated",
+      "verification": "Binary file exists; export/visual mapping pending",
+      "rights": "unverified"
+    }
+  ],
+  "missing": [
+    "EMP-01 combat effect",
+    "remaining technology effects and confirmed rocket ID mapping"
+  ],
+  "notes": [
+    "Use authorized sources only; do not publish upstream binary assets without permission.",
+    "For directional sheets, validate front and clockwise order at eight headings; for animated effects validate duration and transparent edges. Preserve current GOLD fallback and all Champion designs."
+  ]
+}
