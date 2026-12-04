@@ -1,0 +1,23 @@
+#!/usr/bin/env python3
+import pathlib,sys,subprocess
+src=pathlib.Path(sys.argv[1]);dest=pathlib.Path(sys.argv[2]);dest.mkdir(parents=True,exist_ok=True)
+def replace(s,a,b):
+    if b in s:return s
+    if s.count(a)!=1:raise SystemExit('Integracion no encontrada: '+a[:110])
+    return s.replace(a,b,1)
+for name in ['graphics-v161.js','local-pack-v274.js','game.js']:
+    s=(src/name).read_text()
+    if name=='graphics-v161.js':
+        for a,b in [["function playerStyle(ship,design,isMe){","function playerStyle(ship,design,isMe,forceGold=false){"],["classic=root.ggVisualTheme?.current()==='classic'&&root.ggClassicArt?.pilot;","classic=!forceGold&&root.ggVisualTheme?.current()==='classic'&&root.ggClassicArt?.pilot;"],["function sprite(kind,color,angle=0){","function sprite(kind,color,angle=0,forceGold=false){"],["theme=root.ggVisualTheme?.current()||'gold',directional=","theme=forceGold?'gold':(root.ggVisualTheme?.current()||'gold'),directional="],["function draw(c,kind,color,angle=0,assetKey){","function draw(c,kind,color,angle=0,assetKey,forceGold=false){"],["if(root.ggVisualTheme?.current()!=='classic'&&drawPhoenix219(c,kind))","if((forceGold||root.ggVisualTheme?.current()!=='classic')&&drawPhoenix219(c,kind))"],["if(root.ggVisualTheme?.current()!=='classic'&&drawLeonov217(c,kind,angle))","if((forceGold||root.ggVisualTheme?.current()!=='classic')&&drawLeonov217(c,kind,angle))"],["if(root.ggVisualTheme?.current()!=='classic'&&goliathKey201(kind)&&drawGoliathTexture201(c,kind))","if((forceGold||root.ggVisualTheme?.current()!=='classic')&&goliathKey201(kind)&&drawGoliathTexture201(c,kind))"],["if(root.ggClassicPack?.draw(c,assetKey||'sprite:'+kind,{angle,rotated:true,time:performance.now()})||(assetKey&&root.ggClassicPack?.draw(c,'sprite:'+kind,{angle,rotated:true,time:performance.now()})))return;","if(!forceGold&&(root.ggClassicPack?.draw(c,assetKey||'sprite:'+kind,{angle,rotated:true,time:performance.now()})||(assetKey&&root.ggClassicPack?.draw(c,'sprite:'+kind,{angle,rotated:true,time:performance.now()}))))return;"],["const s=sprite(kind,color,angle),undo=((kind==='classic-ship-goliath'&&root.ggVisualTheme?.current()==='classic'&&!!root.ggClassicArt?.directionalGoliath)||((kind==='ship-nostromo'||!!goliathKey201(kind))&&root.ggVisualTheme?.current()!=='classic'))","const s=sprite(kind,color,angle,forceGold),undo=((!forceGold&&kind==='classic-ship-goliath'&&root.ggVisualTheme?.current()==='classic'&&!!root.ggClassicArt?.directionalGoliath)||((kind==='ship-nostromo'||!!goliathKey201(kind))&&(forceGold||root.ggVisualTheme?.current()!=='classic')))"],[" root.ggGraphics161={draw,","  function drawRetroPlayer(c,ship,design,isMe,angle=0){\n  const id=String(ship||'').toLowerCase(),skin=String(design||''),base=!skin||skin==='base',key='sprite:classic-ship-'+id+(base?'':':'+skin),opts={angle,rotated:true,time:performance.now()};\n  const local=root.ggLocalPack;\n  if(local?.has(key)&&local.drawExact(c,key,opts))return 'retro';\n  if(base&&id==='goliath'&&!local?.has(key)&&root.ggLocalGoliath?.loaded()&&root.ggLocalGoliath.draw(c,angle,true))return 'retro-atlas';\n  const gold=playerStyle(ship,design,isMe,true);\n  draw(c,gold.kind,gold.color,angle,undefined,true);\n  return 'gold';\n }\n root.ggGraphics161={draw,drawRetroPlayer,"]]:s=replace(s,a,b)
+    elif name=='local-pack-v274.js':
+        s=replace(s,'root.ggLocalPack={validate,','root.ggLocalPack={drawExact:draw,validate,')
+    else:
+        if 'graphics.drawRetroPlayer(ctx,o.ship,o.design,isMe,v.a)' not in s:
+            old="if(window.ggVisualTheme?.current()==='classic'&&window.ggClassicPack&&(()=>{const key=npc?"
+            champ="if(!npc&&window.ggVisualTheme?.current()==='classic'&&/^Champion(?:-|$)/.test(o.design||'')&&(()=>{const image=graphics.goliathImage201?.('ship-goliath-premium201:'+o.design);if(!image?.complete||!image.naturalWidth)return false;const w=158,h=w*image.naturalHeight/image.naturalWidth;ctx.drawImage(image,-w/2,-h/2,w,h);return true;})()){}else "
+            if champ+old in s:s=replace(s,champ+old,"if(!npc&&window.ggVisualTheme?.current()==='classic'){graphics.drawRetroPlayer(ctx,o.ship,o.design,isMe,v.a);}else if(window.ggVisualTheme?.current()==='classic'&&window.ggClassicPack&&(()=>{const key=npc?")
+            else:s=replace(s,old,"if(!npc&&window.ggVisualTheme?.current()==='classic'){graphics.drawRetroPlayer(ctx,o.ship,o.design,isMe,v.a);}else if(window.ggVisualTheme?.current()==='classic'&&window.ggClassicPack&&(()=>{const key=npc?")
+    out=dest/name
+    out.write_text(s)
+    subprocess.run(['node','--check',str(out)],check=True)
+    print('OK',name)

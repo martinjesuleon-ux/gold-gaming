@@ -1,0 +1,12 @@
+const assert=require('node:assert/strict');const vm=require('node:vm');const fs=require('node:fs');
+const s=fs.readFileSync(process.argv[2],'utf8');const start=s.indexOf(' function drawRetroPlayer('),end=s.indexOf(' root.ggGraphics161=',start);
+assert(start>=0&&end>start);
+let entries=new Set(),calls=[],ready=true,atlas=false;
+const context={performance:{now:()=>0},root:{ggLocalPack:{has:k=>entries.has(k),drawExact:(c,k)=>{calls.push(k);return ready}},ggLocalGoliath:{loaded:()=>atlas,draw:()=>{calls.push('atlas');return true}}},playerStyle:(ship,design,isMe,forceGold)=>{assert.equal(forceGold,true);return {kind:'gold:'+ship+':'+design,color:'gold'}},draw:(c,k,col,a,key,forceGold)=>{assert.equal(forceGold,true);calls.push(k)}};
+vm.createContext(context);vm.runInContext(s.slice(start,end),context);
+const draw=(ship,design)=>context.drawRetroPlayer({},ship,design,true,0);
+entries.add('sprite:classic-ship-goliath');assert.equal(draw('goliath','Champion-chile'),'gold');assert.equal(calls.pop(),'gold:goliath:Champion-chile');
+assert.equal(draw('goliath','base'),'retro');assert.equal(calls.pop(),'sprite:classic-ship-goliath');
+entries.add('sprite:classic-ship-goliath:Bastion');assert.equal(draw('goliath','Bastion'),'retro');assert.equal(calls.pop(),'sprite:classic-ship-goliath:Bastion');
+ready=false;assert.equal(draw('goliath','Bastion'),'gold');assert.equal(calls.pop(),'gold:goliath:Bastion');
+entries.clear();atlas=true;assert.equal(draw('goliath','base'),'retro-atlas');assert.equal(draw('goliath','Champion-chile 2.0'),'gold');assert.equal(draw('fory','base'),'gold');console.log('OK 7 casos de seleccion RETRO/GOLD');
