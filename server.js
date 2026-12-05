@@ -383,6 +383,7 @@ function createGame({password=process.env.ADMIN_PASSWORD||'',npcCount=42,boxCoun
    if(!Object.keys(b.contents).length){boxes.delete(b.id);if(b.kind==='paladio')later(spawnPalladium,6500);}
    else p.cargoRetry=Date.now()+3000;
    io.to(p.id).emit('notice',(byPet?'P.E.T.':'Carga')+': '+Object.entries(r.taken).map(([k,n])=>n+' '+k).join(' · ')+(r.penalty?' · Honor -'+r.penalty:''));
+   io.to(p.id).emit('gg:resourceCollected',{kind:b.kind==='paladio'?'paladio':'cargo'});
   });p.writes=job;pending.add(job);job.catch(()=>{p.cargoRetry=Date.now()+3000;io.to(p.id).emit('notice','No se pudo recoger la carga');}).finally(()=>{b.pending=false;p.cargoBusy=false;pending.delete(job);});
  }
  function collectPirate(p,b){
