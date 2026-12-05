@@ -486,7 +486,7 @@ function drawBase(t){
 }
 function drawPortals(t){
  const list=visiblePortals(),near=nearestPortal(list);for(const portal of list){const q=screen(portal.x,portal.y);if(q.x<-100||q.x>W+100||q.y<-100||q.y>H+100)continue;
- ctx.save();ctx.translate(q.x,q.y);const color=portal.kind==='exit'?'#6df3b4':portal.kind==='galaxy'?'#eac66d':'#5fd9ff';window.ggGraphics161.portal(ctx,color,t,portal.kind);ctx.restore();
+ ctx.save();ctx.translate(q.x,q.y);const color=portal.kind==='exit'?'#6df3b4':portal.kind==='galaxy'?'#eac66d':'#5fd9ff';window.ggGraphics161.portal(ctx,color,t,portal.kind,portal.gate);ctx.restore();
  ctx.save();ctx.font='bold 12px system-ui';ctx.fillStyle='#b7eaff';ctx.textAlign='center';ctx.fillText(portal.kind==='exit'?'SALIDA · '+Math.max(0,Math.ceil((gateState.localUntil-performance.now())/1000))+' s':(portal.kind==='galaxy'?'GG ':'PORTAL ')+portal.to,q.x,q.y+66);if(near?.id===portal.id)ctx.fillText('[J] SALTAR',q.x,q.y+82);ctx.restore();
  }
 }
