@@ -1,0 +1,529 @@
+{
+  "status": "inventory snapshot; present flag is not visual or runtime verification",
+  "source": "GOLD_GAMING_Informe_Texturas (1).json",
+  "counts": {
+    "marked-present": 11,
+    "marked-absent": 27,
+    "no-entry": 1
+  },
+  "entries": [
+    {
+      "name": "Annihilator",
+      "key": "npc:annihilator",
+      "gates": [
+        "kappa"
+      ],
+      "aliases": [],
+      "inventory": "marked-present",
+      "inventoryLines": [
+        19606
+      ],
+      "runtimeVerified": false
+    },
+    {
+      "name": "Barracuda",
+      "key": "npc:barracuda",
+      "gates": [
+        "kappa"
+      ],
+      "aliases": [],
+      "inventory": "marked-present",
+      "inventoryLines": [
+        19500
+      ],
+      "runtimeVerified": false
+    },
+    {
+      "name": "Boss Devolarium",
+      "key": "npc:boss-devolarium",
+      "gates": [
+        "zeta"
+      ],
+      "aliases": [],
+      "inventory": "marked-absent",
+      "inventoryLines": [
+        19564
+      ],
+      "runtimeVerified": false
+    },
+    {
+      "name": "Boss Kristallin",
+      "key": "npc:boss-kristallin",
+      "gates": [
+        "zeta",
+        "kappa"
+      ],
+      "aliases": [],
+      "inventory": "marked-absent",
+      "inventoryLines": [
+        19520
+      ],
+      "runtimeVerified": false
+    },
+    {
+      "name": "Boss Kucurbium",
+      "key": "npc:boss-kucurbium",
+      "gates": [
+        "kappa"
+      ],
+      "aliases": [],
+      "inventory": "marked-absent",
+      "inventoryLines": [
+        19662
+      ],
+      "runtimeVerified": false
+    },
+    {
+      "name": "Boss Lordakia",
+      "key": "npc:boss-lordakia",
+      "gates": [
+        "zeta"
+      ],
+      "aliases": [],
+      "inventory": "marked-absent",
+      "inventoryLines": [
+        19385
+      ],
+      "runtimeVerified": false
+    },
+    {
+      "name": "Boss Lordakium",
+      "key": "npc:boss-lordakium",
+      "gates": [
+        "kappa"
+      ],
+      "aliases": [],
+      "inventory": "marked-absent",
+      "inventoryLines": [
+        19613
+      ],
+      "runtimeVerified": false
+    },
+    {
+      "name": "Boss Mordon",
+      "key": "npc:boss-mordon",
+      "gates": [
+        "zeta",
+        "kappa"
+      ],
+      "aliases": [],
+      "inventory": "marked-absent",
+      "inventoryLines": [
+        19459
+      ],
+      "runtimeVerified": false
+    },
+    {
+      "name": "Boss Saimon",
+      "key": "npc:boss-saimon",
+      "gates": [
+        "zeta"
+      ],
+      "aliases": [],
+      "inventory": "marked-absent",
+      "inventoryLines": [
+        19431
+      ],
+      "runtimeVerified": false
+    },
+    {
+      "name": "Boss Sibelon",
+      "key": "npc:boss-sibelon",
+      "gates": [
+        "kappa"
+      ],
+      "aliases": [],
+      "inventory": "marked-absent",
+      "inventoryLines": [
+        19578
+      ],
+      "runtimeVerified": false
+    },
+    {
+      "name": "Boss Sibelonit",
+      "key": "npc:boss-sibelonit",
+      "gates": [
+        "zeta",
+        "kappa"
+      ],
+      "aliases": [],
+      "inventory": "marked-absent",
+      "inventoryLines": [
+        19479
+      ],
+      "runtimeVerified": false
+    },
+    {
+      "name": "Boss Streuner",
+      "key": "npc:boss-streuner",
+      "gates": [
+        "zeta"
+      ],
+      "aliases": [],
+      "inventory": "marked-absent",
+      "inventoryLines": [
+        19364,
+        19486
+      ],
+      "runtimeVerified": false
+    },
+    {
+      "name": "Century-Falcon",
+      "key": "npc:century-falcon",
+      "gates": [
+        "kappa"
+      ],
+      "aliases": [],
+      "inventory": "marked-absent",
+      "inventoryLines": [
+        19931
+      ],
+      "runtimeVerified": false
+    },
+    {
+      "name": "Convict",
+      "key": "npc:convict",
+      "gates": [
+        "kappa"
+      ],
+      "aliases": [],
+      "inventory": "marked-absent",
+      "inventoryLines": [
+        19791
+      ],
+      "runtimeVerified": false
+    },
+    {
+      "name": "Corsair",
+      "key": "npc:corsair",
+      "gates": [
+        "kappa"
+      ],
+      "aliases": [],
+      "inventory": "marked-absent",
+      "inventoryLines": [
+        19736
+      ],
+      "runtimeVerified": false
+    },
+    {
+      "name": "DemaNeR",
+      "key": "npc:demaner",
+      "gates": [
+        "kappa"
+      ],
+      "aliases": [],
+      "inventory": "marked-absent",
+      "inventoryLines": [
+        19805
+      ],
+      "runtimeVerified": false
+    },
+    {
+      "name": "Devolarium",
+      "key": "npc:devolarium",
+      "gates": [
+        "zeta",
+        "kappa"
+      ],
+      "aliases": [],
+      "inventory": "marked-present",
+      "inventoryLines": [
+        19406
+      ],
+      "runtimeVerified": false
+    },
+    {
+      "name": "Devourer",
+      "key": "npc:devourer",
+      "gates": [
+        "zeta"
+      ],
+      "aliases": [],
+      "inventory": "marked-absent",
+      "inventoryLines": [
+        19889
+      ],
+      "runtimeVerified": false
+    },
+    {
+      "name": "Hooligan",
+      "key": "npc:hooligan",
+      "gates": [
+        "kappa"
+      ],
+      "aliases": [],
+      "inventory": "marked-absent",
+      "inventoryLines": [
+        19798
+      ],
+      "runtimeVerified": false
+    },
+    {
+      "name": "Icy",
+      "key": "npc:icy",
+      "gates": [
+        "kappa"
+      ],
+      "aliases": [],
+      "inventory": "marked-absent",
+      "inventoryLines": [
+        19697
+      ],
+      "runtimeVerified": false
+    },
+    {
+      "name": "Infernal",
+      "key": "npc:infernal",
+      "gates": [
+        "zeta",
+        "kappa"
+      ],
+      "aliases": [],
+      "inventory": "marked-absent",
+      "inventoryLines": [
+        19715
+      ],
+      "runtimeVerified": false
+    },
+    {
+      "name": "Interceptor",
+      "key": "npc:interceptor",
+      "gates": [
+        "kappa"
+      ],
+      "aliases": [],
+      "inventory": "marked-present",
+      "inventoryLines": [
+        19452
+      ],
+      "runtimeVerified": false
+    },
+    {
+      "name": "Kristallin",
+      "key": "npc:kristallin",
+      "gates": [
+        "zeta",
+        "kappa"
+      ],
+      "aliases": [],
+      "inventory": "marked-present",
+      "inventoryLines": [
+        19424
+      ],
+      "runtimeVerified": false
+    },
+    {
+      "name": "Kristallon",
+      "key": "npc:kristallon",
+      "gates": [
+        "zeta"
+      ],
+      "aliases": [],
+      "inventory": "marked-present",
+      "inventoryLines": [
+        19585
+      ],
+      "runtimeVerified": false
+    },
+    {
+      "name": "Kucurbium",
+      "key": "npc:kucurbium",
+      "gates": [
+        "kappa"
+      ],
+      "aliases": [],
+      "inventory": "marked-absent",
+      "inventoryLines": [
+        19826
+      ],
+      "runtimeVerified": false
+    },
+    {
+      "name": "Lordakia",
+      "key": "npc:lordakia",
+      "gates": [
+        "zeta"
+      ],
+      "aliases": [],
+      "inventory": "marked-present",
+      "inventoryLines": [
+        19350
+      ],
+      "runtimeVerified": false
+    },
+    {
+      "name": "Lordakium",
+      "key": "npc:lordakium",
+      "gates": [
+        "zeta"
+      ],
+      "aliases": [],
+      "inventory": "marked-present",
+      "inventoryLines": [
+        19527
+      ],
+      "runtimeVerified": false
+    },
+    {
+      "name": "Marauder",
+      "key": "npc:marauder",
+      "gates": [
+        "kappa"
+      ],
+      "aliases": [],
+      "inventory": "marked-absent",
+      "inventoryLines": [
+        19676
+      ],
+      "runtimeVerified": false
+    },
+    {
+      "name": "Melter",
+      "key": "npc:melter",
+      "gates": [
+        "zeta",
+        "kappa"
+      ],
+      "aliases": [],
+      "inventory": "marked-absent",
+      "inventoryLines": [
+        19812
+      ],
+      "runtimeVerified": false
+    },
+    {
+      "name": "Mordon",
+      "key": "npc:mordon",
+      "gates": [
+        "zeta"
+      ],
+      "aliases": [],
+      "inventory": "marked-present",
+      "inventoryLines": [
+        19392
+      ],
+      "runtimeVerified": false
+    },
+    {
+      "name": "Outcast",
+      "key": "npc:outcast",
+      "gates": [
+        "kappa"
+      ],
+      "aliases": [],
+      "inventory": "marked-absent",
+      "inventoryLines": [
+        19722
+      ],
+      "runtimeVerified": false
+    },
+    {
+      "name": "Protegit",
+      "key": "npc:protegit",
+      "gates": [
+        "kappa"
+      ],
+      "aliases": [],
+      "inventory": "no-entry",
+      "inventoryLines": [],
+      "runtimeVerified": false
+    },
+    {
+      "name": "Saimon",
+      "key": "npc:saimon",
+      "gates": [
+        "zeta"
+      ],
+      "aliases": [],
+      "inventory": "marked-absent",
+      "inventoryLines": [
+        19357
+      ],
+      "runtimeVerified": false
+    },
+    {
+      "name": "Scorher",
+      "key": "npc:scorher",
+      "gates": [
+        "zeta",
+        "kappa"
+      ],
+      "aliases": [
+        "npc:scorcher"
+      ],
+      "inventory": "marked-absent",
+      "inventoryLines": [
+        19729
+      ],
+      "runtimeVerified": false
+    },
+    {
+      "name": "Sibelon",
+      "key": "npc:sibelon",
+      "gates": [
+        "zeta"
+      ],
+      "aliases": [],
+      "inventory": "marked-present",
+      "inventoryLines": [
+        19466
+      ],
+      "runtimeVerified": false
+    },
+    {
+      "name": "Sibelonit",
+      "key": "npc:sibelonit",
+      "gates": [
+        "zeta"
+      ],
+      "aliases": [],
+      "inventory": "marked-absent",
+      "inventoryLines": [
+        19378
+      ],
+      "runtimeVerified": false
+    },
+    {
+      "name": "Streuner",
+      "key": "npc:streuner",
+      "gates": [
+        "zeta",
+        "kappa"
+      ],
+      "aliases": [],
+      "inventory": "marked-present",
+      "inventoryLines": [
+        19343,
+        19399
+      ],
+      "runtimeVerified": false
+    },
+    {
+      "name": "Uber Saimon",
+      "key": "npc:uber-saimon",
+      "gates": [
+        "kappa"
+      ],
+      "aliases": [],
+      "inventory": "marked-absent",
+      "inventoryLines": [
+        19493
+      ],
+      "runtimeVerified": false
+    },
+    {
+      "name": "Vagrant",
+      "key": "npc:vagrant",
+      "gates": [
+        "kappa"
+      ],
+      "aliases": [],
+      "inventory": "marked-absent",
+      "inventoryLines": [
+        19669
+      ],
+      "runtimeVerified": false
+    }
+  ]
+}
