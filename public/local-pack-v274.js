@@ -3,17 +3,34 @@
  const pack=root.ggClassicPack;if(!pack)return;
  const active=()=>root.ggVisualTheme?.current()==='classic',original={draw:pack.draw,shop:pack.shop,cover:pack.cover};let entries=new Map(),images=new Map(),generation=0,revision=0;
  function changed(){revision++;root.dispatchEvent?.(new root.Event('gg:localPack'));}
- const MAX=64*1024*1024;
+ const MAX=64*1024*1024, PAGE_MAX=12*1024*1024;
+ const validImage=data=>typeof data==='string'&&/^data:image\/(png|webp|jpeg);base64,[A-Za-z0-9+/]+={0,2}$/.test(data);
  function validate(data){
   if(!data||data.version!==1||!Array.isArray(data.assets)||!data.assets.length||data.assets.length>500)throw Error('MOD inválido.');
   if(data.atlas!==undefined&&(typeof data.atlas!=='string'||data.atlas.length>12*1024*1024||!/^data:image\/(png|webp);base64,[A-Za-z0-9+/]+={0,2}$/i.test(data.atlas)))throw Error('Atlas incluido inválido.');
   const result=new Map();let total=data.atlas?.length||0;
   for(const e of data.assets){
-   if(!e||typeof e.key!=='string'||!/^(shop|sprite|npc|map|portal|projectile|impact|mine|loot|base|ui):[a-zA-Z0-9_.:-]{1,110}$/.test(e.key)||result.has(e.key)||typeof e.source!=='string'||!e.source.trim()||typeof e.data!=='string'||!/^data:image\/(png|webp|jpeg);base64,[A-Za-z0-9+/]+={0,2}$/.test(e.data))throw Error('Recurso inválido.');
-   total+=e.data.length;if(total>MAX||e.data.length>12*1024*1024)throw Error('MOD demasiado grande.');
+   if(!e||typeof e.key!=='string'||!/^(shop|sprite|npc|map|portal|projectile|impact|mine|loot|base|ui):[a-zA-Z0-9_.:-]{1,110}$/.test(e.key)||result.has(e.key)||typeof e.source!=='string'||!e.source.trim())throw Error('Recurso inválido.');
    const {frames=1,columns=1,mode='static',heading=0,width=100,height=100,fps=12}=e;
    if(!Number.isInteger(frames)||frames<1||frames>120||!Number.isInteger(columns)||columns<1||columns>frames||!['static','directional','animated'].includes(mode)||(mode==='static'&&frames!==1)||![width,height].every(n=>Number.isFinite(n)&&n>=1&&n<=2048)||!Number.isFinite(heading)||Math.abs(heading)>360||!Number.isFinite(fps)||fps<1||fps>60)throw Error('Metadatos inválidos.');
-   result.set(e.key,{data:e.data,frames,columns,mode,heading,width,height,fps});
+   let pages;
+   if(e.pages!==undefined){
+    if(e.data!==undefined||!e.key.startsWith('npc:')||mode==='static'||!Array.isArray(e.pages)||e.pages.length<2||e.pages.length>8||!Number.isInteger(e.cellWidth)||!Number.isInteger(e.cellHeight)||e.cellWidth<1||e.cellHeight<1||e.cellWidth>2048||e.cellHeight>2048)throw Error('Páginas inválidas.');
+    let start=0;
+    pages=e.pages.map(p=>{
+     if(!p||!validImage(p.data)||!Number.isInteger(p.frames)||p.frames<1||!Number.isInteger(p.columns)||p.columns<1||p.columns>p.frames)throw Error('Página inválida.');
+     const w=p.columns*e.cellWidth,h=Math.ceil(p.frames/p.columns)*e.cellHeight;
+     if(w>8192||h>8192||w*h>16000000)throw Error('Dimensiones de página inválidas.');
+     total+=p.data.length;if(total>MAX||p.data.length>PAGE_MAX)throw Error('MOD demasiado grande.');
+     const page={data:p.data,frames:p.frames,columns:p.columns,start,w,h};start+=p.frames;return page;
+    });
+    if(start!==frames)throw Error('Cantidad de fotogramas inválida.');
+   }else{
+    if(!validImage(e.data))throw Error('Recurso inválido.');
+    total+=e.data.length;if(total>MAX||e.data.length>PAGE_MAX)throw Error('MOD demasiado grande.');
+    pages=[{data:e.data,frames,columns,start:0}];
+   }
+   result.set(e.key,{data:e.data,frames,columns,mode,heading,width,height,fps,pages});
   }return result;
  }
  async function load(file){if(!active())throw Error('Selecciona modo Clásico.');if(!file||file.size<1||file.size>MAX)throw Error('Selecciona un MOD de hasta 64 MB.');const token=++generation;const data=JSON.parse(await file.text()),next=validate(data);if(token!==generation)return false;if(data.atlas!==undefined){if(!root.ggLocalGoliath?.loadData)throw Error('No se puede cargar el atlas incluido.');if(!await root.ggLocalGoliath.loadData(data.atlas)||token!==generation)return false;}entries=next;images.clear();changed();return true;}
@@ -33,13 +50,21 @@
   c.drawImage(img,0,0);const p=c.getImageData(0,0,canvas.width,canvas.height);warmLootPixels(p.data,key);c.putImageData(p,0,0);
   return canvas;
  }
- function get(key,callback){
+ function get(key,callback,frame=0){
   if(!active())return null;const e=entries.get(key);if(!e)return null;
-  let i=images.get(key);if(!i){if(images.size>=48){const stale=[...images].find(([,v])=>v.state!=='loading');if(!stale)return null;images.delete(stale[0]);}
-   const img=new root.Image();i={img,state:'loading',callbacks:[]};images.set(key,i);const rows=Math.ceil(e.frames/e.columns);img.onload=()=>{i.state=img.naturalWidth<=8192&&img.naturalHeight<=8192&&img.naturalWidth*img.naturalHeight<=16000000&&img.naturalWidth%e.columns===0&&img.naturalHeight%rows===0?'ready':'failed';if(i.state==='ready'){try{i.drawable=warmLootImage(img,key);}catch{ i.state='failed'; }}for(const cb of i.callbacks.splice(0))if(i.state==='ready')cb();};img.onerror=()=>{i.state='failed';i.callbacks.length=0;};img.src=e.data;}
-  if(i.state==='loading'&&callback&&i.callbacks.length<64)i.callbacks.push(callback);return i.state==='ready'?{e,img:i.img,drawable:i.drawable||i.img}:null;
+  const page=e.pages.find(p=>frame>=p.start&&frame<p.start+p.frames);if(!page)return null;
+  const cacheKey=key+'#'+page.start;
+  let i=images.get(cacheKey);if(!i){if(images.size>=48){const stale=[...images].find(([,v])=>v.state!=='loading');if(!stale)return null;images.delete(stale[0]);}
+   const img=new root.Image();i={img,state:'loading',callbacks:[]};images.set(cacheKey,i);const rows=Math.ceil(page.frames/page.columns);img.onload=()=>{if(images.get(cacheKey)!==i)return;i.state=img.naturalWidth>0&&img.naturalHeight>0&&img.naturalWidth<=8192&&img.naturalHeight<=8192&&img.naturalWidth*img.naturalHeight<=16000000&&img.naturalWidth%page.columns===0&&img.naturalHeight%rows===0&&(page.w===undefined||(img.naturalWidth===page.w&&img.naturalHeight===page.h))?'ready':'failed';if(i.state==='ready'){try{i.drawable=warmLootImage(img,key);}catch{i.state='failed';}}for(const cb of i.callbacks.splice(0))if(i.state==='ready')cb();};img.onerror=()=>{i.state='failed';i.callbacks.length=0;};img.src=page.data;}
+  if(i.state==='loading'&&callback&&i.callbacks.length<64)i.callbacks.push(callback);return i.state==='ready'?{e,page,img:i.img,drawable:i.drawable||i.img}:null;
  }
- function draw(c,key,o={}){const item=get(key,o.callback);if(!item)return false;const {e,img,drawable}=item,a=Number.isFinite(o.angle)?o.angle:0,t=Number.isFinite(o.time)?o.time:0,wrap=n=>((n%e.frames)+e.frames)%e.frames,frame=e.mode==='directional'?wrap(Math.round((a+e.heading*Math.PI/180)*e.frames/(2*Math.PI))):e.mode==='animated'?wrap(Math.floor(t*e.fps/1000)):0,sw=img.naturalWidth/e.columns,sh=img.naturalHeight/Math.ceil(e.frames/e.columns),w=o.width??e.width,h=o.height??e.height;c.save();if(o.rotated&&e.mode==='directional')c.rotate(-a);c.drawImage(drawable,frame%e.columns*sw,Math.floor(frame/e.columns)*sh,sw,sh,-w/2,-h/2,w,h);c.restore();return true;}
+ function draw(c,key,o={}){
+  const e=entries.get(key);if(!active()||!e)return false;
+  const a=Number.isFinite(o.angle)?o.angle:0,t=Number.isFinite(o.time)?o.time:0,wrap=n=>((n%e.frames)+e.frames)%e.frames;
+  const frame=e.mode==='directional'?wrap(Math.round((a%(2*Math.PI)+e.heading*Math.PI/180)*e.frames/(2*Math.PI))):e.mode==='animated'?wrap(Math.floor((t%(e.frames*1000/e.fps))*e.fps/1000)):0;
+  const item=get(key,o.callback,frame);if(!item)return false;const {page,img,drawable}=item,local=frame-page.start,sw=img.naturalWidth/page.columns,sh=img.naturalHeight/Math.ceil(page.frames/page.columns),w=o.width??e.width,h=o.height??e.height;
+  c.save();try{if(o.rotated&&e.mode==='directional')c.rotate(-a);c.drawImage(drawable,local%page.columns*sw,Math.floor(local/page.columns)*sh,sw,sh,-w/2,-h/2,w,h);}finally{c.restore();}return true;
+ }
  pack.draw=function(c,key,o={}){return draw(c,key,o)||original.draw.call(pack,c,key,o);};
  function paintArt(c,key,w,h){const paint=()=>{const i=get(key,paint);if(!i)return false;const cw=c.canvas?.width||w,ch=c.canvas?.height||h,scale=Math.min(cw/i.img.naturalWidth,ch/i.img.naturalHeight);c.save();c.setTransform(1,0,0,1,0,0);c.clearRect(0,0,cw,ch);c.translate(cw/2,ch/2);draw(c,key,{width:i.img.naturalWidth*scale,height:i.img.naturalHeight*scale});c.restore();return true;};return paint();}
  pack.shop=function(c,category,id,w,h){return paintArt(c,'shop:'+category+':'+id,w,h)||original.shop.call(pack,c,category,id,w,h);};
