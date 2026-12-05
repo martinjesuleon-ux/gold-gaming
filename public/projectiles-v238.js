@@ -51,6 +51,12 @@
   const keys=[...(wide?['projectile:laser:'+id+':wide']:[]),'projectile:'+family+':'+id,'projectile:'+family+':default'];
   return at(keys,(h.x+tail.x)/2,(h.y+tail.y)/2,s.angle,{width:length,height:s.alien?10:wide?18:6});
  }
+ function rocketStyle(ammo){
+  if(ammo==='PLT-3030')return {tip:'#ff493d',halo:'#ffad68',width:3};
+  if(ammo==='R-IC3')return {tip:'#b8efff',halo:'#67bfff',width:2.5};
+  if(ammo==='PLD-8')return {tip:'#cda8ff',halo:'#9e70ff',width:2};
+  return {tip:'#d9e6ef',halo:rocketColors[ammo]||'#ffcf68',width:2};
+ }
  function draw(ctx,s,screen,glow=1,classic=false){
   if(!s)return;const h=screen(s.head.x,s.head.y),tail=screen(s.tail.x,s.tail.y);
   ctx.save();ctx.strokeStyle=s.color;ctx.fillStyle=s.color;ctx.shadowColor=s.color;ctx.shadowBlur=s.alien?0:9*glow;ctx.lineCap='round';
@@ -65,11 +71,11 @@
    }
   }
   else if(s.rocket){
-   const headOffsets=salvoOffsets(s.count,s.progress),tailOffsets=salvoOffsets(s.count,s.tailProgress);
+   const headOffsets=salvoOffsets(s.count,s.progress),tailOffsets=salvoOffsets(s.count,s.tailProgress),style=rocketStyle(s.ammo);
    for(let i=0;i<headOffsets.length;i++){
     const x=h.x+s.sideX*headOffsets[i],y=h.y+s.sideY*headOffsets[i],tx=tail.x+s.sideX*tailOffsets[i],ty=tail.y+s.sideY*tailOffsets[i];
-    ctx.strokeStyle=s.color;ctx.lineWidth=2;ctx.beginPath();ctx.moveTo(tx,ty);ctx.lineTo(x,y);ctx.stroke();
-    ctx.save();ctx.translate(x,y);ctx.rotate(Math.atan2(y-ty,x-tx));ctx.shadowBlur=4*glow;ctx.fillStyle='#b9c8d4';ctx.beginPath();ctx.moveTo(6,0);ctx.lineTo(1,-2.8);ctx.lineTo(-7,-2.8);ctx.lineTo(-10,-4);ctx.lineTo(-9,0);ctx.lineTo(-10,4);ctx.lineTo(-7,2.8);ctx.lineTo(1,2.8);ctx.closePath();ctx.fill();ctx.fillStyle=s.color;ctx.fillRect(-7,-1.5,5,3);ctx.restore();
+    ctx.strokeStyle=style.halo;ctx.lineWidth=style.width;ctx.beginPath();ctx.moveTo(tx,ty);ctx.lineTo(x,y);ctx.stroke();
+    ctx.save();ctx.translate(x,y);ctx.rotate(Math.atan2(y-ty,x-tx));ctx.shadowBlur=4*glow;ctx.fillStyle='#b9c8d4';ctx.beginPath();ctx.moveTo(6,0);ctx.lineTo(1,-2.8);ctx.lineTo(-7,-2.8);ctx.lineTo(-10,-4);ctx.lineTo(-9,0);ctx.lineTo(-10,4);ctx.lineTo(-7,2.8);ctx.lineTo(1,2.8);ctx.closePath();ctx.fill();ctx.fillStyle=s.color;ctx.fillRect(-7,-1.5,5,3);ctx.fillStyle=style.tip;ctx.beginPath();ctx.moveTo(6,0);ctx.lineTo(1,-2.8);ctx.lineTo(1,2.8);ctx.closePath();ctx.fill();ctx.restore();
    }
   }
   else{
@@ -84,5 +90,5 @@
    }
   }ctx.restore();
  }
- const api={LIFE,prepare,sample,visible,draw,drawPack,salvoOffsets,playerColor};if(typeof module!=='undefined'&&module.exports)module.exports=api;else root.ggProjectiles238=api;
+ const api={LIFE,prepare,sample,visible,draw,drawPack,salvoOffsets,playerColor,rocketStyle};if(typeof module!=='undefined'&&module.exports)module.exports=api;else root.ggProjectiles238=api;
 })(typeof globalThis!=='undefined'?globalThis:this);
