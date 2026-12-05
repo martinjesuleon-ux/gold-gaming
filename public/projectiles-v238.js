@@ -48,8 +48,15 @@
    return true;
   }
   const family=s.alien?'alien':'laser',wide=s.enhanced&&!s.alien;
-  const keys=[...(wide?['projectile:laser:'+id+':wide']:[]),'projectile:'+family+':'+id,'projectile:'+family+':default'];
+  const keys=[...(wide?['projectile:laser:'+id+':wide']:[]),'projectile:'+family+':'+id,...(!s.alien&&id==='RSB-75'?[]:['projectile:'+family+':default'])];
   return at(keys,(h.x+tail.x)/2,(h.y+tail.y)/2,s.angle,{width:length,height:s.alien?10:wide?18:6});
+ }
+ function laserPulseLayout(ammo,length,enhanced=false){
+  if(!Number.isFinite(length)||length<=.1)return [];
+  const width=(ammo==='RSB-75'?3.5:2)*(enhanced?3:1);
+  const n=ammo==='RSB-75'?Math.max(1,Math.min(3,Math.floor(length/12))):1;
+  const gap=n===1?0:Math.min(5,length*.09),segment=(length-gap*(n-1))/n;
+  return Array.from({length:n},(_,i)=>({offset:i*(segment+gap),length:segment,width}));
  }
  function rocketStyle(ammo){
   if(ammo==='PLT-3030')return {tip:'#ff493d',halo:'#ffad68',width:3};
@@ -84,11 +91,13 @@
    if(s.ammo==='SAB-50'){
     ctx.lineWidth=1.8*wide;const rings=s.enhanced?2:1;for(let i=0;i<rings;i++){ctx.beginPath();ctx.ellipse(-6-i*13,0,4,11*wide,0,0,Math.PI*2);ctx.stroke();}
    }else if(length>.1){
-    const w=(s.ammo==='RSB-75'?3.5:2)*wide;
-    ctx.beginPath();ctx.moveTo(0,0);ctx.lineTo(-length*.16,-w);ctx.lineTo(-length*.72,-w*.65);ctx.lineTo(-length,0);ctx.lineTo(-length*.72,w*.65);ctx.lineTo(-length*.16,w);ctx.closePath();ctx.fill();
-    ctx.shadowBlur=0;ctx.fillStyle='#fff7df';ctx.beginPath();ctx.moveTo(-length*.06,0);ctx.lineTo(-length*.22,-w*.38);ctx.lineTo(-length*.85,0);ctx.lineTo(-length*.22,w*.38);ctx.closePath();ctx.fill();
+    for(const pulse of laserPulseLayout(s.ammo,length,s.enhanced)){
+     const {offset:d,length:l,width:w}=pulse;
+     ctx.fillStyle=s.color;ctx.shadowBlur=9*glow;ctx.beginPath();ctx.moveTo(-d,0);ctx.lineTo(-d-l*.16,-w);ctx.lineTo(-d-l*.72,-w*.65);ctx.lineTo(-d-l,0);ctx.lineTo(-d-l*.72,w*.65);ctx.lineTo(-d-l*.16,w);ctx.closePath();ctx.fill();
+     ctx.shadowBlur=0;ctx.fillStyle='#fff7df';ctx.beginPath();ctx.moveTo(-d-l*.06,0);ctx.lineTo(-d-l*.22,-w*.38);ctx.lineTo(-d-l*.85,0);ctx.lineTo(-d-l*.22,w*.38);ctx.closePath();ctx.fill();
+    }
    }
   }ctx.restore();
  }
- const api={LIFE,prepare,sample,visible,draw,drawPack,salvoOffsets,playerColor,rocketStyle};if(typeof module!=='undefined'&&module.exports)module.exports=api;else root.ggProjectiles238=api;
+ const api={LIFE,prepare,sample,visible,draw,drawPack,salvoOffsets,playerColor,rocketStyle,laserPulseLayout};if(typeof module!=='undefined'&&module.exports)module.exports=api;else root.ggProjectiles238=api;
 })(typeof globalThis!=='undefined'?globalThis:this);
