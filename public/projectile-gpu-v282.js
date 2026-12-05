@@ -21,22 +21,29 @@
    }
   }
   for(const s of samples){if(!eligible(s))continue;const h=screen(s.head.x,s.head.y);if(s.kind==='kamikaze-visual'){if(![h.x,h.y].every(Number.isFinite)||s.fade===0)continue;const r=s.radius,alpha=s.fade,n=Math.max(32,Math.min(256,Math.ceil(Math.PI*Math.sqrt(r))));ring(h.x,h.y,r/2,r,rgb('#ffab38'),alpha*32/255,n);if(glow>0)ring(h.x,h.y,r,7+24*glow,rgb('#ff9b40'),alpha*.18,n);ring(h.x,h.y,r,7,rgb('#ffd27a'),alpha,n);continue;}if(s.impact!==null){if(![h.x,h.y].every(Number.isFinite))continue;const f=s.impact,r=2+f*(s.rocket?24:13),c=rgb(s.color),alpha=(1-f)*.85;if(alpha>0){if(!s.alien&&glow>0)ring(h.x,h.y,r,2+8*glow,c,alpha*.18);ring(h.x,h.y,r,2,c,alpha);}continue;}const t=screen(s.tail.x,s.tail.y),l=Math.hypot(h.x-t.x,h.y-t.y);if(![h.x,h.y,t.x,t.y,s.angle,l].every(Number.isFinite)||l<=.1)continue;if(s.rocket){
-    const n=s.count,spread=(i,p)=>(i-(n-1)/2)*12*Math.sin(Math.PI*Math.max(0,Math.min(1,p))),c=rgb(s.color);
+    const n=s.count,spread=(i,p)=>(i-(n-1)/2)*12*Math.sin(Math.PI*Math.max(0,Math.min(1,p))),style=root.ggProjectiles238?.rocketStyle?.(s.ammo)||{tip:s.ammo==='PLT-3030'?'#ff493d':s.ammo==='R-IC3'?'#b8efff':s.ammo==='PLD-8'?'#cda8ff':'#d9e6ef',halo:s.ammo==='PLT-3030'?'#ffad68':s.ammo==='R-IC3'?'#67bfff':s.ammo==='PLD-8'?'#9e70ff':s.color,width:s.ammo==='PLT-3030'?3:s.ammo==='R-IC3'?2.5:2},c=rgb(style.halo),half=style.width/2;
     for(let i=0;i<n;i++){
      const a=spread(i,s.progress),b=spread(i,s.tailProgress),x=h.x+s.sideX*a,y=h.y+s.sideY*a,tx=t.x+s.sideX*b,ty=t.y+s.sideY*b,angle=Math.atan2(y-ty,x-tx),len=Math.hypot(x-tx,y-ty);
      if(glow>0)poly([[-len,-3*glow-1],[0,-3*glow-1],[0,3*glow+1],[-len,3*glow+1]],x,y,angle,c,.17*glow);
-     poly([[-len,-1],[0,-1],[0,1],[-len,1]],x,y,angle,c);
+     poly([[-len,-half],[0,-half],[0,half],[-len,half]],x,y,angle,c);
      // Split the concave missile silhouette into convex body and fins.
      poly([[6,0],[1,-2.8],[-9,-2.8],[-9,2.8],[1,2.8]],x,y,angle,rgb('#b9c8d4'));
      poly([[-7,-2.8],[-10,-4],[-9,0],[-10,4],[-7,2.8]],x,y,angle,rgb('#b9c8d4'));
-     poly([[-7,-1.5],[-2,-1.5],[-2,1.5],[-7,1.5]],x,y,angle,c);
+     poly([[-7,-1.5],[-2,-1.5],[-2,1.5],[-7,1.5]],x,y,angle,rgb(s.color));
+     poly([[6,0],[1,-2.8],[1,2.8]],x,y,angle,rgb(style.tip));
     }continue;
-   }const w=s.alien?(s.kind==='boss'?5:3.5):(s.ammo==='RSB-75'?3.5:2)*(s.enhanced?3:1),c=rgb(s.color);
-   const hull=(r)=>s.alien?[[0,0],[-l*.30,-r],[-l*.72,-r*.72],[-l,0],[-l*.72,r*.72],[-l*.30,r]]:[[0,0],[-l*.16,-r],[-l*.72,-r*.65],[-l,0],[-l*.72,r*.65],[-l*.16,r]];
-   if(!s.alien&&glow>0)poly(hull(w+6*glow),h.x,h.y,s.angle,c,.18*glow);
-   poly(hull(w),h.x,h.y,s.angle,c);
-   const core=s.alien?[[-l*.12,0],[-l*.39,-w*.43],[-l*.67,0],[-l*.39,w*.43]]:[[-l*.06,0],[-l*.22,-w*.38],[-l*.85,0],[-l*.22,w*.38]];
-   poly(core,h.x,h.y,s.angle,rgb(s.alien?(s.kind==='boss'?'#d7eeff':'#ffd2b0'):'#fff7df'));
+   }
+   const c=rgb(s.color),w=s.alien?(s.kind==='boss'?5:3.5):(s.ammo==='RSB-75'?3.5:2)*(s.enhanced?3:1);
+   const count=s.ammo==='RSB-75'&&!s.alien?Math.max(1,Math.min(3,Math.floor(l/12))):1,gap=count===1?0:Math.min(5,l*.09),segment=(l-gap*(count-1))/count;
+   const pulses=s.alien?[{offset:0,length:l,width:w}]:root.ggProjectiles238?.laserPulseLayout?.(s.ammo,l,s.enhanced)||Array.from({length:count},(_,i)=>({offset:i*(segment+gap),length:segment,width:w}));
+   for(const {offset:d,length:q,width:v} of pulses){
+    const hull=(r)=>s.alien?[[0,0],[-q*.30,-r],[-q*.72,-r*.72],[-q,0],[-q*.72,r*.72],[-q*.30,r]]:[[0,0],[-q*.16,-r],[-q*.72,-r*.65],[-q,0],[-q*.72,r*.65],[-q*.16,r]];
+    const x=h.x-d*Math.cos(s.angle),y=h.y-d*Math.sin(s.angle);
+    if(!s.alien&&glow>0)poly(hull(v+6*glow),x,y,s.angle,c,.18*glow);
+    poly(hull(v),x,y,s.angle,c);
+    const core=s.alien?[[-q*.12,0],[-q*.39,-v*.43],[-q*.67,0],[-q*.39,v*.43]]:[[-q*.06,0],[-q*.22,-v*.38],[-q*.85,0],[-q*.22,v*.38]];
+    poly(core,x,y,s.angle,rgb(s.alien?(s.kind==='boss'?'#d7eeff':'#ffd2b0'):'#fff7df'));
+   }
   }return new Float32Array(out);
  }
  // Physical-pixel bounds of the complete triangle batch, including glow and sparks.
