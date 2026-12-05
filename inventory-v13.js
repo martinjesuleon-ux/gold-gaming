@@ -1,3 +1,4 @@
+// GG_UBA_SERIES_20261205
 'use strict';
 const {rewardFactorRead,premiumPrice,premiumRead}=require('./boosters-v112');
 const crypto=require('node:crypto');const {extend:extendBooster}=require('./boosters-v112');const {settle:settleEquipment}=require('./equipment-upgrade-v19');const {createFormations}=require('./formations-v19');const drones=require('./drones-v19');const {createPilot,bonus:pilotBonus}=require('./pilot-v19');
@@ -166,11 +167,13 @@ function createInventory(pool,{uridiumFactor=async()=>1,gateSpecialFactor=async(
    return {ok:true,active:r.rows[0].active};
   });
  }
- async function combatLoadout(id){
+ async function combatLoadout(id,activeOverride=null){
+  if(activeOverride!==null&&![0,1].includes(activeOverride))throw fail('Configuración inválida');
   return transaction(id,async c=>{
    const upgrades=await settleEquipment(c,id);
    const h=(await c.query('SELECT ship,configs,active,design FROM gg_v13_hangar WHERE account_id=$1',[id])).rows[0];
    if(!h)return null;
+   if(activeOverride!==null)h.active=activeOverride;
    const items=(await c.query("SELECT i.instance_id AS \"instanceId\",i.code,i.category,i.level,i.drone_points AS points,d.code AS design,d2.code AS \"design2\" FROM gg_v13_inventory i LEFT JOIN gg_v13_inventory d ON d.account_id=i.account_id AND d.instance_id=i.drone_design AND d.category='drone-designs' LEFT JOIN gg_v13_inventory d2 ON d2.account_id=i.account_id AND d2.instance_id=i.drone_design_config2 AND d2.category='drone-designs' WHERE i.account_id=$1",[id])).rows;
    const stats=configurations(h.ship,h.configs,new Map(items.map(i=>[i.instanceId,i])));
    const d=catalog.designs.find(d=>d.id===h.design&&d.ship===h.ship&&items.some(i=>i.category==='ship-designs'&&i.code===d.id));

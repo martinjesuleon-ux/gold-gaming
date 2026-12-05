@@ -9,8 +9,8 @@ test('UBA eligibility, lobby acceptance and best-of-three round timing',()=>{
  accept(m,'a',1000);accept(m,'a',1100);assert.equal(m.phase,'offer');
  assert.throws(()=>accept(m,'c',1100));accept(m,'b',2000);assert.equal(m.until,17000);
  advance(m,17000);assert.equal(m.until,332000);assert.equal(m.phase,'fight');
- finishRound(m,'a',18000);assert.equal(m.round,2);assert.equal(m.until,48000);
- accept(m,'a',19000);accept(m,'b',19000);advance(m,34000);finishRound(m,'a',35000);
+ finishRound(m,'a',18000);assert.equal(m.round,2);assert.equal(m.phase,'countdown');assert.equal(m.until,33000);
+ advance(m,33000);finishRound(m,'a',35000);
  assert.equal(m.phase,'finished');assert.equal(m.winner,'a');assert.deepEqual(m.score,[2,0]);
  l.remove('b');assert.equal(l.get('a'),null);
  const x=createMatch(a,b,0);advance(x,40000);assert.equal(x.phase,'cancelled');
@@ -51,7 +51,7 @@ test('UBA forfeit requires a started match and cannot settle twice',()=>{
  const {forfeit,expireOffer}=require('../uba-v126'),a={id:'a',level:14},b={id:'b',level:14},m=createMatch(a,b,0);
  assert.equal(forfeit(m,'a'),false);accept(m,'a',1);accept(m,'b',1);advance(m,15001);m.started=true;
  assert.equal(forfeit(m,'outsider'),false);assert.equal(forfeit(m,'b'),true);assert.equal(m.winner,'a');assert.equal(m.phase,'finished');assert.equal(m.reason,'forfeit');assert.equal(forfeit(m,'a'),false);
- const next=createMatch(a,b,0);accept(next,'a',1);accept(next,'b',1);advance(next,15001);next.started=true;finishRound(next,'b',16000);accept(next,'a',17000);
- assert.equal(expireOffer(next,45999),false);assert.equal(expireOffer(next,46000),true);assert.equal(next.winner,'a');
+ const next=createMatch(a,b,0);accept(next,'a',1);accept(next,'b',1);advance(next,15001);next.started=true;finishRound(next,'b',16000);assert.equal(next.phase,'countdown');
+ assert.equal(expireOffer(next,46000),false);assert.equal(forfeit(next,'b'),true);assert.equal(next.winner,'a');
  const cancelled=createMatch(a,b,0);accept(cancelled,'a',1);assert.equal(expireOffer(cancelled,40000),false);
 });

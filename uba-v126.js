@@ -1,6 +1,7 @@
+// GG_UBA_SERIES_20261205
 'use strict';
 const crypto=require('node:crypto');
-const RULES=Object.freeze({minLevel:14,acceptMs:40000,nextAcceptMs:30000,countdownMs:15000,roundMs:315000,maxRounds:3,wins:2,minScore:50,winPoints:10,weakWinPoints:5,lossPoints:5,weakGap:200});
+const RULES=Object.freeze({minLevel:14,acceptMs:40000,nextAcceptMs:30000,countdownMs:15000,resultMs:3500,roundMs:315000,maxRounds:3,wins:2,minScore:50,winPoints:10,weakWinPoints:5,lossPoints:5,weakGap:200});
 const fail=message=>Object.assign(Error(message),{status:400});
 const uuid=x=>typeof x==='string'&&/^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(x);
 function scoreResult(winner,loser){return {winner:Math.max(RULES.minScore,winner)+(winner-loser>=RULES.weakGap?RULES.weakWinPoints:RULES.winPoints),loser:Math.max(RULES.minScore,loser-RULES.lossPoints)};}
@@ -22,10 +23,11 @@ function advance(m,now=Date.now()){
 }
 function finishRound(m,winner,now=Date.now()){
  if(m.phase!=='fight'||winner!==null&&!m.players.includes(winner))throw fail('Ronda no disponible');
+ m.lastRoundWinner=winner;
  if(winner!==null)m.score[m.players.indexOf(winner)]++;
- if(m.score.includes(RULES.wins)||m.round>=RULES.maxRounds){
-  m.phase='finished';m.winner=m.score[0]===m.score[1]?null:m.players[m.score[0]>m.score[1]?0:1];m.until=0;
- }else{m.round++;m.phase='offer';m.accepted=[];m.until=now+RULES.nextAcceptMs;}return m;
+ if(m.score.includes(RULES.wins)){
+  m.phase='finished';m.winner=m.players[m.score[0]>m.score[1]?0:1];m.until=now+RULES.resultMs;
+ }else{if(winner!==null)m.round++;m.phase='countdown';m.until=now+RULES.countdownMs;}return m;
 }
 // An abandonment after the first real combat round is a match loss.
 function forfeit(m,id){

@@ -11,7 +11,7 @@ test('two local UBA sockets exchange arena state and return to origin',{timeout:
  let count=0,stock=100;const results=[],clients=[],states=[{},{}];
  const accounts={
  endpoints(){},close:async()=>{},authenticate:async()=>({id:'fixture-'+(++count),username:'Pilot '+count,ship:'scout',level:14,credits:1000,experience:10000,honor:100}),
- boosterRead:async()=>({}),combatLoadout:async()=>({ship:'phoenix',hp:100000,shield:100000,speed:500,damage:150,absorption:.8,lasers:1,active:0}),
+ boosterRead:async()=>({}),combatLoadout:async(id,active=0)=>({ship:'phoenix',hp:100000,shield:100000,speed:500,damage:150,absorption:.8,lasers:1,active:active??0}),
  upgradeStatus:async()=>({upgrades:{}}),assemblyStatus:async()=>({active:{}}),location:async()=>({company:1,company_chosen:true,map:'1-1'}),
  dailyClaim:async()=>({balance:{credits:1000},already:true}),gateStatus:async()=>({gates:[],states:{}}),
  ubaAuthorizeAmmo:async(key,plans)=>Object.fromEntries(plans.map(p=>[p.accountId,--stock])),
@@ -36,6 +36,8 @@ test('two local UBA sockets exchange arena state and return to origin',{timeout:
  assert.equal((await send(a,'v14:jump','invalid')).ok,false);
  assert.equal((await send(a,'v129:arenaCommand',{action:'ammo',code:'MCB-50'})).ok,true);
  assert.equal((await send(a,'v129:arenaCommand',{action:'move',x:other.x,y:other.y})).ok,true);
+ assert.equal(states[0].arena.phase,'countdown');assert.equal((await send(a,'v129:arenaCommand',{action:'config',active:1})).ok,true);assert.equal((await send(a,'v129:arenaCommand',{action:'attack',on:true})).ok,false);
+ await until(()=>states.every(v=>v.arena?.phase==='fight'),'fight',22000);
  assert.equal((await send(a,'v129:arenaCommand',{action:'attack',on:true})).ok,true);
  await until(()=>stock<100,'shot',16000);
  assert.equal((await send(b,'v127:uba',{action:'leave'})).ok,true);
