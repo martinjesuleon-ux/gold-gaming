@@ -16,7 +16,7 @@
   }catch{return false;}
  }
  const shotProfiles={'LCB-10':[460,190,.09],'MCB-25':[520,210,.10],'MCB-50':[630,260,.11],'UCB-100':[840,340,.12],'RSB-75':[920,230,.14],'SAB-50':[340,680,.13]};
- const effectProfiles={laser:[210,85,.075],rocket:[120,42,.20],'EMP-01':[900,90,.28],'SMB-01':[125,40,.32],'ISH-01':[310,780,.24],kamikaze:[95,30,.4],mine:[170,60,.19]};
+ const effectProfiles={laser:[210,85,.075],rocket:[120,42,.20],'EMP-01':[900,90,.28],'SMB-01':[125,40,.32],'ISH-01':[310,780,.24],kamikaze:[95,30,.4],mine:[170,60,.19],loot:[480,960,.18],mineral:[350,740,.15],pet:[220,560,.16],'pet-off':[560,220,.16],'pet-repair':[420,850,.25],'backup-shields':[310,650,.25],'battle-repair':[380,780,.22],'energy-leech':[540,170,.28],'precision-targeter':[720,1080,.16]};
  let lastShot=-Infinity,lastEffect=-Infinity,voices=0;
  function shot(event,distance=0){
   if(muted||!context||context.state!=='running'||!event||!Number.isFinite(distance)||distance<0||distance>1400||voices>=6||root.document?.hidden)return false;
