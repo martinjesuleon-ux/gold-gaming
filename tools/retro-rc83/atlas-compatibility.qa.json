@@ -1,0 +1,120 @@
+{
+  "status": "qa-only; only valid for rebuilt sheets in original timeline order; do not apply to arbitrary existing atlases",
+  "frames": 32,
+  "columns": 8,
+  "mode": "directional",
+  "entries": [
+    {
+      "id": "ship3",
+      "key": "sprite:classic-ship-leonov",
+      "oldHeading": 180,
+      "heading": 180,
+      "cell": [
+        140,
+        100
+      ],
+      "sheet": [
+        1120,
+        400
+      ]
+    },
+    {
+      "id": "ship6",
+      "key": "sprite:classic-ship-piranha",
+      "oldHeading": 180,
+      "heading": 180,
+      "cell": [
+        160,
+        136
+      ],
+      "sheet": [
+        1280,
+        544
+      ]
+    },
+    {
+      "id": "ship7",
+      "key": "sprite:classic-ship-nostromo",
+      "oldHeading": 0,
+      "heading": 180,
+      "cell": [
+        168,
+        124
+      ],
+      "sheet": [
+        1344,
+        496
+      ]
+    },
+    {
+      "id": "ship18",
+      "key": "sprite:classic-ship-vengeance:Lightning",
+      "oldHeading": 0,
+      "heading": 180,
+      "cell": [
+        174,
+        132
+      ],
+      "sheet": [
+        1392,
+        528
+      ]
+    },
+    {
+      "id": "ship58",
+      "key": "sprite:classic-ship-vengeance:Revenge",
+      "oldHeading": 0,
+      "heading": 180,
+      "cell": [
+        166,
+        120
+      ],
+      "sheet": [
+        1328,
+        480
+      ]
+    },
+    {
+      "id": "ship59",
+      "key": "sprite:classic-ship-goliath:Bastion",
+      "oldHeading": 180,
+      "heading": 180,
+      "cell": [
+        202,
+        196
+      ],
+      "sheet": [
+        1616,
+        784
+      ]
+    },
+    {
+      "id": "ship61",
+      "key": "sprite:classic-ship-goliath:Veteran",
+      "oldHeading": 180,
+      "heading": 180,
+      "cell": [
+        202,
+        196
+      ],
+      "sheet": [
+        1616,
+        784
+      ]
+    },
+    {
+      "id": "ship62",
+      "key": "sprite:classic-ship-goliath:Exalted",
+      "oldHeading": 180,
+      "heading": 180,
+      "cell": [
+        202,
+        196
+      ],
+      "sheet": [
+        1616,
+        784
+      ]
+    }
+  ]
+}
