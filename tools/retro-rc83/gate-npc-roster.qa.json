@@ -1,0 +1,336 @@
+{
+  "status": "runtime identifiers only; no texture availability or orientation implied",
+  "source": "gates-v14.js",
+  "sourceBlob": "7b35ccc37e66bb79bff130d0d55e8d5f2a1484cd",
+  "counts": {
+    "zeta": 21,
+    "kappa": 27,
+    "unique": 39,
+    "collisions": 0
+  },
+  "entries": [
+    {
+      "name": "Annihilator",
+      "key": "npc:annihilator",
+      "gates": [
+        "kappa"
+      ],
+      "aliases": []
+    },
+    {
+      "name": "Barracuda",
+      "key": "npc:barracuda",
+      "gates": [
+        "kappa"
+      ],
+      "aliases": []
+    },
+    {
+      "name": "Boss Devolarium",
+      "key": "npc:boss-devolarium",
+      "gates": [
+        "zeta"
+      ],
+      "aliases": []
+    },
+    {
+      "name": "Boss Kristallin",
+      "key": "npc:boss-kristallin",
+      "gates": [
+        "zeta",
+        "kappa"
+      ],
+      "aliases": []
+    },
+    {
+      "name": "Boss Kucurbium",
+      "key": "npc:boss-kucurbium",
+      "gates": [
+        "kappa"
+      ],
+      "aliases": []
+    },
+    {
+      "name": "Boss Lordakia",
+      "key": "npc:boss-lordakia",
+      "gates": [
+        "zeta"
+      ],
+      "aliases": []
+    },
+    {
+      "name": "Boss Lordakium",
+      "key": "npc:boss-lordakium",
+      "gates": [
+        "kappa"
+      ],
+      "aliases": []
+    },
+    {
+      "name": "Boss Mordon",
+      "key": "npc:boss-mordon",
+      "gates": [
+        "zeta",
+        "kappa"
+      ],
+      "aliases": []
+    },
+    {
+      "name": "Boss Saimon",
+      "key": "npc:boss-saimon",
+      "gates": [
+        "zeta"
+      ],
+      "aliases": []
+    },
+    {
+      "name": "Boss Sibelon",
+      "key": "npc:boss-sibelon",
+      "gates": [
+        "kappa"
+      ],
+      "aliases": []
+    },
+    {
+      "name": "Boss Sibelonit",
+      "key": "npc:boss-sibelonit",
+      "gates": [
+        "zeta",
+        "kappa"
+      ],
+      "aliases": []
+    },
+    {
+      "name": "Boss Streuner",
+      "key": "npc:boss-streuner",
+      "gates": [
+        "zeta"
+      ],
+      "aliases": []
+    },
+    {
+      "name": "Century-Falcon",
+      "key": "npc:century-falcon",
+      "gates": [
+        "kappa"
+      ],
+      "aliases": []
+    },
+    {
+      "name": "Convict",
+      "key": "npc:convict",
+      "gates": [
+        "kappa"
+      ],
+      "aliases": []
+    },
+    {
+      "name": "Corsair",
+      "key": "npc:corsair",
+      "gates": [
+        "kappa"
+      ],
+      "aliases": []
+    },
+    {
+      "name": "DemaNeR",
+      "key": "npc:demaner",
+      "gates": [
+        "kappa"
+      ],
+      "aliases": []
+    },
+    {
+      "name": "Devolarium",
+      "key": "npc:devolarium",
+      "gates": [
+        "zeta",
+        "kappa"
+      ],
+      "aliases": []
+    },
+    {
+      "name": "Devourer",
+      "key": "npc:devourer",
+      "gates": [
+        "zeta"
+      ],
+      "aliases": []
+    },
+    {
+      "name": "Hooligan",
+      "key": "npc:hooligan",
+      "gates": [
+        "kappa"
+      ],
+      "aliases": []
+    },
+    {
+      "name": "Icy",
+      "key": "npc:icy",
+      "gates": [
+        "kappa"
+      ],
+      "aliases": []
+    },
+    {
+      "name": "Infernal",
+      "key": "npc:infernal",
+      "gates": [
+        "zeta",
+        "kappa"
+      ],
+      "aliases": []
+    },
+    {
+      "name": "Interceptor",
+      "key": "npc:interceptor",
+      "gates": [
+        "kappa"
+      ],
+      "aliases": []
+    },
+    {
+      "name": "Kristallin",
+      "key": "npc:kristallin",
+      "gates": [
+        "zeta",
+        "kappa"
+      ],
+      "aliases": []
+    },
+    {
+      "name": "Kristallon",
+      "key": "npc:kristallon",
+      "gates": [
+        "zeta"
+      ],
+      "aliases": []
+    },
+    {
+      "name": "Kucurbium",
+      "key": "npc:kucurbium",
+      "gates": [
+        "kappa"
+      ],
+      "aliases": []
+    },
+    {
+      "name": "Lordakia",
+      "key": "npc:lordakia",
+      "gates": [
+        "zeta"
+      ],
+      "aliases": []
+    },
+    {
+      "name": "Lordakium",
+      "key": "npc:lordakium",
+      "gates": [
+        "zeta"
+      ],
+      "aliases": []
+    },
+    {
+      "name": "Marauder",
+      "key": "npc:marauder",
+      "gates": [
+        "kappa"
+      ],
+      "aliases": []
+    },
+    {
+      "name": "Melter",
+      "key": "npc:melter",
+      "gates": [
+        "zeta",
+        "kappa"
+      ],
+      "aliases": []
+    },
+    {
+      "name": "Mordon",
+      "key": "npc:mordon",
+      "gates": [
+        "zeta"
+      ],
+      "aliases": []
+    },
+    {
+      "name": "Outcast",
+      "key": "npc:outcast",
+      "gates": [
+        "kappa"
+      ],
+      "aliases": []
+    },
+    {
+      "name": "Protegit",
+      "key": "npc:protegit",
+      "gates": [
+        "kappa"
+      ],
+      "aliases": []
+    },
+    {
+      "name": "Saimon",
+      "key": "npc:saimon",
+      "gates": [
+        "zeta"
+      ],
+      "aliases": []
+    },
+    {
+      "name": "Scorher",
+      "key": "npc:scorher",
+      "gates": [
+        "zeta",
+        "kappa"
+      ],
+      "aliases": [
+        "npc:scorcher"
+      ]
+    },
+    {
+      "name": "Sibelon",
+      "key": "npc:sibelon",
+      "gates": [
+        "zeta"
+      ],
+      "aliases": []
+    },
+    {
+      "name": "Sibelonit",
+      "key": "npc:sibelonit",
+      "gates": [
+        "zeta"
+      ],
+      "aliases": []
+    },
+    {
+      "name": "Streuner",
+      "key": "npc:streuner",
+      "gates": [
+        "zeta",
+        "kappa"
+      ],
+      "aliases": []
+    },
+    {
+      "name": "Uber Saimon",
+      "key": "npc:uber-saimon",
+      "gates": [
+        "kappa"
+      ],
+      "aliases": []
+    },
+    {
+      "name": "Vagrant",
+      "key": "npc:vagrant",
+      "gates": [
+        "kappa"
+      ],
+      "aliases": []
+    }
+  ]
+}
