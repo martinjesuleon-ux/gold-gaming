@@ -304,7 +304,7 @@ let jumpPending=false,personalGalaxy={map:null,portals:[]},portalArrival=null;
 function markPortalArrival(map){portalArrival={map,started:null,expires:performance.now()+10000};}
 function drawPortalArrival(t,me){
  const e=portalArrival;if(!e)return;if(t>e.expires||me?.data.deadUntil){portalArrival=null;return;}if(state.map!==e.map||!me)return;
- if(e.started===null)e.started=t;const age=t-e.started;if(age>=3000){portalArrival=null;return;}
+ if(e.started===null){e.started=t;window.ggPortalAudio83?.play();}const age=t-e.started;if(age>=3000){portalArrival=null;return;}
  const q=screen(me.x,me.y);ctx.save();try{ctx.translate(q.x,q.y);window.ggClassicPack?.draw(ctx,'portal:arrival',{time:age});}finally{ctx.restore();}
 }
 function visiblePortals(){return [...(state.portals||[]),...(state.map&&state.map===personalGalaxy.map?personalGalaxy.portals:[]),...(gateState.inside&&gateState.phase==='between'&&gateState.exitPortal&&performance.now()<gateState.localUntil?[gateState.exitPortal]:[])];}
