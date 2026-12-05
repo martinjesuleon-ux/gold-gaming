@@ -1,0 +1,58 @@
+{
+  "status": "source identification only; not a runtime mapping",
+  "entries": [
+    {
+      "name": "Icy",
+      "key": "npc:icy",
+      "source": "DarkOrbit-master/WEBCODE/do_es/spacemap/graphics/ships/ship103.swf",
+      "evidence": "game.xml ship comment Icy type=103; file inventoried",
+      "status": "confirmed source identifier; QA required"
+    },
+    {
+      "name": "Ice Meteoroid",
+      "key": "npc:ice-meteoroid",
+      "source": "DarkOrbit-master/WEBCODE/do_es/spacemap/graphics/ships/ship101.swf",
+      "status": "candidate; identity not independently confirmed"
+    },
+    {
+      "name": "Century Falcon",
+      "key": "npc:century-falcon",
+      "source": "darkorbit-cms-master/spacemap/xml/resources_3d.xml",
+      "mesh": "century-falcon",
+      "textureFamilies": [
+        "diffuse",
+        "glow",
+        "normal",
+        "specular"
+      ],
+      "resolutions": [
+        128,
+        256,
+        512
+      ],
+      "status": "3D manifest references confirmed; binary availability and conversion pending"
+    },
+    {
+      "name": "Infernal",
+      "key": "npc:infernal",
+      "status": "game gate name confirmed; source unresolved"
+    },
+    {
+      "name": "Scorcher",
+      "key": "npc:scorcher",
+      "aliases": [
+        "npc:scorher"
+      ],
+      "status": "game alias supported; source unresolved"
+    },
+    {
+      "name": "Binary Bot",
+      "key": "npc:binary-bot",
+      "status": "source unresolved"
+    },
+    {
+      "name": "LoW",
+      "status": "NPC roster and individual source mappings unresolved"
+    }
+  ]
+}
