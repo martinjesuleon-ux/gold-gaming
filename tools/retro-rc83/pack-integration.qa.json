@@ -1,0 +1,21 @@
+{
+  "package": "GOLD_RETRO_RC83_QA_VERIFIED.ggmod",
+  "bytes": 56762823,
+  "sha256": "edfaa6bb0e1e1d10cd5a95f81147829adf09b6c33bf88721b04fd21fc75a6dda",
+  "keys": 342,
+  "modes": {
+    "static": 297,
+    "directional": 29,
+    "animated": 16
+  },
+  "limitBytes": 67108864,
+  "remainingBytes": 10346041,
+  "scope": "private local package; reported metadata validation only; not browser or production QA",
+  "loader": "e1d13b7eadbd65a9b0ca8093f9a540b94040c3ce",
+  "pending": [
+    "browser rendering",
+    "automatic distribution",
+    "remaining orientation candidates",
+    "production deployment"
+  ]
+}
