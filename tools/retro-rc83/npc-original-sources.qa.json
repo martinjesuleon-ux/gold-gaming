@@ -1,0 +1,166 @@
+{
+  "status": "Source identification only; no runtime verification",
+  "source": "DarkOrbit-master/WEBCODE/do_es/spacemap/xml/game.xml",
+  "entries": [
+    {
+      "name": "DemaNeR",
+      "key": "npc:demaner",
+      "sourceId": "ship11",
+      "frames": 32,
+      "orientation": "pending",
+      "archivePath": "DarkOrbit-master/WEBCODE/do_es/spacemap/graphics/ships/ship11.swf"
+    },
+    {
+      "name": "Lordakia",
+      "key": "npc:lordakia",
+      "sourceId": "ship71",
+      "frames": 32,
+      "orientation": "pending",
+      "archivePath": "DarkOrbit-master/WEBCODE/do_es/spacemap/graphics/ships/ship71.swf"
+    },
+    {
+      "name": "Devolarium",
+      "key": "npc:devolarium",
+      "sourceId": "ship72",
+      "frames": 32,
+      "orientation": "pending",
+      "archivePath": "DarkOrbit-master/WEBCODE/do_es/spacemap/graphics/ships/ship72.swf"
+    },
+    {
+      "name": "Mordon",
+      "key": "npc:mordon",
+      "sourceId": "ship73",
+      "frames": 32,
+      "orientation": "pending",
+      "archivePath": "DarkOrbit-master/WEBCODE/do_es/spacemap/graphics/ships/ship73.swf"
+    },
+    {
+      "name": "Sibelon",
+      "key": "npc:sibelon",
+      "sourceId": "ship74",
+      "frames": 32,
+      "orientation": "pending",
+      "archivePath": "DarkOrbit-master/WEBCODE/do_es/spacemap/graphics/ships/ship74.swf"
+    },
+    {
+      "name": "Saimon",
+      "key": "npc:saimon",
+      "sourceId": "ship75",
+      "frames": 32,
+      "orientation": "verified-subset",
+      "archivePath": "DarkOrbit-master/WEBCODE/do_es/spacemap/graphics/ships/ship75.swf"
+    },
+    {
+      "name": "Sibelonit",
+      "key": "npc:sibelonit",
+      "sourceId": "ship76",
+      "frames": 20,
+      "orientation": "pending",
+      "archivePath": "DarkOrbit-master/WEBCODE/do_es/spacemap/graphics/ships/ship76.swf"
+    },
+    {
+      "name": "Lordakium",
+      "key": "npc:lordakium",
+      "sourceId": "ship77",
+      "frames": 64,
+      "orientation": "pending",
+      "archivePath": "DarkOrbit-master/WEBCODE/do_es/spacemap/graphics/ships/ship77.swf"
+    },
+    {
+      "name": "Kristallin",
+      "key": "npc:kristallin",
+      "sourceId": "ship78",
+      "frames": 1,
+      "orientation": "pending",
+      "archivePath": "DarkOrbit-master/WEBCODE/do_es/spacemap/graphics/ships/ship78.swf"
+    },
+    {
+      "name": "Kristallon",
+      "key": "npc:kristallon",
+      "sourceId": "ship79",
+      "frames": 1,
+      "orientation": "pending",
+      "archivePath": "DarkOrbit-master/WEBCODE/do_es/spacemap/graphics/ships/ship79.swf"
+    },
+    {
+      "name": "Protegit",
+      "key": "npc:protegit",
+      "sourceId": "ship81",
+      "frames": 32,
+      "orientation": "pending",
+      "archivePath": "DarkOrbit-master/WEBCODE/do_es/spacemap/graphics/ships/ship81.swf"
+    },
+    {
+      "name": "Kucurbium",
+      "key": "npc:kucurbium",
+      "sourceId": "ship82",
+      "frames": 36,
+      "orientation": "pending",
+      "archivePath": "DarkOrbit-master/WEBCODE/do_es/spacemap/graphics/ships/ship82.swf"
+    },
+    {
+      "name": "Streuner",
+      "key": "npc:streuner",
+      "sourceId": "ship84",
+      "frames": 32,
+      "orientation": "pending",
+      "archivePath": "DarkOrbit-master/WEBCODE/do_es/spacemap/graphics/ships/ship84.swf"
+    },
+    {
+      "name": "Icy",
+      "key": "npc:icy",
+      "sourceId": "ship103",
+      "frames": 32,
+      "orientation": "pending",
+      "archivePath": "DarkOrbit-master/WEBCODE/do_es/spacemap/graphics/ships/ship103.swf"
+    },
+    {
+      "name": "Interceptor",
+      "key": "npc:interceptor",
+      "sourceId": "ship111",
+      "frames": 32,
+      "orientation": "preliminary",
+      "archivePath": "DarkOrbit-master/WEBCODE/do_es/spacemap/graphics/ships/ship111.swf"
+    },
+    {
+      "name": "Barracuda",
+      "key": "npc:barracuda",
+      "sourceId": "ship112",
+      "frames": 32,
+      "orientation": "preliminary",
+      "archivePath": "DarkOrbit-master/WEBCODE/do_es/spacemap/graphics/ships/ship112.swf"
+    },
+    {
+      "name": "Annihilator",
+      "key": "npc:annihilator",
+      "sourceId": "ship114",
+      "frames": 32,
+      "orientation": "preliminary",
+      "archivePath": "DarkOrbit-master/WEBCODE/do_es/spacemap/graphics/ships/ship114.swf"
+    },
+    {
+      "name": "Ice Meteoroid",
+      "key": "npc:ice-meteoroid",
+      "sourceId": "ship101",
+      "frames": 61,
+      "orientation": "pending",
+      "archivePath": "DarkOrbit-master/WEBCODE/do_es/spacemap/graphics/ships/ship101.swf"
+    },
+    {
+      "name": "Binary Bot",
+      "key": "npc:binary-bot",
+      "sourceId": "ship104",
+      "frames": 32,
+      "orientation": "pending",
+      "archivePath": "DarkOrbit-master/WEBCODE/do_es/spacemap/graphics/ships/ship104.swf"
+    }
+  ],
+  "candidates": [
+    {
+      "name": "Century Falcon",
+      "sourceId": "ship90",
+      "originalComment": "FalconBoss",
+      "status": "exact identity not established"
+    }
+  ]
+}
