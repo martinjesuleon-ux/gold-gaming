@@ -116,7 +116,7 @@
  const ahead=pos(Math.min(1,p+.015)),behind=pos(Math.max(0,p-.015));
  return {head,tail,progress:p,angle:Math.atan2(ahead.y-behind.y,ahead.x-behind.x),impact:elapsed>=g.travel?(elapsed-g.travel)/g.impact:null,elapsed};
 }
- 
+
  const privateRocketPlayed=new WeakMap();
 function drawRocketSalvo(ctx,shot,now,screen,target,camera,w,height,pack,glow=1){
  const g=shot.rocketVisual;if(!g)return 0;
@@ -139,7 +139,7 @@ function drawRocketSalvo(ctx,shot,now,screen,target,camera,w,height,pack,glow=1)
    if(!played.has(i)){
     played.add(i);
     window.ggCombatAudio?.privateEffect?.(
-     
+
      /PLT-3030|UBR-100|HSTRM-01/.test(g.ammo)
       ?'rocket_impact2'
       :g.launcher?'rocket_impact1':'rocket_impact',

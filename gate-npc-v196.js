@@ -233,6 +233,44 @@ function npcCombatNavigation(n,p,now,world){
  }else{
   ai.goal={x:Math.max(25,Math.min(world.w-25,p.x+Math.cos(phase)*attackRadius)),y:Math.max(25,Math.min(world.h-25,p.y+Math.sin(phase)*attackRadius))};
   ai.mode='orbit';ai.scale=1;
+
+  // RC079: gradual combat maneuvers.
+  if(!n.gateNPC){
+   const elapsed=Math.max(0,Math.min(.1,
+    (now-(ai.orbitAtRC079??now))/1000));
+   const rate=profile.kind==='fast'?.42:
+    profile.kind==='heavy'?.16:.28;
+   const direction=ai.seed%2?1:-1;
+
+   ai.orbitPhaseRC079=(ai.orbitPhaseRC079||0)
+    +elapsed*rate*direction;
+
+   const angle=phase+ai.orbitPhaseRC079;
+
+   ai.goal.x=Math.max(25,Math.min(world.w-25,
+    p.x+Math.cos(angle)*attackRadius));
+
+   ai.goal.y=Math.max(25,Math.min(world.h-25,
+    p.y+Math.sin(angle)*attackRadius));
+  }
+  ai.orbitAtRC079=now;
+
+ }
+ // RC078: continuous pursuit in all sectors.
+ {
+  const elapsed=Math.max(0,Math.min(.1,(now-(ai.smoothAtRC077??now))/1000));
+  ai.smoothAtRC077=now;
+  const rate=n.gateNPC
+   ?(profile.kind==='fast'?18:profile.kind==='heavy'?10:14)
+   :(profile.kind==='fast'?14:profile.kind==='heavy'?6:10);
+  const blend=1-Math.exp(-elapsed*rate);
+  if(!ai.smoothGoalRC077){
+   ai.smoothGoalRC077={x:ai.goal.x,y:ai.goal.y};
+  }else{
+   ai.smoothGoalRC077.x+=(ai.goal.x-ai.smoothGoalRC077.x)*blend;
+   ai.smoothGoalRC077.y+=(ai.goal.y-ai.smoothGoalRC077.y)*blend;
+  }
+  return {goal:ai.smoothGoalRC077,scale:ai.scale,observed:seen,mode:ai.mode};
  }
  return {goal:ai.goal,scale:ai.scale,observed:seen,mode:ai.mode};
 }
