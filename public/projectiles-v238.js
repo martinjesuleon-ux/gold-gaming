@@ -118,6 +118,20 @@
 }
 
  const privateRocketPlayed=new WeakMap();
+
+function rocketTrailRC075(g,age,index){
+ const elapsed=age-index*g.stagger;
+ if(elapsed<0||elapsed>=g.travel+g.impact)return null;
+ const p=clamp(elapsed/g.travel,0,1);
+ const lane=index-(g.count-1)/2;
+ const arch=Math.min(g.launcher?92:178,g.length*(g.launcher?.27:.48));
+ const offset=g.launcher?lane*(9*(1-p)+24*Math.sin(Math.PI*p)):0;
+ const lift=arch*Math.sin(Math.PI*p);
+ return {head:{
+  x:g.x+(g.tx-g.x)*p-g.uy*offset,
+  y:g.y+(g.ty-g.y)*p+g.ux*offset-lift
+ }};
+}
 function drawRocketSalvo(ctx,shot,now,screen,target,camera,w,height,pack,glow=1){
  const g=shot.rocketVisual;if(!g)return 0;
  const age=now-shot.born;if(age<0||age>=ROCKET_LIFE)return 0;
@@ -173,9 +187,9 @@ function drawRocketSalvo(ctx,shot,now,screen,target,camera,w,height,pack,glow=1)
    ctx.restore();continue;
   }
   const duration=Math.min(s.elapsed,g.travel*Math.min(.8,(160+tier*26)/Math.max(1,g.length))),segments=quality>0?10:4;
-  let previous=t;const tailFrame=rocketFrame(g,age-duration,i);if(tailFrame)previous=screen(tailFrame.head.x,tailFrame.head.y);
+  let previous=t;const tailFrame=rocketTrailRC075(g,age-duration,i);if(tailFrame)previous=screen(tailFrame.head.x,tailFrame.head.y);
   for(let j=1;j<=segments;j++){
-   const u=j/segments,frame=rocketFrame(g,age-duration*(1-u),i),next=frame?screen(frame.head.x,frame.head.y):h;
+   const u=j/segments,frame=rocketTrailRC075(g,age-duration*(1-u),i),next=frame?screen(frame.head.x,frame.head.y):h;
    if(![previous.x,previous.y,next.x,next.y].every(Number.isFinite))continue;
    ctx.beginPath();ctx.moveTo(previous.x,previous.y);ctx.lineTo(next.x,next.y);
    if(quality>0){ctx.globalAlpha=(tier? .17:.11)*quality*u;ctx.strokeStyle=outer;ctx.lineWidth=(g.launcher?8:12+tier*2)*(1.35-u*.55);ctx.stroke();}
@@ -261,7 +275,12 @@ function drawRocketSalvo(ctx,shot,now,screen,target,camera,w,height,pack,glow=1)
  }
  // Cull the currently rendered trail, not the entire original shot path.
  function visible(s,camera,w,h,padding=45){
-  if(!s||![camera?.x,camera?.y,w,h,padding].every(Number.isFinite))return false;
+  if(!s||!camera||
+ !Number.isFinite(camera.x)||
+ !Number.isFinite(camera.y)||
+ !Number.isFinite(w)||
+ !Number.isFinite(h)||
+ !Number.isFinite(padding))return false;
   const left=camera.x-w/2-padding,right=camera.x+w/2+padding,top=camera.y-h/2-padding,bottom=camera.y+h/2+padding;
   const a=s.head,b=s.impact!==null?a:s.tail;
   return Math.max(a.x,b.x)>=left&&Math.min(a.x,b.x)<=right&&Math.max(a.y,b.y)>=top&&Math.min(a.y,b.y)<=bottom;

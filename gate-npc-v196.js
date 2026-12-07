@@ -39,11 +39,14 @@ function createNpcPursuitSlots(npcs,players,ctx,distance,isNormalMap){
 }
 
 const FLIGHT_SLOTS=[{r:270,n:14},{r:355,n:18},{r:420,n:22},{r:185,n:10}]
- .flatMap(({r,n},ring)=>Array.from({length:n},(_,i)=>({r,a:(i+(ring%2)*.5)*2*Math.PI/n})));
+ .flatMap(({r,n},ring)=>Array.from({length:n},(_,i)=>{
+ const a=(i+(ring%2)*.5)*2*Math.PI/n;
+ return {r,a,dx:Math.cos(a)*r,dy:Math.sin(a)*r};
+ }));
 function createNpcFlightSlots(npcs,players,ctx,distance,world){
  const groups=new Map();
  const group=p=>{let g=groups.get(p.id);if(!g){g=new Map();groups.set(p.id,g);}return g;};
- const point=(p,i)=>{const s=FLIGHT_SLOTS[i];return {x:p.x+Math.cos(s.a)*s.r,y:p.y+Math.sin(s.a)*s.r};};
+ const point=(p,i)=>{const s=FLIGHT_SLOTS[i];return {x:p.x+s.dx,y:p.y+s.dy};};
  const inside=q=>q.x>=25&&q.x<=world.w-25&&q.y>=25&&q.y<=world.h-25;
  for(const n of npcs){
   const p=players.get(n.target),i=n.flightSlot?.index;
