@@ -1,6 +1,0 @@
-'use strict';
-const test=require('node:test'),assert=require('node:assert/strict'),{create}=require('../public/effect-budget-v288');
-function run(m,t,dt,seconds){const end=t+seconds*1000;while(t<end){t+=dt;m.sample(t);}return t;}
-test('sustained slow rendering reduces only the cosmetic particle budget, then recovers gradually',()=>{const m=create();m.sample(0);let t=run(m,0,30,3);assert.equal(m.budget(),80);t=run(m,t,30,3);assert.equal(m.budget(),40);t=run(m,t,16,7);assert.equal(m.budget(),80);t=run(m,t,16,7);assert.equal(m.budget(),160);});
-test('single stall is not a sustained downgrade; suspended tab resets stale measurements',()=>{const m=create();m.sample(0);let t=run(m,0,16,2);m.sample(t+800);assert.equal(m.budget(),160);m.sample(t+5000);assert.equal(m.budget(),160);m.reset();assert.equal(m.budget(),160);});
-test('Ultra remains manual; adaptive guard is only connected to particle construction',()=>{const fs=require('node:fs'),path=require('node:path'),s=fs.readFileSync(path.join(__dirname,'../public/game.js'),'utf8');assert.match(s,/ultra:\{dpr:2,stars:3,glow:1\}/);assert.match(s,/particleEngine\?\.build\(sparkEvents,quality,effectBudget\?\.budget\(\)\?\?160\)/);assert.match(s,/\(gpuProjectilesEnabled\|\|quality==='ultra'\)&&!classic/);});

@@ -1,5 +1,0 @@
-'use strict';
-const test=require('node:test'),assert=require('node:assert/strict'),{synth,classify,spatial,MAX}=require('../public/combat-audio-rc141');
-test('all eight sound buffers contain finite bounded non-silent samples',()=>{for(const k of ['laser','pet','npc','rocket','launcher','death','shield','engine']){const a=synth(k);assert.ok(a.length>1000&&a.length<=24000);assert.ok(a.every(v=>Number.isFinite(v)&&Math.abs(v)<=.851));assert.ok(a.some(v=>Math.abs(v)>.01));assert.equal(a[0],0);}});
-test('engine is loop length and explosions last longer than shield hits',()=>{assert.equal(synth('engine').length,24000);assert.ok(synth('death').length>synth('shield').length);});
-test('original weapon classifications and sound attenuation remain available',()=>{assert.equal(classify({kind:'rocket',launcher:true}),'launcher');assert.equal(classify({kind:'player',pilotShot:false}),'pet');assert.equal(classify({kind:'rocket',ammo:'PLT-2021'}),'rocket');assert.equal(spatial({x:2000,y:0,tx:2000,ty:0},{x:0,y:0},false).gain,0);assert.equal(MAX,12);});

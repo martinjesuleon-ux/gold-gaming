@@ -12,7 +12,7 @@ const digest=s=>crypto.createHash('sha256').update(s).digest('hex');
 const nameOK=s=>typeof s==='string'&&/^[\p{L}\p{N} _-]{2,18}$/u.test(s);
 const emailOK=s=>typeof s==='string'&&s.length<=254&&/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(s);
 const passOK=s=>typeof s==='string'&&s.length>=10&&s.length<=128;
-const tokenFrom=headers=>{const m=(headers.cookie||'').match(/(?:^|;\s*)gg_session=([a-f0-9]{64})(?:;|$)/);return m?.[1]||null;};
+const tokenFrom=headers=>{const m=(headers.cookie||'').match(/(?:^|;\s*)gg_classic_session=([a-f0-9]{64})(?:;|$)/);return m?.[1]||null;};
 async function hashPassword(password){const salt=crypto.randomBytes(16).toString('hex');const key=await scrypt(password,salt,64);return `scrypt:${salt}:${key.toString('hex')}`;}
 async function verifyPassword(password,hash){const [kind,salt,key]=String(hash||'').split(':');const valid=kind==='scrypt'&&/^[a-f0-9]{32}$/.test(salt||'')&&/^[a-f0-9]{128}$/.test(key||'');const derived=await scrypt(password,valid?salt:'00000000000000000000000000000000',64);return valid&&crypto.timingSafeEqual(derived,Buffer.from(key,'hex'));}
 function createAccounts(url){if(!url)throw new Error('Falta DATABASE_URL');const pool=new Pool({connectionString:url,max:5,connectionTimeoutMillis:10000,idleTimeoutMillis:30000,statement_timeout:10000});pool.on('error',err=>console.error('PostgreSQL:',err.code||'error'));
@@ -20,7 +20,7 @@ function createAccounts(url){if(!url)throw new Error('Falta DATABASE_URL');const
  const eventCalendar=createCalendar(pool);const uridiumEvent=createUridiumEvent(pool),gateSpecialEvent=createUridiumEvent(pool,'gate-special');const inventory=createInventory(pool,{uridiumFactor:uridiumEvent.factor,gateSpecialFactor:gateSpecialEvent.factor}),clans=createClans(pool),daily=createDaily(pool),missions=createMissions(pool),minerals=createMinerals(pool),upgrades=createUpgrades(pool),assembly=createAssembly(pool),formations=createFormations(pool),pilot=createPilot(pool),boosters=createBoosters(pool),stations=createStations(pool),auctions=createAuctions(pool),rankings=createRankings(pool),achievements=createAchievements(pool),uba=createUBA(pool),invasionResults=createResults(pool),spaceballRewards=createSpaceballRewards(pool),hitacLottery=createLottery(pool),hitacRewards=createHitacRewards(pool),iceRewards=createIceRewards(pool);const eventQueue=createEventQueue(pool,{ice:p=>iceRewards.settle(p.eventId,p.contributors),hitac:p=>hitacRewards.claim(p.accountId,p.unitId),invasion:p=>invasionResults.settle(p)});
  const attempts=new Map();let globalWindow=0,globalCount=0,activeAuth=0;
  function limit(handler){return async(req,res)=>{const now=Date.now();if(now-globalWindow>60000){globalWindow=now;globalCount=0;for(const [k,v] of attempts)if(v.until<now)attempts.delete(k);}const name=typeof req.body?.username==='string'?req.body.username.trim().toLowerCase().slice(0,40):'',a=attempts.get(name)||{n:0,until:now+60000};if(a.until<now){a.n=0;a.until=now+60000;}if(globalCount>=60||a.n>=8||activeAuth>=4)return res.status(429).json({error:'Demasiados intentos; reintenta en un minuto.'});globalCount++;a.n++;attempts.set(name,a);activeAuth++;try{await handler(req,res);}finally{activeAuth--;}};}
- const cookie=(res,token)=>res.cookie('gg_session',token,{httpOnly:true,secure:process.env.NODE_ENV==='production'||!!process.env.RENDER,sameSite:'strict',path:'/',maxAge:7*86400000});
+ const cookie=(res,token)=>res.cookie('gg_classic_session',token,{httpOnly:true,secure:process.env.NODE_ENV==='production'||!!process.env.RENDER,sameSite:'strict',path:'/',maxAge:7*86400000});
  async function session(client,id){const token=crypto.randomBytes(32).toString('hex');await client.query('INSERT INTO player_sessions(token_hash,account_id,expires_at) VALUES($1,$2,now()+interval \'7 days\')',[digest(token),id]);return token;}
  const referralEnabled=()=>referralLib.referralConfig();
  function endpoints(app){
@@ -32,7 +32,7 @@ function createAccounts(url){if(!url)throw new Error('Falta DATABASE_URL');const
   res.set('Cache-Control','no-store');
   if(req.method!=='GET'){
    if(!req.is('application/json'))return res.status(415).json({error:'JSON requerido'});
-   try{if(new URL(req.get('Origin')||'invalid').host!==req.get('Host'))return res.status(403).json({error:'Origen inválido'});}catch{return res.status(403).json({error:'Origen inválido'});}
+   try{if(req.get('Origin')!=='https://192.141.168.176:8443')return res.status(403).json({error:'Origen inválido'});}catch{return res.status(403).json({error:'Origen inválido'});}
   }
   try{const a=await authenticate(req.headers);if(!a)return res.status(401).json({error:'Inicia sesión'});req.pilotV13=a;next();}catch{return res.status(503).json({error:'Servicio no disponible'});}
  });
@@ -100,55 +100,140 @@ function createAccounts(url){if(!url)throw new Error('Falta DATABASE_URL');const
  app.post('/api/v13/flight/cloak-sale',routeV13(req=>inventory.sellCloak(req.pilotV13.id,req.body||{})));
  app.post('/api/v13/purchase',routeV13(req=>inventory.purchase(req.pilotV13.id,req.body||{})));
  app.post('/api/v13/equip',routeV13(req=>inventory.equip(req.pilotV13.id,req.body||{})));
-
- app.post('/api/v13/visual-mode',routeV13(async req=>{
-  const mode=req.body?.preferredMode;
-  if(!['gold','classic'].includes(mode))
-   throw Object.assign(Error('Modo invalido'),{status:400});
-  await pool.query(
-   'UPDATE accounts SET preferred_mode=$1 WHERE id=$2',
-   [mode,req.pilotV13.id]);
-  return {ok:true,preferredMode:mode};
- }));
  app.post('/api/v13/config/activate',routeV13(req=>inventory.activateConfig(req.pilotV13.id,req.body?.active)));
 
  // GG_PVP_SSO_V1
- app.get('/api/auth/pvp-identity',async(req,res)=>{
+ app.post('/api/auth/register',(req,res)=>{
+  res.status(403).json({
+   error:'Crea tu cuenta en GOLD GAMING primero.'
+  });
+ });
+ app.post('/api/auth/login',(req,res)=>{
+  res.status(403).json({
+   error:'Ingresa desde tu cuenta GOLD GAMING.'
+  });
+ });
+ app.post('/api/auth/gold-session',async(req,res)=>{
   res.set('Cache-Control','no-store');
+
+  if(req.get('Origin')!=='https://192.141.168.176:8443'
+     ||!req.is('application/json'))
+   return res.status(403).json({error:'Origen invalido'});
+
+  const m=(req.headers.cookie||'').match(
+   /(?:^|;\s*)gg_session=([a-f0-9]{64})(?:;|$)/);
+
+  if(!m)return res.status(401).json({
+   error:'Inicia sesion en GOLD GAMING primero.'
+  });
+
+  let a;
   try{
-   const a=await authenticate(req.headers);
-   if(!a)return res.status(401).json({ok:false});
-   const l=(await pool.query(
-    'SELECT company FROM gg_v14_location WHERE account_id=$1',
-    [a.id])).rows[0];
-   res.json({ok:true,id:String(a.id),
-    username:a.username,company:Number(l?.company)||1});
+   const r=await fetch(
+    'http://127.0.0.1:3001/api/auth/pvp-identity',
+    {headers:{Cookie:'gg_session='+m[1]},
+     signal:AbortSignal.timeout(5000)});
+   a=await r.json();
+   if(!r.ok||!a.ok)throw Error('Sesion invalida');
   }catch{
-   res.status(503).json({ok:false});
+   return res.status(401).json({
+    error:'No se pudo validar tu sesion GOLD.'
+   });
   }
+
+  req.body={...req.body,username:a.username};
+
+  return limit(async(req,res)=>{
+   let c;
+   try{
+    c=await pool.connect();
+    await c.query('BEGIN');
+    await c.query(
+     'SELECT pg_advisory_xact_lock(71413,8443)');
+    await c.query(`CREATE TABLE IF NOT EXISTS
+     gg_pvp_gold_links(
+      gold_id TEXT PRIMARY KEY,
+      pvp_id TEXT UNIQUE NOT NULL
+     )`);
+
+    let link=(await c.query(
+     'SELECT pvp_id FROM gg_pvp_gold_links WHERE gold_id=$1',
+     [a.id])).rows[0];
+
+    let pilot;
+    if(link){
+     pilot=(await c.query(
+      'SELECT id,username FROM accounts WHERE id::text=$1',
+      [link.pvp_id])).rows[0];
+     if(!pilot)throw Error('Perfil vinculado no disponible');
+    }else{
+     pilot=(await c.query(
+      'SELECT id,username,password_hash FROM accounts WHERE lower(username)=lower($1)',
+      [a.username])).rows[0];
+
+     if(pilot){
+      const used=(await c.query(
+       'SELECT 1 FROM gg_pvp_gold_links WHERE pvp_id=$1',
+       [String(pilot.id)])).rows[0];
+
+      if(used)return res.status(409).json({
+       error:'Este perfil PVP ya esta vinculado.'
+      });
+
+      const password=req.body.legacyPassword;
+      if(!passOK(password)||
+         !await verifyPassword(password,pilot.password_hash)){
+       return res.status(409).json({
+        legacyRequired:true,
+        error:'Introduce tu antigua contraseña PVP para vincularla una sola vez.'
+       });
+      }
+     }else{
+      const hash=await hashPassword(
+       crypto.randomBytes(32).toString('hex'));
+
+      pilot=(await c.query(
+       'INSERT INTO accounts(username,email,password_hash) VALUES($1,$2,$3) RETURNING id,username',
+       [a.username,
+        crypto.randomBytes(20).toString('hex')+'@pvp.invalid',
+        hash])).rows[0];
+
+      await inventory.initializePilot(
+       c,pilot.id,[1,2,3].includes(a.company)?a.company:1);
+     }
+
+     await c.query(
+      'INSERT INTO gg_pvp_gold_links(gold_id,pvp_id) VALUES($1,$2)',
+      [a.id,String(pilot.id)]);
+    }
+
+    const token=await session(c,pilot.id);
+    await c.query('COMMIT');
+    cookie(res,token);
+    res.json({ok:true,username:pilot.username});
+   }catch{
+    res.status(503).json({
+     error:'No se pudo abrir el perfil PVP.'
+    });
+   }finally{
+    if(c){
+     await c.query('ROLLBACK').catch(()=>{});
+     c.release();
+    }
+   }
+  })(req,res);
  });
  app.use('/api/auth',(req,res,next)=>{res.set('Cache-Control','no-store');if(req.method==='POST'){const origin=req.get('Origin');const host=req.get('Host');if(origin){try{if(new URL(origin).host!==host)return res.status(403).json({error:'Origen inválido'});}catch{return res.status(403).json({error:'Origen inválido'});}}if(!req.is('application/json'))return res.status(415).json({error:'JSON requerido'});}next();});
- app.post('/api/auth/register',limit(async(req,res)=>{const {username,email,password,company,preferredMode}=req.body||{};const mode=preferredMode==='classic'?'classic':'gold';if(![1,2,3].includes(company))return res.status(400).json({error:'Elige tu empresa: MMO, EIC o VRU.'});const name=typeof username==='string'?username.trim():'';if(!nameOK(name)||!emailOK(email)||!passOK(password))return res.status(400).json({error:'Usuario de 2–18 caracteres, correo válido y contraseña de 10–128 caracteres requeridos.'});let c;try{const hash=await hashPassword(password);c=await pool.connect();await c.query('BEGIN');const a=(await c.query('INSERT INTO accounts(username,email,password_hash,preferred_mode) VALUES($1,$2,$3,$4) RETURNING id,username',[name,email.trim().toLowerCase(),hash,mode])).rows[0];const ship=await inventory.initializePilot(c,a.id,company);if(referralEnabled())await referrals.register(c,a.id,referralLib.cookieInvite(req.headers,process.env.GG_REFERRAL_SECRET),referralIP(req));const token=await session(c,a.id);await c.query('COMMIT');cookie(res,token);res.clearCookie('gg_referral',referralCookie);res.json({ok:true,username:a.username,ship,preferredMode:mode});}catch(e){if(c)await c.query('ROLLBACK').catch(()=>{});res.status(e.code==='23505'?409:503).json({error:e.code==='23505'?'Usuario o correo ya registrado.':'Registro no disponible; reintenta.'});}finally{c?.release();}}));
- app.post('/api/auth/login',limit(async(req,res)=>{const {username,password}=req.body||{};if(typeof username!=='string'||!nameOK(username.trim())||!passOK(password))return res.status(400).json({error:'Datos de acceso inválidos.'});try{const a=(await pool.query('SELECT a.id,a.username,a.password_hash,a.preferred_mode,p.ship FROM accounts a JOIN player_progress p ON p.account_id=a.id WHERE lower(a.username)=lower($1)',[username.trim()])).rows[0];if(!await verifyPassword(password,a?.password_hash))return res.status(401).json({error:'Usuario o contraseña incorrectos.'});if(referralEnabled())await referrals.loginIP(a.id,referralIP(req));const c=await pool.connect();let token;
-try{
- await c.query('BEGIN');
- await c.query('SELECT id FROM accounts WHERE id=$1 FOR UPDATE',[a.id]);
- await c.query('DELETE FROM player_sessions WHERE account_id=$1',[a.id]);
- token=await session(c,a.id);
- await c.query('COMMIT');
-}catch(e){
- await c.query('ROLLBACK').catch(()=>{});
- throw e;
-}finally{c.release();}cookie(res,token);res.json({ok:true,username:a.username,ship:a.ship,preferredMode:a.preferred_mode});}catch{res.status(503).json({error:'Acceso no disponible; reintenta.'});}}));
- app.post('/api/auth/logout',async(req,res)=>{try{const token=tokenFrom(req.headers);if(token)await pool.query('DELETE FROM player_sessions WHERE token_hash=$1',[digest(token)]);res.clearCookie('gg_session',{path:'/'}).json({ok:true});}catch{res.status(503).json({error:'No se pudo cerrar sesión; reintenta.'});}});
+ app.post('/api/auth/register',limit(async(req,res)=>{const {username,email,password,company}=req.body||{};if(![1,2,3].includes(company))return res.status(400).json({error:'Elige tu empresa: MMO, EIC o VRU.'});const name=typeof username==='string'?username.trim():'';if(!nameOK(name)||!emailOK(email)||!passOK(password))return res.status(400).json({error:'Usuario de 2–18 caracteres, correo válido y contraseña de 10–128 caracteres requeridos.'});let c;try{const hash=await hashPassword(password);c=await pool.connect();await c.query('BEGIN');const a=(await c.query('INSERT INTO accounts(username,email,password_hash) VALUES($1,$2,$3) RETURNING id,username',[name,email.trim().toLowerCase(),hash])).rows[0];const ship=await inventory.initializePilot(c,a.id,company);if(referralEnabled())await referrals.register(c,a.id,referralLib.cookieInvite(req.headers,process.env.GG_REFERRAL_SECRET),referralIP(req));const token=await session(c,a.id);await c.query('COMMIT');cookie(res,token);res.clearCookie('gg_referral',referralCookie);res.json({ok:true,username:a.username,ship});}catch(e){if(c)await c.query('ROLLBACK').catch(()=>{});res.status(e.code==='23505'?409:503).json({error:e.code==='23505'?'Usuario o correo ya registrado.':'Registro no disponible; reintenta.'});}finally{c?.release();}}));
+ app.post('/api/auth/login',limit(async(req,res)=>{const {username,password}=req.body||{};if(typeof username!=='string'||!nameOK(username.trim())||!passOK(password))return res.status(400).json({error:'Datos de acceso inválidos.'});try{const a=(await pool.query('SELECT a.id,a.username,a.password_hash,p.ship FROM accounts a JOIN player_progress p ON p.account_id=a.id WHERE lower(a.username)=lower($1)',[username.trim()])).rows[0];if(!await verifyPassword(password,a?.password_hash))return res.status(401).json({error:'Usuario o contraseña incorrectos.'});if(referralEnabled())await referrals.loginIP(a.id,referralIP(req));const token=await session(pool,a.id);cookie(res,token);res.json({ok:true,username:a.username,ship:a.ship});}catch{res.status(503).json({error:'Acceso no disponible; reintenta.'});}}));
+ app.post('/api/auth/logout',async(req,res)=>{try{const token=tokenFrom(req.headers);if(token)await pool.query('DELETE FROM player_sessions WHERE token_hash=$1',[digest(token)]);res.clearCookie('gg_classic_session',{path:'/'}).json({ok:true});}catch{res.status(503).json({error:'No se pudo cerrar sesión; reintenta.'});}});
  }
  async function authenticate(headers){const token=tokenFrom(headers);if(!token)return null;return (await pool.query('SELECT a.id,a.username,a.gold_number,p.flight_selection,p.ship,p.credits,p.experience,p.level,p.honor,p.uridium FROM player_sessions s JOIN accounts a ON a.id=s.account_id JOIN player_progress p ON p.account_id=a.id WHERE s.token_hash=$1 AND s.expires_at>now()',[digest(token)])).rows[0]||null;}
  // Cada recompensa se confirma en PostgreSQL antes de mostrarse al jugador.
  async function reward(id,credits,xp,uridium=0,honor=0,dronePoints=0,petEligible=false){const c=await pool.connect();try{await c.query('BEGIN');const paidUridium=multiply(uridium,uridium>0&&(await uridiumEvent.factor(c))===2);const r=(await c.query('UPDATE player_progress SET credits=credits+$2,experience=experience+$3,uridium=uridium+$4,honor=honor+$5,level=CASE WHEN experience+$3<10000 THEN 1 ELSE 2+FLOOR(LOG(2,((experience+$3)::numeric/10000)))::int END,updated_at=now() WHERE account_id=$1 RETURNING credits,experience,level,uridium,honor',[id,credits,xp,paidUridium,honor])).rows[0];if(!r)throw Error('Cuenta sin progreso');r.rankChanged=await drones.award(c,id,dronePoints);const petXp=petXpFromReward(xp,petEligible===true,process.env.GG_PET_XP_PERCENT);if(petXp>0&&await petProgression.grantInTransaction(c,id,petXp))r.petXp=petXp;await c.query('COMMIT');r.payout={credits,xp,uridium:paidUridium,honor};return r;}catch(e){await c.query('ROLLBACK').catch(()=>{});throw e;}finally{c.release();}}
- const ready=onceAsync(async()=>{const lock=await pool.connect();try{await lock.query('BEGIN');await lock.query("SET LOCAL lock_timeout='15s'");await lock.query("SET LOCAL idle_in_transaction_session_timeout='120s'");await lock.query('SELECT pg_advisory_xact_lock(71413,2)');await pool.query('SELECT a.id,p.account_id,s.token_hash,i.item_code FROM accounts a LEFT JOIN player_progress p ON p.account_id=a.id LEFT JOIN player_sessions s ON s.account_id=a.id LEFT JOIN player_inventory i ON i.account_id=a.id LIMIT 0');await pool.query("ALTER TABLE player_progress ADD COLUMN IF NOT EXISTS flight_selection jsonb NOT NULL DEFAULT '{}'::jsonb");await eventCalendar.ready();await uridiumEvent.ready();await gateSpecialEvent.ready();await inventory.ready();await petProgression.ready();await drones.ready(pool);await clans.ready();await daily.ready();await bank.ready();await respawn.ready();await missions.ready();await minerals.ready();await upgrades.ready();await assembly.ready();await formations.ready();await pilot.ready();await boosters.ready();await premiumAdmin.ready();await referrals.ready();await stations.ready();await auctions.ready();await rankings.ready();await achievements.ready();await uba.ready();await invasionResults.ready();await spaceballRewards.ready();await pool.query('CREATE TABLE IF NOT EXISTS gg_live_events (id integer PRIMARY KEY CHECK (id=1), state jsonb NOT NULL)');await hitacLottery.ready();await hitacRewards.ready();await iceRewards.ready();await eventQueue.ready();const testKit=require('./pet-test-kit-v175');await testKit.ready(pool);if(await testKit.grant(pool))console.info('P.E.T. test kit provisioned');await lock.query("CREATE SEQUENCE IF NOT EXISTS gg_pilot_gold_seq MINVALUE 0 START WITH 0");
+ const ready=onceAsync(async()=>{const lock=await pool.connect();try{await lock.query('BEGIN');await lock.query("SET LOCAL lock_timeout='15s'");await lock.query("SET LOCAL idle_in_transaction_session_timeout='120s'");await lock.query('SELECT pg_advisory_xact_lock(71413,2)');const classic=require('./classic-pvp');await classic.checkDatabase(lock);await pool.query('SELECT a.id,p.account_id,s.token_hash,i.item_code FROM accounts a LEFT JOIN player_progress p ON p.account_id=a.id LEFT JOIN player_sessions s ON s.account_id=a.id LEFT JOIN player_inventory i ON i.account_id=a.id LIMIT 0');await pool.query("ALTER TABLE player_progress ADD COLUMN IF NOT EXISTS flight_selection jsonb NOT NULL DEFAULT '{}'::jsonb");await eventCalendar.ready();await uridiumEvent.ready();await gateSpecialEvent.ready();await inventory.ready();await classic.ready(pool);await petProgression.ready();await drones.ready(pool);await clans.ready();await daily.ready();await bank.ready();await respawn.ready();await missions.ready();await minerals.ready();await upgrades.ready();await assembly.ready();await formations.ready();await pilot.ready();await boosters.ready();await premiumAdmin.ready();await referrals.ready();await stations.ready();await auctions.ready();await rankings.ready();await achievements.ready();await uba.ready();await invasionResults.ready();await spaceballRewards.ready();await pool.query('CREATE TABLE IF NOT EXISTS gg_live_events (id integer PRIMARY KEY CHECK (id=1), state jsonb NOT NULL)');await hitacLottery.ready();await hitacRewards.ready();await iceRewards.ready();await eventQueue.ready();const testKit=require('./pet-test-kit-v175');await testKit.ready(pool);if(await testKit.grant(pool))console.info('P.E.T. test kit provisioned');await lock.query("CREATE SEQUENCE IF NOT EXISTS gg_pilot_gold_seq MINVALUE 0 START WITH 0");
  await lock.query("ALTER TABLE accounts ADD COLUMN IF NOT EXISTS gold_number bigint DEFAULT nextval('gg_pilot_gold_seq')");
  await lock.query("CREATE UNIQUE INDEX IF NOT EXISTS accounts_gold_number_unique ON accounts(gold_number)");
-await lock.query("ALTER TABLE accounts ADD COLUMN IF NOT EXISTS preferred_mode text NOT NULL DEFAULT 'gold'");
  await lock.query('COMMIT');}catch(e){await lock.query('ROLLBACK').catch(()=>{});throw e;}finally{lock.release();}});
  async function health(){await pool.query('SELECT 1');}
  async function progressRead(id){return (await pool.query('SELECT credits,experience,level,honor,uridium FROM player_progress WHERE account_id=$1',[id])).rows[0]||null;}

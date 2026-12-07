@@ -1,4 +1,5 @@
 'use strict';
+const {premiumEnabled,premiumAllowed}=require('./premium-pilot-v224');
 const codes=['PREMIUM','QR-01','NBX-B01'];
 const DAY=86400000;
 const fail=(message,status=400)=>Object.assign(Error(message),{status});
@@ -19,7 +20,7 @@ function grantExpiry(old,input,now){
  if(!Number.isSafeInteger(next)||next<=base)throw fail('La fecha debe ampliar el beneficio existente',409);
  return next;
 }
-function createPremiumAdmin(pool,enabled=()=>true,allowPilot=()=>true){
+function createPremiumAdmin(pool,enabled=premiumEnabled,allowPilot=enabled===premiumEnabled?premiumAllowed:()=>true){
  async function ready(){await pool.query('CREATE TABLE IF NOT EXISTS gg_premium_admin_v222(request_id uuid PRIMARY KEY,account_id uuid NOT NULL REFERENCES accounts(id) ON DELETE CASCADE,request jsonb NOT NULL,response jsonb NOT NULL,created_at timestamptz NOT NULL DEFAULT now())');}
  async function status(username,code='PREMIUM'){if(!codes.includes(code))throw fail('Beneficio inválido');const available=code!=='PREMIUM'||enabled();const result={enabled:available,entries:(await pool.query('SELECT response,created_at FROM gg_premium_admin_v222 ORDER BY created_at DESC LIMIT 50')).rows};if(typeof username==='string'&&username.trim().length>=2&&username.trim().length<=18)result.pilot=(await pool.query("SELECT a.id,a.username,COALESCE(b.until_ms,0) AS until_ms FROM accounts a JOIN player_progress p ON p.account_id=a.id LEFT JOIN gg_booster_active b ON b.account_id=a.id AND b.code=$2 WHERE lower(a.username)=lower($1)",[username.trim(),code])).rows[0]||null;if(result.pilot){const {id,...pilot}=result.pilot;result.pilot={...pilot,enabled:available&&(code!=='PREMIUM'||allowPilot(id))};}return result;}
  async function grant(body){

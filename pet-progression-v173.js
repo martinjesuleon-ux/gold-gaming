@@ -31,13 +31,15 @@ function quoteSlot(state,type){
  return {type,slot,price};
 }
 function createPetProgression(pool){
- async function ready(){await pool.query(`CREATE TABLE IF NOT EXISTS gg_pet_progress_v173(account_id uuid PRIMARY KEY REFERENCES accounts(id) ON DELETE CASCADE,experience bigint NOT NULL DEFAULT 0 CHECK(experience BETWEEN 0 AND 9007199254740991),slots jsonb NOT NULL DEFAULT '{"laser":1,"generator":2,"gear":1,"protocol":2}');
+ async function readyBase8502(){await pool.query(`CREATE TABLE IF NOT EXISTS gg_pet_progress_v173(account_id uuid PRIMARY KEY REFERENCES accounts(id) ON DELETE CASCADE,experience bigint NOT NULL DEFAULT 0 CHECK(experience BETWEEN 0 AND 9007199254740991),slots jsonb NOT NULL DEFAULT '{"laser":1,"generator":2,"gear":1,"protocol":2}');
  ALTER TABLE gg_pet_progress_v173 ADD COLUMN IF NOT EXISTS paid_hull_tier integer CHECK(paid_hull_tier BETWEEN 0 AND 20);
  CREATE TABLE IF NOT EXISTS gg_pet_vitals_v173(account_id uuid PRIMARY KEY REFERENCES accounts(id) ON DELETE CASCADE,hp bigint NOT NULL CHECK(hp>=0),shield bigint NOT NULL CHECK(shield>=0));
  ALTER TABLE gg_pet_vitals_v173 ADD COLUMN IF NOT EXISTS last_damage_at timestamptz NOT NULL DEFAULT now();
  ALTER TABLE gg_pet_vitals_v173 ADD COLUMN IF NOT EXISTS last_regen_at timestamptz NOT NULL DEFAULT now();
  CREATE TABLE IF NOT EXISTS gg_pet_combo_cooldown_v180(account_id uuid PRIMARY KEY REFERENCES accounts(id) ON DELETE CASCADE,ready_at bigint NOT NULL CHECK(ready_at>=0));
  CREATE TABLE IF NOT EXISTS gg_pet_slot_receipts_v173(account_id uuid NOT NULL REFERENCES accounts(id) ON DELETE CASCADE,request_id uuid NOT NULL,kind text NOT NULL,response jsonb NOT NULL,PRIMARY KEY(account_id,request_id));`);}
+ // GG_RC8502_PVP_PET_EQUIPMENT
+ async function ready(){await readyBase8502();await require('./pvp-pet-repair-rc8502').repairAll(pool,profile);}
  async function transaction(id,fn){
   const c=await pool.connect();
   try{

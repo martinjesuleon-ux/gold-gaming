@@ -77,7 +77,7 @@ function selectedArt8500(category,p){
  const id=String(p?.id||'').toLowerCase();
  if(category==='designs'&&(!p.ship||String(p.ship).toLowerCase()==='goliath')&&window.ggVisualTheme?.current()==='classic'&&shopShip8500[id])return {id:shopShip8500[id],atlas:true};
  if(id==='xenomit'||id==='xenomita')return {id:'f7072'};
- if(id==='r-ic3')return {id:'f0949'};
+ if(id==='r-ic3'&&window.ggVisualTheme?.current()!=='classic')return {id:'f0949'};
  if(id==='battle-repair')return {id:'f6597'};
  if(category==='pet'&&id==='pet-10')return {id:'f7017'};
  return null;

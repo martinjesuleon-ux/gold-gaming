@@ -39,6 +39,7 @@
   // GG: insignia de propietario independiente de los rangos militares.
   if(rank===23){g.fillStyle=metal;g.font='bold 14px sans-serif';g.textAlign='center';g.textBaseline='middle';g.fillText('ADM',0,0);g.fillRect(-8,10,16,2);cache.set(rank,c);return c;}
   const grade=(rank-1)%3+1;
+  g.fillStyle=metal;
   if(rank>=17&&rank<=21){
    const positions={
     17:[[0,-2,10]],
@@ -52,8 +53,6 @@
    g.fillRect(-6,14,12,1.5);
    cache.set(rank,c);return c;
   }
-
-  g.fillStyle=metal;
   if(rank<=6){
    g.lineWidth=2.7;
    for(let i=0;i<grade;i++){const y=-10+i*7;g.beginPath();g.moveTo(-10,y);g.lineTo(0,y+5);g.lineTo(10,y);g.stroke();}

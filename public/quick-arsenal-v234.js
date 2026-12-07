@@ -61,6 +61,20 @@
   notice.setAttribute('role','status');toggle.textContent='\u25be';toggle.setAttribute('aria-expanded','true');expanded.hidden=false;expanded.append(tray,categories,hint);wrap.append(expanded,bar,premium,toggle,notice);panel.insertBefore(wrap,source);
   let account=null,slots=[...defaults],group=0,drag=null,chosen=null,inventory={},open=true,extraStamp='';const toggling=new Set();
   const buttons=[],categoryButtons=[],trayButtons=new Map();
+    let rocketChoiceRC=null,launcherChoiceRC=null;
+    function exclusiveWeaponRC(id,active){
+        const category=items.get(id)?.[2];
+        if(['rockets','specialRockets'].includes(category)){
+            if(!rocketChoiceRC&&active)rocketChoiceRC=id;
+            return rocketChoiceRC===id;
+        }
+        if(category==='launcherAmmo'){
+            if(!launcherChoiceRC&&active)launcherChoiceRC=id;
+            return launcherChoiceRC===id;
+        }
+        return active;
+    }
+    
   let noticeTimer;const say=t=>{notice.textContent=t;clearTimeout(noticeTimer);noticeTimer=setTimeout(()=>notice.textContent='',3500);};
   function persist(){if(account&&!save(root.localStorage,account,slots))say('No se pudo guardar la configuración en este navegador');}
   function combatArt(category,code){
@@ -122,28 +136,23 @@
    icon(b,id);const item=items.get(id),src=sourceById.get(id),pilot=root.gg15Pilot?.(),stock=root.gg235AmmoStock?.(id)??inventory[id],qty=src?.querySelector('.gg-ammo-count')?.textContent??(stock===undefined?'':String(stock));
    const count=b.querySelector('.gg-quick-count');if(count&&count.textContent!==qty)count.textContent=qty;
    const toggle=item?.[3]==='toggle',passive=item?.[3]==='passive',equipped=equippedExtras(pilot).has(id),cpuItem=groups.find(g=>g[0]==='cpu')[3].some(x=>x[0]===id)||['ISH-01','SMB-01'].includes(id),active=!!(toggle&&pilot?.cpuStates?.[id])||(passive&&equipped)||(id?.startsWith('CLO4K-')&&equipped&&pilot?.cloaked)||(id==='ISH-01'&&equipped&&pilot?.ishUntil>Date.now())||!!src?.classList.contains('active')||(id?.startsWith('formation:')&&pilot?.formation===id.slice(10))||(id==='repair'&&!!(pilot?.repairOn||pilot?.cpuStates?.['NC-RRB']));
-   const isTech=item?.[2]==='technology',isAbility=item?.[2]==='ability',timed=isTech||isAbility,tech=isAbility?abilityStatus169(id,pilot,Date.now()):technologyStatus(id,pilot,Date.now()),abilityMissing=isAbility&&!abilityAvailable169(id,pilot),techEmpty=isTech&&Number(stock??0)<=0;b.classList.toggle('active',!!active||(timed&&tech.active>0&&!abilityMissing));b.classList.toggle('gg-quick-unavailable',!!cpuItem&&!equipped||techEmpty||abilityMissing||isAbility&&tech.jam>0);const status=b.querySelector('.gg-quick-state'),stateText=isAbility?(abilityMissing?'NO EQUIP.':tech.jam>0?'JAM-X':tech.active>0?'ACTIVA':tech.cooldown>0?'RECARGA':'LISTA'):cpuItem?(!equipped?'NO EQUIP.':passive?'PASIVO':toggle?(active?'ON':'OFF'):id==='repair'?(pilot?.cpuStates?.['NC-RRB']?'AUTO':active?'ON':'MANUAL'):''):'';if(status&&status.textContent!==stateText)status.textContent=stateText;const cd=abilityMissing?0:isAbility&&tech.jam>0?tech.jam:timed&&tech.active>0?tech.active:cooldown(id,pilot,Date.now()),cdNode=b.querySelector('.gg-quick-cool');if(cdNode){const seconds=cd>0?String(Math.ceil(cd/1000)):'';if(cdNode.textContent!==seconds)cdNode.textContent=seconds;b.classList.toggle('gg-quick-recharging',cd>0&&!(timed&&tech.active>0));}b.classList.toggle('gg-quick-chosen',chosen===id&&!!id);const missile=['rockets','specialRockets','launcherAmmo'].includes(item?.[2]);if(missile)b.setAttribute('aria-pressed',String(active));else b.removeAttribute('aria-pressed');const armed=missile&&active;b.style.outline=armed?'2px solid #f2ba58':'';b.style.outlineOffset=armed?'-2px':'';
-   
-if(b.classList.contains('mobAction')||b.classList.contains('mobArsenalItem')){
- 
-b.classList.toggle('mobSelectedRC046',!!id&&!!active);
-const remaining=Math.max(0,Number(cd)||0);
-
- const running=!!(timed&&tech.active>0);
- b.classList.toggle('mobCoolingRC045',remaining>0&&!running);
- b.classList.toggle('mobActiveRC045',remaining>0&&running);
- b.classList.toggle('mobEmptyRC045',!!techEmpty);
- if(remaining>0){
-  b.dataset.mobCooldown=Math.ceil(remaining/1000)+'s';
- }else{
-  delete b.dataset.mobCooldown;
- }
-}
-const label=item?(id==='repair'&&pilot?.robot?pilot.robot+' · '+item[1]:src?.title||item[1])+(stateText?' · '+stateText:'')+(cd>0?' · '+(timed&&tech.active>0?'Activa ':'Recarga ')+Math.ceil(cd/1000)+' s':'')+(techEmpty?' · Sin unidades':''):'Ranura vacía';if(b.title!==label)b.title=label;b.setAttribute('aria-label',label);
+   const isTech=item?.[2]==='technology',isAbility=item?.[2]==='ability',timed=isTech||isAbility,tech=isAbility?abilityStatus169(id,pilot,Date.now()):technologyStatus(id,pilot,Date.now()),abilityMissing=isAbility&&!abilityAvailable169(id,pilot),techEmpty=isTech&&Number(stock??0)<=0;
+    const visualActiveRC=exclusiveWeaponRC(id,active);
+    b.classList.toggle('active',!!visualActiveRC||(timed&&tech.active>0&&!abilityMissing));
+    b.classList.toggle('gg-quick-unavailable',!!cpuItem&&!equipped||techEmpty||abilityMissing||isAbility&&tech.jam>0);const status=b.querySelector('.gg-quick-state'),stateText=isAbility?(abilityMissing?'NO EQUIP.':tech.jam>0?'JAM-X':tech.active>0?'ACTIVA':tech.cooldown>0?'RECARGA':'LISTA'):cpuItem?(!equipped?'NO EQUIP.':passive?'PASIVO':toggle?(active?'ON':'OFF'):id==='repair'?(pilot?.cpuStates?.['NC-RRB']?'AUTO':active?'ON':'MANUAL'):''):'';if(status&&status.textContent!==stateText)status.textContent=stateText;const cd=abilityMissing?0:isAbility&&tech.jam>0?tech.jam:timed&&tech.active>0?tech.active:cooldown(id,pilot,Date.now()),cdNode=b.querySelector('.gg-quick-cool');if(cdNode){const seconds=cd>0?String(Math.ceil(cd/1000)):'';if(cdNode.textContent!==seconds)cdNode.textContent=seconds;b.classList.toggle('gg-quick-recharging',cd>0&&!(timed&&tech.active>0));}b.classList.toggle('gg-quick-chosen',chosen===id&&!!id);const missile=['rockets','specialRockets','launcherAmmo'].includes(item?.[2]);if(missile)b.setAttribute('aria-pressed',String(visualActiveRC));else b.removeAttribute('aria-pressed');const armed=missile&&visualActiveRC;b.style.outline=armed?'2px solid #f2ba58':'';b.style.outlineOffset=armed?'-2px':'';
+   const label=item?(id==='repair'&&pilot?.robot?pilot.robot+' · '+item[1]:src?.title||item[1])+(stateText?' · '+stateText:'')+(cd>0?' · '+(timed&&tech.active>0?'Activa ':'Recarga ')+Math.ceil(cd/1000)+' s':'')+(techEmpty?' · Sin unidades':''):'Ranura vacía';if(b.title!==label)b.title=label;b.setAttribute('aria-label',label);
   }
   function refresh(){const stamp=equipmentStamp169(root.gg15Pilot?.());if(open&&['cpu','ability'].includes(groups[group][0])&&stamp!==extraStamp){extraStamp=stamp;buildTray();return;}for(let i=0;i<20;i++)paint(buttons[i],slots[i]);for(const [id,b] of trayButtons)paint(b,id);}
   function slotLabel(i){return i<10?'Ranura '+(i+1):'Ranura Premium '+(i-9);}function useSlot(i){if(!Number.isInteger(i)||i<0||i>=20||i>=10&&premium.hidden)return;return use(slots[i],true);}function change(index,id,from=null){if(index>=10&&premium.hidden||from!==null&&from>=10&&premium.hidden)return;slots=assign(slots,index,id,from);chosen=null;persist();refresh();say(slotLabel(index)+' configurada');}
-  async function use(id,quick=false){if(!id||!root.ggArsenalCanUse?.())return;if(quick&&items.get(id)?.[2]==='ammo'&&typeof root.ggQuickFireAmmo==='function'){root.ggQuickFireAmmo(id);refresh();return;}const src=sourceById.get(id);if(src){src.click();refresh();return;}const item=items.get(id);if(!item)return;try{const p=root.gg15Pilot?.();
+  async function use(id,quick=false){if(!id||!root.ggArsenalCanUse?.())return;if(quick&&items.get(id)?.[2]==='ammo'&&typeof root.ggQuickFireAmmo==='function'){root.ggQuickFireAmmo(id);refresh();return;}
+    const weaponCategoryRC=items.get(id)?.[2];
+    if(['rockets','specialRockets'].includes(weaponCategoryRC))
+        rocketChoiceRC=id;
+    if(weaponCategoryRC==='launcherAmmo')
+        launcherChoiceRC=id;
+    const src=sourceById.get(id);
+    if(src){src.click();refresh();return;}
+    const item=items.get(id);if(!item)return;try{const p=root.gg15Pilot?.();
    if(id==='admin-kami'){if(p?.godAllowed)root.ggAdminKamikaze?.();return;}
    if(item[2]==='petAction'){
     if(!root.ggFlightAction?.(id.slice(4)))say(item[1]+' · no disponible ahora');
@@ -157,55 +166,7 @@ const label=item?(id==='repair'&&pilot?.robot?pilot.robot+' · '+item[1]:src?.ti
   groups.forEach((g,i)=>{const b=btn('gg-quick-category',g[1]);b.textContent=g[2];b.onclick=()=>{group=i;chosen=null;buildTray();};categoryButtons.push(b);categories.append(b);});
   const reset=btn('gg-quick-reset','Restaurar ranuras originales');reset.textContent='Restaurar';reset.onclick=()=>{slots=[...defaults];chosen=null;persist();refresh();say('Ranuras restauradas');};hint.replaceChildren(reset);reset.title='Restaurar ranuras originales · Arrastrar para asignar · Clic derecho para vaciar';
   toggle.onclick=()=>{open=!open;expanded.hidden=!open;toggle.textContent=open?'▾':'▴';toggle.setAttribute('aria-expanded',String(open));if(!open){chosen=null;end();refresh();}else buildTray();};
-  root.ggQuickArsenal={
-
-mobilePaintRC02:(b,id)=>{
- if(id!=='mobile:jump'){
-  b.classList.remove('mobJumpRC050');
-  return paint(b,id);
- }
-
- b.classList.add('mobJumpRC050');
- b.classList.remove('mobCoolingRC045','mobActiveRC045','mobSelectedRC046');
- b.innerHTML='<span class="mobJumpIconRC050 mobPortalTextureRC051"></span>';
- b.title='Salto de portal';
-
- const ready=!!root.ggMobilePortalRC050?.();
- b.classList.toggle('mobJumpReadyRC050',ready);
- b.style.outline='';
-},
-
-mobileGroupsRC03:()=>[
- ...groups.map((g,i)=>({
-  index:i,name:g[1],short:g[2]
- })),
- {index:groups.length,name:'Navegacion',short:'SALTO'}
-],
-
-mobileItemsRC03:i=>{
- if(i===groups.length){
-  return [{id:'mobile:jump',name:'Salto de portal'}];
- }
-
- return visibleItems(groups[i],root.gg15Pilot?.()).map(([id])=>({
-  id,name:items.get(id)?.[1]||id
- }));
-},
-
-mobileAccountRC03:()=>account,
-
-mobileNameRC03:id=>id==='mobile:jump'
- ?'Salto de portal'
- :items.get(id)?.[1]||id,
-
-mobileUseRC02:id=>{
- if(id==='mobile:jump'){
-  return root.ggMobileJumpRC050?.();
- }
- return use(id,true);
-},
-
-refresh,nameAt:i=>items.get(slots[i])?.[1]||'Ranura vacía',useSlot};
+  root.ggQuickArsenal={refresh,nameAt:i=>items.get(slots[i])?.[1]||'Ranura vacía',useSlot};
   root.addEventListener('gg13:inventory',e=>{const id=e.detail?.accountId;if(id!==account){account=id||null;slots=load(root.localStorage,account);chosen=null;end();}inventory=Object.fromEntries((e.detail?.ammo||[]).map(a=>[a.code,a.quantity]));refresh();});
 
   root.addEventListener('gg:visualTheme',refresh);root.addEventListener('gg:localPack',refresh);root.addEventListener('gg18:abilityState',refresh);

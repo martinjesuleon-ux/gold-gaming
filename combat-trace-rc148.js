@@ -16,6 +16,6 @@ function sample(p,n,now,interval,queue,range){
  else if(now-p.lastShot<interval)reason='cadencia normal';
  t.reasons[reason]=(t.reasons[reason]||0)+1;
 }
-function mark(p,key,now,value){const t=live(p,now);if(!t)return;if(key==='damage'||key==='canceled'){t[key]++;return;}const a=t[key];if(Array.isArray(a)&&a.length<100)a.push(key==='dbMs'?Math.max(0,value):now-t.start);}
-function report(t,now){if(!t)return null;const intervals=t.shots.slice(1).map((x,i)=>x-t.shots[i]);return {duration:Math.min(now,t.end)-t.start,samples:t.samples,reasons:t.reasons,shots:t.shots.length,attempts:t.attempts.length,damage:t.damage,canceled:t.canceled,intervals,dbMs:t.dbMs};}
+function mark(p,key,now,value){const t=live(p,now);if(!t)return;if(key==='damage'||key==='canceled'||key==='miss'||key==='blocked'||key==='protected'){t[key]=(t[key]||0)+1;return;}const a=t[key];if(Array.isArray(a)&&a.length<100)a.push(key==='dbMs'?Math.max(0,value):now-t.start);}
+function report(t,now){if(!t)return null;const intervals=t.shots.slice(1).map((x,i)=>x-t.shots[i]);return {duration:Math.min(now,t.end)-t.start,samples:t.samples,reasons:t.reasons,shots:t.shots.length,attempts:t.attempts.length,damage:t.damage,canceled:t.canceled,miss:t.miss||0,blocked:t.blocked||0,protected:t.protected||0,intervals,dbMs:t.dbMs};}
 module.exports={start,sample,mark,report};

@@ -116,7 +116,9 @@
  const ahead=pos(Math.min(1,p+.015)),behind=pos(Math.max(0,p-.015));
  return {head,tail,progress:p,angle:Math.atan2(ahead.y-behind.y,ahead.x-behind.x),impact:elapsed>=g.travel?(elapsed-g.travel)/g.impact:null,elapsed};
 }
- function drawRocketSalvo(ctx,shot,now,screen,target,camera,w,height,pack,glow=1){
+ 
+ const privateRocketPlayed=new WeakMap();
+function drawRocketSalvo(ctx,shot,now,screen,target,camera,w,height,pack,glow=1){
  const g=shot.rocketVisual;if(!g)return 0;
  const age=now-shot.born;if(age<0||age>=ROCKET_LIFE)return 0;
  const [outer,trail,tip,tier,family]=rocketProfile(g.ammo),quality=Number.isFinite(glow)?clamp(glow,0,1):1;
@@ -128,6 +130,25 @@
  for(let i=0;i<g.count;i++){
   const s=rocketFrame(g,age,i);if(!s)continue;
   if(s.impact!==null){s.head.x+=follow.x;s.head.y+=follow.y;}
+  if(s.impact!==null){
+   let played=privateRocketPlayed.get(shot);
+   if(!played){
+    played=new Set();
+    privateRocketPlayed.set(shot,played);
+   }
+   if(!played.has(i)){
+    played.add(i);
+    window.ggCombatAudio?.privateEffect?.(
+     
+     /PLT-3030|UBR-100|HSTRM-01/.test(g.ammo)
+      ?'rocket_impact2'
+      :g.launcher?'rocket_impact1':'rocket_impact',
+     s.head.x,s.head.y,camera,false
+
+    );
+   }
+  }
+
   if(!visible(s,camera,w,height,180))continue;
   const h=screen(s.head.x,s.head.y),t=screen(s.tail.x,s.tail.y);drawn++;
   if(s.impact!==null){
@@ -183,7 +204,28 @@
   }
   ctx.globalAlpha=1;ctx.save();ctx.translate(h.x,h.y);ctx.rotate(Number.isFinite(s.angle)?s.angle:g.angle);
   const size=(g.launcher?24:30)+tier*2,keys=['projectile:rocket:'+g.ammo,'projectile:rocket:default'];
-  let art=false;if(pack?.draw){for(const key of keys)if(pack.draw(ctx,key,{width:size,height:size*.48,angle:s.angle,rotated:true,time:s.elapsed})){art=true;break;}}
+  let art=false;
+   const retroWeaponRC=root.ggVisualTheme?.current()==='classic';
+   const localWeaponRC=retroWeaponRC?root.ggLocalPack:null;
+   const weaponPackRC=retroWeaponRC?(pack||root.ggClassicPack):null;
+   const weaponOptsRC={
+       width:size*1.25,
+       height:size*.60,
+       angle:s.angle,
+       rotated:true,
+       time:s.elapsed
+   };
+   if(retroWeaponRC){
+       ctx.imageSmoothingEnabled=true;
+       ctx.imageSmoothingQuality='high';
+       for(const key of keys){
+           if(localWeaponRC?.drawExact?.(ctx,key,weaponOptsRC)||
+              weaponPackRC?.draw?.(ctx,key,weaponOptsRC)){
+               art=true;
+               break;
+           }
+       }
+   }
   if(!art){const k=size/30;ctx.scale(k,k);ctx.fillStyle='#d8e4ed';ctx.strokeStyle='#6d8193';ctx.lineWidth=1;ctx.beginPath();ctx.moveTo(15,0);ctx.lineTo(5,-5);ctx.lineTo(-12,-5);ctx.lineTo(-12,5);ctx.lineTo(5,5);ctx.closePath();ctx.fill();ctx.stroke();ctx.fillStyle='#758a9b';ctx.beginPath();ctx.moveTo(-7,-5);ctx.lineTo(-15,-9);ctx.lineTo(-12,0);ctx.lineTo(-15,9);ctx.lineTo(-7,5);ctx.closePath();ctx.fill();ctx.fillStyle=trail;ctx.fillRect(0,-4,5,8);}
   ctx.globalAlpha=1;ctx.fillStyle=trail;ctx.beginPath();ctx.moveTo(-size*.42,-3.8);ctx.lineTo(-size*.93-Math.sin(age*.055+i)*3,0);ctx.lineTo(-size*.42,3.8);ctx.closePath();ctx.fill();
   ctx.fillStyle='#fff0b8';ctx.beginPath();ctx.moveTo(-size*.42,-1.8);ctx.lineTo(-size*.69,0);ctx.lineTo(-size*.42,1.8);ctx.closePath();ctx.fill();

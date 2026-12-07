@@ -813,7 +813,7 @@
  for(const code of ['iris','apis','zeus'])for(const color of ['#aab4bd',...Object.keys(vantSkins204)])vantImage204('drone-'+code,color);
  // RC217: high-resolution pre-rendered Leonov, shared by flight and hangar.
  let leonovImage217=null;
- function leonovTextureUrl217(kind){return kind==='ship-leonov'?'/assets/leonov-rc217/base.webp':null;}
+ function leonovTextureUrl217(kind){return kind==='ship-leonov'?'/assets/leonov-rc217/aura.webp':null;}
  function loadLeonov217(kind){const url=leonovTextureUrl217(kind);if(!url||typeof root.Image!=='function')return null;if(!leonovImage217){leonovImage217=new root.Image();leonovImage217.decoding='async';leonovImage217.src=url;}return leonovImage217;}
  function drawLeonov217(c,kind,angle=0){const image=loadLeonov217(kind);if(!image?.complete||!image.naturalWidth||!image.naturalHeight)return false;const w=132,h=w*image.naturalHeight/image.naturalWidth;c.save();try{c.imageSmoothingEnabled=true;c.imageSmoothingQuality='high';if(Math.cos(angle)>0)c.scale(1,-1);c.shadowColor='#24dfff';c.shadowBlur=9;c.drawImage(image,-w/2,-h/2,w,h);}finally{c.restore();}return true;}
  loadLeonov217('ship-leonov');

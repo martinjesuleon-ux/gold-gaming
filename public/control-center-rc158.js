@@ -1,7 +1,6 @@
 'use strict';
 (function(){
 const doc=document;
-const techs=[['backup-shields','Escudos de reserva','Recuperación instantánea de escudo','⬡','#68d9ff'],['battle-repair','Robot de reparación de combate','Regeneración de vida','✚','#6ce5a4'],['energy-leech','Sanguijuela de energía','Absorbe energía del enemigo','◉','#d995ff'],['precision-targeter','Apuntador de precisión','Mejora la puntería','⌖','#ffd17b']];
 const ships={aegis:[['repair-hp','Reparar PV'],['repair-shield','Reparar escudo'],['repair-pod','Cápsula de reparación']],citadel:[['draw-fire','Atraer fuego'],['fortify','Atrincherarse'],['protect','Protección'],['travel','Viaje']],spearhead:[['recon','Reconocimiento'],['jam','JAM-X'],['mark','Marca de objetivo'],['ultimate-cloak','Camuflaje definitivo']]};
 const designs={Diminisher:['weaken','Debilitar escudos'],Sentinel:['fortress','Fortaleza'],Solace:['nano-repair','Nano-Clúster'],Spectrum:['prism','Escudo prismático'],Venom:['singularity','Singularidad II'],Lightning:['afterburner','Postcombustión']};
 function available(p){const d=designs[p?.design];return [...(ships[p?.ship]||[]),...(d&&p.ship===(p.design==='Lightning'?'vengeance':'goliath')?[d]:[])];}
@@ -20,34 +19,18 @@ const css=doc.createElement('style');css.textContent=
 doc.head.append(css);
 const el=(tag,t,cl)=>{const n=doc.createElement(tag);if(t)n.textContent=t;if(cl)n.className=cl;return n;};
 const btn=(t,fn)=>{const b=el('button',t);b.type='button';b.onclick=fn;return b;};
-const dialog=el('dialog');dialog.id='gg157';dialog.setAttribute('aria-label','Centro de habilidades y control');
-const header=el('header'),heading=el('h2','CENTRO DE CONTROL'),close=btn('Cerrar ×',()=>dialog.close());header.append(heading,close);
-const main=el('main'),footer=el('footer','Selecciona una habilidad o un perfil gráfico.');footer.setAttribute('role','status');dialog.append(header,main,footer);doc.body.append(dialog);
-const entry=btn('HABILIDADES Y CONTROL',()=>{if(!dialog.open){dialog.show();entry.setAttribute('aria-expanded','true');}refresh();window.gg13RefreshInventory?.().catch(()=>{});});entry.id='gg157-open';entry.setAttribute('aria-haspopup','dialog');entry.setAttribute('aria-controls','gg157');entry.setAttribute('aria-expanded','false');host.append(entry);
-const profiles=el('nav');main.append(el('h3','Perfil gráfico'),profiles);
-const controls=el('div',null,'gg157-controls');
-const volumeButton=()=>doc.getElementById('gg156-volume');
-function preference(){return window.gg156VolumeStatus?.().preference;}
-function setPreference(target){if(preference()===target)return true;const fx=volumeButton();if(!fx)return false;for(let n=0;n<3&&preference()!==target;n++)fx.click();return preference()===target;}
-const modes=[['gold','GOLD','auto'],['classic','CLÁSICO','auto'],['gold','GOLD 3D','3d']];
-const profileButtons=modes.map(([theme,label,mode])=>{const b=btn(label,()=>{window.ggVisualTheme?.set(theme);const changed=setPreference(mode);footer.textContent=changed||(!volumeButton()&&mode==='auto')?label+' seleccionado.':'No se pudo cambiar el perfil de efectos.';refresh();});profiles.append(b);return b;});
-const fallback=btn('Respaldo 2D',()=>{footer.textContent=setPreference('2d')?'Respaldo 2D seleccionado.':'Módulo volumétrico no disponible.';refresh();});profiles.append(fallback);
-const detail=el('small','GOLD 3D: efectos volumétricos experimentales; las naves conservan su motor actual.');main.append(detail);
-main.append(el('h3','Tecnologías de combate'));const techGrid=el('div',null,'gg157-grid');main.append(techGrid);
+const dialog=el('dialog');dialog.id='gg157';dialog.setAttribute('aria-label','Habilidades de nave');
+const header=el('header'),heading=el('h2','HABILIDADES'),close=btn('Cerrar ×',()=>dialog.close());header.append(heading,close);
+const main=el('main'),footer=el('footer','');footer.setAttribute('role','status');dialog.append(header,main,footer);doc.body.append(dialog);
+const entry=btn('HABILIDADES',()=>{if(!dialog.open){dialog.show();entry.setAttribute('aria-expanded','true');}refresh();window.gg13RefreshInventory?.().catch(()=>{});});entry.id='gg157-open';entry.setAttribute('aria-haspopup','dialog');entry.setAttribute('aria-controls','gg157');entry.setAttribute('aria-expanded','false');host.append(entry);
 main.append(el('h3','Habilidades de tu nave'));const shipGrid=el('div',null,'gg157-grid');main.append(shipGrid);
-main.append(el('h3','Otros controles'),controls);
-const moved=new WeakSet();function collectControls(){for(const b of [...host.children]){if(b===entry||b.tagName!=='BUTTON')continue;controls.append(b);if(!moved.has(b)){moved.add(b);if(['godMenu','gateMenu','gg171-open','exit'].includes(b.id))b.addEventListener('click',()=>dialog.close(),true);}}const fx=volumeButton();if(fx)fx.hidden=true;}
-collectControls();if(typeof MutationObserver!=='undefined')new MutationObserver(collectControls).observe(host,{childList:true});
-const config=btn('Configuración avanzada',()=>{dialog.close();doc.querySelector('.gg-tool button[aria-label="Configuración"]')?.click();});
-controls.append(config,btn('Fabricar tecnologías',()=>{dialog.close();window.gg13Open?.('Ensamblaje');}),btn('CPU y reparaciones',()=>{dialog.close();window.gg13Open?.('Chip');}));
 const pending=new Map(),cards=new Map();let stamp='';
 function addCard(grid,code,name,desc,icon,color,isTech){const card=el('article'),art=el('span',icon,'gg157-icon');art.style.color=color;art.setAttribute('aria-hidden','true');const info=el('span','—','gg157-status'),qty=el('small'),action=btn('ACTIVAR',async()=>{if(pending.has(code)||!window.ggArsenalCanUse?.())return;const p=window.gg15Pilot?.();if(state(p,code,isTech,window.gg235AmmoStock?.(code))[1])return;pending.set(code,Infinity);refresh();try{await (isTech?window.gg19Tech(code):window.gg18Ability(code));footer.textContent=name+' activada';pending.set(code,Date.now()+1600);if(isTech)window.gg13RefreshInventory?.().catch(()=>{});}catch(e){footer.textContent=e.message||'No se pudo activar';pending.delete(code);}finally{refresh();}});
 card.append(art,el('strong',name),el('small',desc),qty,info,action);grid.append(card);cards.set(code,{info,qty,action,isTech});}
-for(const [code,name,desc,icon,color] of techs)addCard(techGrid,code,name,desc,icon,color,true);
 function refresh(){if(!dialog.open)return;const p=window.ggArsenalCanUse?.()?window.gg15Pilot?.():null;const next=available(p),key=(p?'online:':'offline:')+next.map(x=>x[0]).join(',');if(key!==stamp||!shipGrid.children.length){stamp=key;for(const [k,c] of cards)if(!c.isTech)cards.delete(k);shipGrid.replaceChildren();for(const [code,name] of next)addCard(shipGrid,code,name,'Habilidad propia del casco o diseño','✦','#e9c77f',false);if(!next.length)shipGrid.append(el('small',p?'Esta nave no tiene habilidades propias.':'Conéctate para ver las habilidades de tu nave.'));}
 const now=Date.now();for(const [code,c] of cards){if(pending.get(code)<=now)pending.delete(code);const stock=window.gg235AmmoStock?.(code),s=state(p,code,c.isTech,stock,now);c.info.textContent=pending.has(code)?'Confirmando…':s[0];c.info.dataset.phase=s[2];c.qty.textContent=c.isTech?'Unidades: '+(stock??'—'):'';c.action.disabled=s[1]||pending.has(code);}
-const theme=window.ggVisualTheme?.current(),pref=preference();profileButtons.forEach((b,i)=>{b.setAttribute('aria-pressed',String(modes[i][0]===theme&&(modes[i][2]===pref||(!pref&&modes[i][2]==='auto'))));b.disabled=i===2&&!volumeButton();});fallback.disabled=!volumeButton();fallback.setAttribute('aria-pressed',String(pref==='2d'));detail.textContent='Efectos: '+(pref==='3d'?'GOLD 3D experimental':pref==='2d'?'Respaldo 2D':pref==='auto'?'Automáticos según tema':'Módulo volumétrico no disponible')+'. Naves: motor actual.';}
-window.addEventListener('gg13:inventory',refresh);window.addEventListener('gg:visualTheme',refresh);setInterval(refresh,350);
+}
+window.addEventListener('gg13:inventory',refresh);setInterval(refresh,350);
 dialog.addEventListener('keydown',e=>{if(e.key==='Escape'){e.stopPropagation();dialog.close();}else if([' ','Enter'].includes(e.key)&&e.target.tagName==='BUTTON')e.stopPropagation();});
 doc.addEventListener('click',e=>{const side=e.target.closest?.('.gg-tool button[aria-label="Habilidades"]');if(side){e.preventDefault();e.stopImmediatePropagation();entry.click();}},true);
 dialog.addEventListener('close',()=>entry.setAttribute('aria-expanded','false'));

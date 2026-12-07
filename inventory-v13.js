@@ -67,10 +67,12 @@ function createInventory(pool,{uridiumFactor=async()=>1,gateSpecialFactor=async(
    PRIMARY KEY(account_id,request_id));`);
  }
  async function initializePilot(c,id,company){
-  const ship='phoenix';
-  await c.query('INSERT INTO player_progress(account_id,ship,credits,uridium) VALUES($1,$2,100000,10000)',[id,ship]);
+  const classic=require('./classic-pvp');
+  const ship=classic.enabled?'goliath':'phoenix';
+  await c.query('INSERT INTO player_progress(account_id,ship,credits,uridium) VALUES($1,$2,$3,$4)',[id,ship,classic.enabled?1000000000:100000,classic.enabled?1000000000:10000]);
   await c.query('INSERT INTO gg_v14_location(account_id,company,map,company_chosen) VALUES($1,$2,$3,true)',[id,company,company+'-1']);
   await c.query('INSERT INTO gg_v13_hangar(account_id,ship) VALUES($1,$2)',[id,ship]);
+  if(classic.enabled){await classic.provision(c,id);await require('./pvp-starter-rc8482').apply(c,id);return ship;} // GG_PVP_READY_RC8482
   for(const [category,code] of [['lasers','LF-3'],['shields','SG3N-B02'],['engines','G3N-7900']]){
    await c.query('INSERT INTO gg_v13_inventory(account_id,instance_id,category,code) VALUES($1,$2,$3,$4)',[id,crypto.randomUUID(),category,code]);
   }
@@ -197,7 +199,7 @@ function createInventory(pool,{uridiumFactor=async()=>1,gateSpecialFactor=async(
   return transaction(id,async c=>{
    await settleEquipment(c,id);
    const rows=(await c.query("SELECT i.instance_id AS \"instanceId\",i.code,i.category,i.level,i.drone_points AS points,d.code AS design,d2.code AS \"design2\" FROM gg_v13_inventory i LEFT JOIN gg_v13_inventory d ON d.account_id=i.account_id AND d.instance_id=i.drone_design AND d.category='drone-designs' LEFT JOIN gg_v13_inventory d2 ON d2.account_id=i.account_id AND d2.instance_id=i.drone_design_config2 AND d2.category='drone-designs' WHERE i.account_id=$1",[id])).rows;
-   if(ship!=='phoenix'&&!rows.some(x=>x.category==='ships'&&x.code===ship))throw fail('Nave no adquirida');
+   if(!rows.some(x=>x.category==='ships'&&x.code===ship))throw fail('Nave no adquirida');
    if(design!==null&&(!catalog.designs.some(d=>d.id===design&&d.ship===ship)||!rows.some(x=>x.category==='ship-designs'&&x.code===design)))throw fail('Diseño no adquirido o incompatible');
    const owned=new Map(rows.filter(x=>['lasers','engines','shields','drones','launchers','cpus','robots'].includes(x.category)).map(x=>[x.instanceId,x]));
    const computed=configurations(ship,configs,owned);
@@ -301,7 +303,7 @@ function createInventory(pool,{uridiumFactor=async()=>1,gateSpecialFactor=async(
    if(require('./pet-test-kit-v175').vitalsEnabled(id)){const v=(await c.query('SELECT hp FROM gg_pet_vitals_v173 WHERE account_id=$1',[id])).rows[0];if(v&&Number(v.hp)===0)throw fail('El P.E.T. está destruido');}
    const r=(await c.query("UPDATE gg_v13_ammo SET quantity=quantity-10 WHERE account_id=$1 AND code='pet-fuel' AND quantity>=10 RETURNING quantity",[id])).rows[0];
    if(!r)throw fail('Necesitas 10 unidades de combustible');
-   if(test&&id==="d5930450-f8f9-4fbf-a8ab-d3c1dc71a460")return {fuel:Number(r.quantity),readyAt:0};
+   if(test&&id==="72ad8b84-e2d8-410f-99ed-c2ca8bff5ce1")return {fuel:Number(r.quantity),readyAt:0};
    const now=Date.now(),readyAt=now+spec.cooldown;
    const cooldown=await c.query('INSERT INTO gg_pet_kami_cooldown_v189(account_id,ready_at) VALUES($1,$2) ON CONFLICT(account_id) DO UPDATE SET ready_at=EXCLUDED.ready_at WHERE gg_pet_kami_cooldown_v189.ready_at<=$3 RETURNING ready_at',[id,readyAt,now]);
    if(!cooldown.rowCount)throw fail('Kamikaze en recarga');

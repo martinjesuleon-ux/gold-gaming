@@ -63,11 +63,22 @@ function shot(g,p,code,now=Date.now(),random=Math.random,damage=PUSH[code]){
  validateShot(g,p,code,now);
  if(!Number.isSafeInteger(damage)||damage<=0)throw fail('Daño inválido');
  const key=p.accountId||p.id||p.company;
- const score={company:p.company,total:(g.damage.get(key)?.total||0)+damage};
- g.damage.set(key,score);
- if(!g.leader||key===g.leader.key||score.total>g.leader.total)g.leader={key,...score};
- const speed=PUSH[code]*RULES.pushPx/2;
- g.motion={at:now,until:now+RULES.coastMs,speed:Math.max(g.motion&&now<g.motion.until?g.motion.speed:0,speed),random};
+ const previous=g.damage.get(key);
+ const hits=previous?.company===p.company&&Array.isArray(previous.hits)?previous.hits:[];
+ hits.push({at:now,damage,push:PUSH[code]});
+ g.damage.set(key,{company:p.company,hits});
+ const totals=new Map();
+ for(const [pilot,entry] of g.damage){
+  entry.hits=(entry.hits||[]).filter(hit=>now-hit.at<RULES.coastMs);
+  if(!entry.hits.length){g.damage.delete(pilot);continue;}
+  const score=totals.get(entry.company)||{company:entry.company,total:0,push:0};
+  for(const hit of entry.hits){score.total+=hit.damage;score.push=Math.max(score.push,hit.push);}
+  totals.set(entry.company,score);
+ }
+ let leader=totals.get(g.leader?.company);
+ for(const score of totals.values())if(!leader||score.total>leader.total)leader=score;
+ g.leader=leader;
+ g.motion={at:now,until:now+RULES.coastMs,speed:leader.push*RULES.pushPx/2,random};
  return {goal:null,ball:g.ball};
 }
 function view(g,now=Date.now()){advance(g,now);return {id:g.id,map:RULES.map,active:g.active,endAt:g.endAt,ball:!g.active||g.resetAt?null:g.ball,controlCompany:g.leader?.company??null,goals:g.goals,scores:{...g.scores},resetAt:g.resetAt,boxes:[...g.boxes.values()].map(({id,x,y,expires})=>({id,x,y,expires}))};}

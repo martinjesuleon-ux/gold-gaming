@@ -13,7 +13,7 @@ function supply(l){return 150+10*l+10*l*l;}
 function demand(l){return l?15+l*l:0;}
 function capacity(l,code){const raw=({1:105600,10:5938324,20:19974063})[l]??Math.floor(RATES[l]*48);if(RAW.includes(code))return raw;if(['prometid','duranium'].includes(code))return Math.floor(raw/20);if(code==='seprom')return Math.floor(raw/2200);return Math.floor(raw/200);}
 function saleValue(code,n,honor){if(!PRICES[code])throw Error('Mineral no vendible');return Math.floor(n*Math.max(1,PRICES[code]*Math.min(2,1+honor/500000)));}
-function cargoUsed(cargo){return MINERALS.filter(k=>k!=='xenomit').reduce((a,k)=>a+(Number(cargo[k])||0),0);}
+function cargoUsed(cargo){return MINERALS.filter(k=>k!=='xenomit'&&(process.env.GG_SERVER_MODE!=='classic-pvp'||!['seprom','promerium'].includes(k))).reduce((a,k)=>a+(Number(cargo[k])||0),0);}
 // Only Cubikon quantities are explicit in the wiki; other alien drops are provisional.
 function npcCargo(name,credits=0){if(name==='Cubikon')return {prometium:1200,endurium:1200,terbium:1200};const n=Math.max(1,Math.min(300,Math.floor(credits/800)));return {prometium:n*2,endurium:n,terbium:n};}
 function fitCargo(contents,space){const taken={};for(const k of ['xenomit','seprom','promerium','duranium','prometid','terbium','endurium','prometium','paladio']){const n=Math.max(0,Math.floor(Number(contents[k])||0)),q=k==='xenomit'?n:Math.min(n,Math.max(0,space));if(q){taken[k]=q;if(k!=='xenomit')space-=q;}}return taken;}
@@ -44,7 +44,7 @@ function transportPlan(shipment,cargo,limit,credits,premium,now){
 function initial(now){return {levels:Object.fromEntries(MODULES.map(k=>[k,1])),enabled:Object.fromEntries(PRODUCTION.map(k=>[k,RAW.includes(k)])),stock:{},fraction:{},at:now};}
 // Intermediate storage capacities use collector-rate ×48. Production uses a continuous,
 // capped simulation, in at most one-hour increments, to preserve dependencies.
-// Exact starting levels and upgrade costs are not supplied by the wiki; upgrades deferred.
+// Module upgrade prices and durations are Gold Gaming balance values.
 function skylabUpgradeQuote(lab,code){
  if(!MODULES.includes(code))return null;
  const level=lab.levels[code];
@@ -202,4 +202,4 @@ function createMinerals(pool){
  },d.action==='cbs-sell');}
  return {ready,status,action,collect,petTrade,petTradeStatus,deliverDue};
 }
-module.exports={MINERALS,PRICES,RECIPES,RATES,MODULES,initial,tick,supply,demand,capacity,cargoUsed,saleValue,npcCargo,fitCargo,transportDuration,autoRefinePlan,transportPlan,createMinerals};
+module.exports={MINERALS,PRICES,RECIPES,RATES,MODULES,initial,tick,skylabUpgradeQuote,supply,demand,capacity,cargoUsed,saleValue,npcCargo,fitCargo,transportDuration,autoRefinePlan,transportPlan,createMinerals};

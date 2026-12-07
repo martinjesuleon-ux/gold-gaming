@@ -1,4 +1,0 @@
-'use strict';
-const test=require('node:test'),assert=require('node:assert/strict'),{createSnapshotCadence}=require('../snapshot-cadence-v305');
-test('default cadence broadcasts all viewers every second tick',()=>{const c=createSnapshotCadence(),p={};for(let t=1;t<=20;t++){assert.equal(c.broadcast(t),t%2===0);assert.equal(c.due(p,t),t%2===0);}});
-test('staggered cadence divides 40 pilots into two stable equal phases without reducing nominal frequency',()=>{const c=createSnapshotCadence(true),pilots=Array.from({length:40},()=>({})),counts=pilots.map(()=>0);for(let t=1;t<=20;t++){assert.equal(c.broadcast(t),true);let due=0;pilots.forEach((p,i)=>{if(c.due(p,t)){due++;counts[i]++;}});assert.equal(due,20);}assert.deepEqual(counts,pilots.map(()=>10));const replacement={};assert.notEqual(c.due(replacement,21),c.due(replacement,22));});

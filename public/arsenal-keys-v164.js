@@ -43,18 +43,18 @@
  if(i<0&&!ignored(e)){const key=normalize(e.key),action=key&&actions.find(([id])=>flight[id]===key);if(action){e.preventDefault();root.ggFlightAction?.(action[0]);return;}}
  if(i<0)return;const bar=root.document.getElementById('gg-premium-slots');if(i>=10&&(!bar||bar.hidden))return;const b=i<10?root.document.querySelector('.gg-quick-bar button[data-slot="'+(i+1)+'"]'):bar.querySelector('[data-premium-slot="'+(i-9)+'"]');if(!b||b.disabled)return;e.preventDefault();if(root.ggQuickArsenal)root.ggQuickArsenal.useSlot(i);else b.click();}
  const actions=[
-  ['attack','Iniciar o detener ataque'],
-  ['portal','Saltar por el portal','j'],['config','Cambiar configuración de nave','c'],
-  ['deploy','Sacar P.E.T.','p'],['recall','Ocultar P.E.T.','o'],
+  ['attack','Iniciar o detener ataque',' '],
+  ['portal','Saltar por el portal'],['config','Cambiar configuración de nave'],
+  ['deploy','Sacar P.E.T.'],['recall','Ocultar P.E.T.'],
   ['passive','Modo pasivo'],['guard','Guardia'],['loot','Auto-botín'],['repair','Reparación'],
   ['resource','Auto-recurso'],['locate-resource','Radar de recursos'],['locate-enemy','Radar de enemigos'],
-  ['combo-guard','Combo guardia'],['combo-repair','Combo reparación'],['kami','Kamikaze','k'],['trade','Comerciante'],['emp','EMP']
+  ['combo-guard','Combo guardia'],['combo-repair','Combo reparación'],['kami','Kamikaze'],['trade','Comerciante'],['emp','EMP','e']
  ];
  const actionKey='gg.flight.keys.v1',flightKeys=[...allowed,'j'];
  function bindings(saved){
   const used=new Set(keys);
-  return Object.fromEntries(actions.map(([id])=>{
-   const k=normalize(saved?.[id]??(id==='attack'?' ':id==='emp'?'e':''));
+  return Object.fromEntries(actions.map(([id,,defaultKey])=>{
+   const k=normalize(saved?.[id]??defaultKey??'');
    if(!flightKeys.includes(k)||used.has(k))return [id,''];
    used.add(k);return [id,k];
   }));

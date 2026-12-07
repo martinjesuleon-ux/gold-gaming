@@ -56,6 +56,12 @@
 #hud .gg-pet-shortcut > * { position:relative; pointer-events:none; }
 #hud .gg-quick-wrap .gg-pet-shortcut canvas { width:94%; height:84%; margin:0; object-fit:contain; filter:grayscale(1) sepia(1) saturate(2.7); }
 
+/* Keep both quick-slot rows inside the viewport in windowed mode. */
+#hud .arsenal[data-quick-arsenal=true]{bottom:max(14px,env(safe-area-inset-bottom))!important;max-height:calc(100dvh - 32px)!important}
+@media(max-height:500px){
+ #hud .gg-quick-wrap{--slot:clamp(23px,8dvh,35px)}
+}
+
 /* GG_RC8494_KUCURBIUM_ARSENAL: show complete rows, no scrollbars. */
 #hud .arsenal[data-quick-arsenal=true]{
  overflow:visible!important;min-height:max-content!important;max-height:none!important;
