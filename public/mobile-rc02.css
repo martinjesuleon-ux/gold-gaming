@@ -1,0 +1,1562 @@
+#ggMobileRC02{display:none}
+
+html[data-gg-device="mobile"] #ggMobileRC02.mobInFlight{
+ display:block;
+ position:fixed;
+ inset:0;
+ z-index:10000;
+ pointer-events:none;
+ font-family:Arial,sans-serif;
+}
+
+#ggMobileRC02 button,
+#mobJoystick{
+ pointer-events:auto;
+ touch-action:none;
+ user-select:none;
+ -webkit-user-select:none;
+}
+
+html[data-gg-device="mobile"]:not(.mobDesktopMenu) #userWindow,
+html[data-gg-device="mobile"]:not(.mobDesktopMenu) #shipWindow,
+html[data-gg-device="mobile"]:not(.mobDesktopMenu) .arsenal,
+html[data-gg-device="mobile"]:not(.mobDesktopMenu) .gg-tool,
+html[data-gg-device="mobile"]:not(.mobDesktopMenu) .gg-window,
+html[data-gg-device="mobile"]:not(.mobDesktopMenu) #eventFeed{
+ visibility:hidden!important;
+}
+
+#mobVitals{
+ position:absolute;
+ top:3%;
+ left:2%;
+ width:49%;
+ display:flex;
+ gap:5px;
+ padding:5px;
+ border:1px solid #718092;
+ border-radius:5px;
+ background:#0b1320cc;
+ font-size:clamp(8px,1.2vw,12px);
+ color:white;
+}
+
+#mobHP,#mobSHD,#mobCargo{
+ flex:1;
+ text-align:center;
+ border-radius:3px;
+ padding:3px;
+}
+
+#mobHP{background:#286940}
+#mobSHD{background:#245b91}
+#mobCargo{color:#e7c676}
+
+#mobTop{
+ position:absolute;
+ top:3%;
+ right:20%;
+ display:flex;
+ gap:4px;
+}
+
+#ggMobileRC02 button{
+ background:#111b29dd;
+ color:#e8edf4;
+ border:1px solid #75849a;
+ border-radius:5px;
+ padding:6px;
+ font-size:clamp(8px,1.2vw,12px);
+}
+
+#mobJoystick{
+ position:absolute;
+ left:4%;
+ bottom:8%;
+ width:clamp(85px,15vw,155px);
+ aspect-ratio:1;
+ border-radius:50%;
+ border:1px solid #a0a9c455;
+ background:#786c9a22;
+ display:grid;
+ place-items:center;
+}
+
+#mobJoystick i{
+ width:42%;
+ aspect-ratio:1;
+ border-radius:50%;
+ background:#a9a1c544;
+ border:1px solid #b5b4ce66;
+}
+
+#mobArc{
+ position:absolute;
+ right:8%;
+ top:26%;
+ width:26%;
+ height:55%;
+}
+
+#ggMobileRC02 .mobAction{
+ position:absolute;
+ transform:translate(-50%,-50%);
+ width:clamp(32px,5.2vw,55px);
+ aspect-ratio:1;
+ padding:0;
+ border-width:2px;
+ border-radius:50%;
+ font-weight:bold;
+ box-shadow:0 0 8px #0008;
+}
+
+#ggMobileRC02 #mobAttack{
+ position:absolute;
+ right:4%;
+ bottom:10%;
+ width:clamp(65px,13vw,110px);
+ aspect-ratio:1;
+ border:2px solid #ee777d;
+ border-radius:50%;
+ background:#692b354d;
+ font-size:clamp(32px,6vw,58px);
+ color:#ffb6b9;
+}
+
+#mobAttack small{
+ display:block;
+ font-size:10px;
+}
+
+#ggMobileRC02 #mobMenu,
+#ggMobileRC02 #mobSettings{
+ position:absolute;
+ right:2%;
+ width:clamp(30px,4.8vw,45px);
+ aspect-ratio:1;
+ border-radius:50%;
+ font-size:18px;
+}
+
+#mobMenu{top:32%}
+#mobSettings{top:46%}
+
+html[data-gg-device="mobile"] #mini{
+ border-radius:50%!important;
+ width:clamp(65px,12vw,115px)!important;
+ height:clamp(65px,12vw,115px)!important;
+}
+
+html[data-gg-device="mobile"] canvas{
+ touch-action:none;
+}
+
+html.mobDesktopMenu #ggMobileRC02{
+ opacity:.65;
+}
+
+html[data-gg-device="mobile"] #ggMobileRC02.mobInFlight{
+ position:fixed!important;
+ inset:0!important;
+ width:100dvw!important;
+ height:100dvh!important;
+ max-width:100dvw!important;
+ max-height:100dvh!important;
+ transform:none!important;
+ overflow:hidden;
+}
+
+#ggMobileRC02 *{
+ box-sizing:border-box;
+}
+
+#ggMobileRC02 #mobVitals{
+ left:2%;
+ top:3%;
+ width:51%;
+ font-size:clamp(7px,2.5dvh,11px);
+ padding:3px;
+}
+
+#ggMobileRC02 #mobTop{
+ top:3%;
+ right:19%;
+}
+
+#ggMobileRC02 #mobTop button{
+ font-size:clamp(8px,2.5dvh,11px);
+ padding:5px 8px;
+}
+
+#ggMobileRC02 #mobArc{
+ right:12%;
+ top:28%;
+ width:25%;
+ height:57%;
+}
+
+#ggMobileRC02 .mobAction{
+ width:clamp(25px,10dvh,43px);
+ font-size:clamp(8px,2.8dvh,12px);
+}
+
+#ggMobileRC02 #mobAttack{
+ right:5%;
+ bottom:7%;
+ width:clamp(50px,24dvh,95px);
+ font-size:clamp(25px,12dvh,48px);
+}
+
+#ggMobileRC02 #mobMenu,
+#ggMobileRC02 #mobSettings{
+ right:2%;
+ width:clamp(25px,9dvh,38px);
+}
+
+#ggMobileRC02 #mobJoystick{
+ left:4%;
+ bottom:7%;
+ width:clamp(70px,31dvh,130px);
+}
+
+html[data-gg-device="mobile"] .mobMiniWindow{
+ position:fixed!important;
+ inset:3% 2% auto auto!important;
+ width:clamp(55px,23dvh,100px)!important;
+ height:clamp(55px,23dvh,100px)!important;
+ padding:0!important;
+ margin:0!important;
+ border-radius:50%!important;
+ overflow:hidden!important;
+ transform:none!important;
+ background:#09131caa!important;
+ border:1px solid #ad829b!important;
+ visibility:visible!important;
+ z-index:10001!important;
+}
+
+html[data-gg-device="mobile"] .mobMiniWindow #mini{
+ position:absolute!important;
+ inset:0!important;
+ width:100%!important;
+ height:100%!important;
+ margin:0!important;
+ border-radius:50%!important;
+ visibility:visible!important;
+}
+
+html[data-gg-device="mobile"] .mobMiniWindow .mobMiniHidden{
+ display:none!important;
+}
+
+html[data-gg-device="mobile"],
+html[data-gg-device="mobile"] body{
+ overscroll-behavior:none;
+}
+
+html[data-gg-device="mobile"]:has(#hud:not([hidden])){
+ overflow:hidden!important;
+}
+
+html[data-gg-device="mobile"]:has(#hud:not([hidden])) body{
+ overflow:hidden!important;
+ touch-action:none;
+}
+
+#ggMobileRC02 #mobJoystick{
+ left:9%!important;
+ bottom:19%!important;
+ width:clamp(65px,27dvh,115px);
+}
+
+#ggMobileRC02 #mobAttack{
+ right:10%!important;
+ bottom:19%!important;
+ width:clamp(48px,23dvh,90px);
+}
+
+#ggMobileRC02 #mobArc{
+ right:19%!important;
+ top:24%!important;
+ width:23%!important;
+ height:51%!important;
+}
+
+#ggMobileRC02 .mobAction{
+ width:clamp(24px,9dvh,40px);
+}
+
+#ggMobileRC02 #mobVitals{
+ left:6%!important;
+ top:4%!important;
+ width:46%!important;
+}
+
+#ggMobileRC02 #mobMenu,
+#ggMobileRC02 #mobSettings{
+ right:5%!important;
+}
+
+#ggMobileRC02 button,
+#ggMobileRC02 #mobJoystick{
+ touch-action:none!important;
+ -webkit-touch-callout:none;
+ -webkit-tap-highlight-color:transparent;
+}
+
+
+#ggMobileRC02 #mobAimCanvas{
+ position:absolute;
+ inset:0;
+ width:100%;
+ height:100%;
+ pointer-events:none!important;
+ background:transparent;
+ z-index:0;
+}
+
+#ggMobileRC02 #mobAimCanvas[hidden]{
+ display:none!important;
+}
+
+#ggMobileRC02 #mobArc,
+#ggMobileRC02 #mobAttack,
+#ggMobileRC02 #mobJoystick{
+ z-index:2;
+}
+
+
+html[data-gg-device="mobile"] #ggMobileRC02 #mobJoystick{
+ left:14%!important;
+ bottom:20%!important;
+ width:clamp(65px,27dvh,115px)!important;
+ aspect-ratio:1!important;
+}
+
+html[data-gg-device="mobile"] #ggMobileRC02 #mobArc{
+ right:10%!important;
+ top:24%!important;
+ width:22%!important;
+ height:49%!important;
+}
+
+html[data-gg-device="mobile"] #ggMobileRC02 .mobAction{
+ width:clamp(25px,8.5dvh,39px)!important;
+ aspect-ratio:1!important;
+ border-radius:50%!important;
+ background:rgba(8,15,25,.88)!important;
+}
+
+html[data-gg-device="mobile"] #ggMobileRC02 #mobAttack{
+ width:clamp(55px,23dvh,95px)!important;
+ height:clamp(55px,23dvh,95px)!important;
+ aspect-ratio:1!important;
+ border-radius:50%!important;
+ background:radial-gradient(circle at 35% 25%,#ff5555,#c51f2d 55%,#780c18)!important;
+ border:2px solid #ff8585!important;
+ color:white!important;
+ box-shadow:0 0 14px #ff303055,inset 0 0 12px #ffffff22!important;
+}
+
+html[data-gg-device="mobile"] #ggMobileRC02 #mobAttack:active{
+ filter:brightness(1.35);
+}
+
+html[data-gg-device="mobile"] #ggMobileRC02 #mobMenu,
+html[data-gg-device="mobile"] #ggMobileRC02 #mobSettings{
+ right:7%!important;
+}
+
+
+#ggMobileRC02{
+ display:none!important;
+}
+
+html[data-gg-device="mobile"] #ggMobileRC02.mobInFlight{
+ display:block!important;
+ position:fixed!important;
+ right:auto!important;
+ bottom:auto!important;
+ transform:none!important;
+ pointer-events:none!important;
+ overflow:hidden!important;
+ z-index:10000!important;
+}
+
+#ggMobileRC02 #mobVitals{
+ position:absolute!important;
+ top:4%!important;
+ left:5%!important;
+ visibility:visible!important;
+}
+
+#ggMobileRC02 #mobTop{
+ position:absolute!important;
+ top:4%!important;
+ right:22%!important;
+ visibility:visible!important;
+}
+
+#ggMobileRC02 #mobJoystick{
+ left:12%!important;
+ bottom:12%!important;
+}
+
+#ggMobileRC02 #mobMenu,
+#ggMobileRC02 #mobSettings{
+ right:4%!important;
+}
+
+
+html[data-gg-device="mobile"] #mobMiniRC027{
+ position:absolute!important;
+ top:3%!important;
+ right:4%!important;
+ width:clamp(65px,25dvh,115px)!important;
+ height:clamp(65px,25dvh,115px)!important;
+ border-radius:50%!important;
+ border:2px solid #74869c;
+ background:#07111e;
+ box-shadow:0 0 10px #0009;
+ pointer-events:auto!important;
+ touch-action:none!important;
+ z-index:5;
+}
+
+html[data-gg-device="mobile"] .mobMiniWindow{
+ visibility:hidden!important;
+}
+
+
+html[data-gg-device="mobile"] #ggMobileRC02 #mobAttack{
+ right:13%!important;
+ bottom:17%!important;
+ width:clamp(52px,22dvh,90px)!important;
+ height:clamp(52px,22dvh,90px)!important;
+ border-radius:50%!important;
+}
+
+html[data-gg-device="mobile"] #ggMobileRC02 #mobArc{
+ right:24%!important;
+ top:24%!important;
+ width:20%!important;
+ height:48%!important;
+}
+
+html[data-gg-device="mobile"] #ggMobileRC02 #mobMenu,
+html[data-gg-device="mobile"] #ggMobileRC02 #mobSettings{
+ right:5%!important;
+}
+
+html[data-gg-device="mobile"] .mobOriginalMiniRC028{
+ opacity:0!important;
+ pointer-events:none!important;
+}
+
+html[data-gg-device="mobile"] #mobMiniRC027{
+ top:4%!important;
+ right:6%!important;
+ width:clamp(60px,24dvh,105px)!important;
+ height:clamp(60px,24dvh,105px)!important;
+ border-radius:50%!important;
+ overflow:hidden!important;
+ visibility:visible!important;
+ opacity:1!important;
+}
+
+
+#mobArsenalRC031{
+ position:absolute;
+ top:13%;
+ left:8%;
+ width:70%;
+ max-height:43%;
+ box-sizing:border-box;
+ padding:8px;
+ background:rgba(8,16,28,.97);
+ border:1px solid #71859d;
+ border-radius:9px;
+ color:white;
+ pointer-events:auto!important;
+ z-index:40;
+ box-shadow:0 5px 20px #0009;
+}
+
+#mobArsenalRC031[hidden]{
+ display:none!important;
+}
+
+#mobArsenalRC031 header{
+ display:flex;
+ align-items:center;
+ gap:8px;
+ font-size:11px;
+ margin-bottom:6px;
+}
+
+#mobArsenalRC031 header b{
+ flex:1;
+ color:#efce86;
+}
+
+#mobArsenalRC031 nav{
+ display:flex;
+ gap:4px;
+ overflow-x:auto;
+ margin-bottom:6px;
+}
+
+#mobArsenalRC031 button{
+ position:relative!important;
+ transform:none!important;
+ flex-shrink:0;
+ touch-action:none!important;
+}
+
+#mobArsenalRC031 nav button,
+#mobArsenalRC031 header button{
+ padding:5px 8px;
+ border:1px solid #53657b;
+ background:#1b293a;
+ color:#e2e8f0;
+ border-radius:4px;
+ font-size:10px;
+}
+
+#mobArsenalRC031 nav button.selected{
+ border-color:#e6c16a;
+ color:#ffe1a0;
+ background:#4c3a20;
+}
+
+.mobArsenalItems{
+ display:flex;
+ flex-wrap:wrap;
+ gap:5px;
+ max-height:19dvh;
+ overflow-y:auto;
+}
+
+#mobArsenalRC031 .mobArsenalItem{
+ width:clamp(30px,10dvh,45px)!important;
+ height:clamp(30px,10dvh,45px)!important;
+ background:#111d2b;
+ border:1px solid #596d85;
+ border-radius:5px;
+}
+
+#mobArsenalRC031 footer{
+ margin-top:5px;
+ font-size:9px;
+ color:#a9bbd1;
+}
+
+#ggMobileRC02 .mobDragGhost{
+ position:absolute!important;
+ width:44px!important;
+ height:44px!important;
+ transform:translate(-50%,-50%)!important;
+ pointer-events:none!important;
+ opacity:.9;
+ z-index:100!important;
+ border:2px solid #e6c16a!important;
+ background:#152132;
+}
+
+#ggMobileRC02 .mobDropTarget{
+ outline:3px solid #ffda75!important;
+ box-shadow:0 0 15px #ffce55!important;
+}
+
+#ggMobileRC02 .mobAction img,
+#ggMobileRC02 .mobAction canvas{
+ max-width:80%;
+ max-height:80%;
+ object-fit:contain;
+ pointer-events:none;
+}
+
+
+html[data-gg-device="mobile"] #ggMobileRC02 .mobAction{
+ box-sizing:border-box!important;
+ min-width:0!important;
+ min-height:0!important;
+ width:clamp(34px,12dvh,48px)!important;
+ height:clamp(34px,12dvh,48px)!important;
+ aspect-ratio:1!important;
+ border-radius:50%!important;
+ overflow:hidden!important;
+ white-space:nowrap!important;
+ font-size:0!important;
+ line-height:0!important;
+ padding:4px!important;
+ background:radial-gradient(circle at 35% 25%,#30445b,#101824 75%)!important;
+}
+
+#ggMobileRC02 .mobAction img,
+#ggMobileRC02 .mobAction canvas{
+ position:absolute!important;
+ top:50%!important;
+ left:50%!important;
+ transform:translate(-50%,-50%)!important;
+ width:76%!important;
+ height:76%!important;
+ max-width:76%!important;
+ max-height:76%!important;
+ object-fit:contain!important;
+ pointer-events:none!important;
+}
+
+#ggMobileRC02 .mobAction span,
+#ggMobileRC02 .mobAction small,
+#ggMobileRC02 .mobAction b{
+ font-size:0!important;
+ line-height:0!important;
+ overflow:hidden!important;
+ max-width:100%!important;
+}
+
+#ggMobileRC02 .mobAction[data-mobile-slot="5"],
+#ggMobileRC02 .mobExtraRC032{
+ font-size:13px!important;
+ line-height:1!important;
+}
+
+#mobArsenalRC031{
+ background:linear-gradient(160deg,#172434,#080f19)!important;
+ border:1px solid #64768c!important;
+ border-radius:12px!important;
+}
+
+#mobArsenalRC031 .mobArsenalItem{
+ box-sizing:border-box!important;
+ position:relative!important;
+ min-width:0!important;
+ min-height:0!important;
+ width:clamp(38px,14dvh,54px)!important;
+ height:clamp(38px,14dvh,54px)!important;
+ overflow:hidden!important;
+ font-size:0!important;
+ line-height:0!important;
+ padding:4px!important;
+}
+
+#mobArsenalRC031 .mobArsenalItem img,
+#mobArsenalRC031 .mobArsenalItem canvas{
+ width:100%!important;
+ height:100%!important;
+ object-fit:contain!important;
+}
+
+#mobArsenalRC031 .mobArsenalItem span,
+#mobArsenalRC031 .mobArsenalItem small{
+ font-size:0!important;
+ line-height:0!important;
+}
+
+#mobArsenalRC031 .mobArsenalItems{
+ gap:8px!important;
+}
+
+
+html[data-gg-device="mobile"] #ggMobileRC02 .mobAction{
+ box-sizing:border-box!important;
+ min-width:0!important;
+ min-height:0!important;
+ width:clamp(34px,12dvh,48px)!important;
+ height:clamp(34px,12dvh,48px)!important;
+ aspect-ratio:1!important;
+ border-radius:50%!important;
+ overflow:hidden!important;
+ white-space:nowrap!important;
+ font-size:0!important;
+ line-height:0!important;
+ padding:4px!important;
+ background:radial-gradient(circle at 35% 25%,#30445b,#101824 75%)!important;
+}
+
+#ggMobileRC02 .mobAction img,
+#ggMobileRC02 .mobAction canvas{
+ position:absolute!important;
+ top:50%!important;
+ left:50%!important;
+ transform:translate(-50%,-50%)!important;
+ width:76%!important;
+ height:76%!important;
+ max-width:76%!important;
+ max-height:76%!important;
+ object-fit:contain!important;
+ pointer-events:none!important;
+}
+
+#ggMobileRC02 .mobAction span,
+#ggMobileRC02 .mobAction small,
+#ggMobileRC02 .mobAction b{
+ font-size:0!important;
+ line-height:0!important;
+ overflow:hidden!important;
+ max-width:100%!important;
+}
+
+#ggMobileRC02 .mobAction[data-mobile-slot="5"],
+#ggMobileRC02 .mobExtraRC032{
+ font-size:13px!important;
+ line-height:1!important;
+}
+
+#mobArsenalRC031{
+ background:linear-gradient(160deg,#172434,#080f19)!important;
+ border:1px solid #64768c!important;
+ border-radius:12px!important;
+}
+
+#mobArsenalRC031 .mobArsenalItem{
+ box-sizing:border-box!important;
+ position:relative!important;
+ min-width:0!important;
+ min-height:0!important;
+ width:clamp(38px,14dvh,54px)!important;
+ height:clamp(38px,14dvh,54px)!important;
+ overflow:hidden!important;
+ font-size:0!important;
+ line-height:0!important;
+ padding:4px!important;
+}
+
+#mobArsenalRC031 .mobArsenalItem img,
+#mobArsenalRC031 .mobArsenalItem canvas{
+ width:100%!important;
+ height:100%!important;
+ object-fit:contain!important;
+}
+
+#mobArsenalRC031 .mobArsenalItem span,
+#mobArsenalRC031 .mobArsenalItem small{
+ font-size:0!important;
+ line-height:0!important;
+}
+
+#mobArsenalRC031 .mobArsenalItems{
+ gap:8px!important;
+}
+
+
+html[data-gg-device="mobile"] #ggMobileRC02{
+ --slotSize:clamp(34px,11dvh,48px);
+ --fireSize:clamp(65px,25dvh,100px);
+ --gapSize:clamp(6px,2dvh,10px);
+}
+
+html[data-gg-device="mobile"] #ggMobileRC02 #mobAttack{
+ right:calc(5% + var(--slotSize) + var(--gapSize))!important;
+ bottom:8%!important;
+ width:var(--fireSize)!important;
+ height:var(--fireSize)!important;
+}
+
+html[data-gg-device="mobile"] #ggMobileRC02 #mobJoystick{
+ bottom:8%!important;
+ width:var(--fireSize)!important;
+ height:var(--fireSize)!important;
+}
+
+html[data-gg-device="mobile"] #ggMobileRC02 #mobArc{
+ inset:0!important;
+ width:100%!important;
+ height:100%!important;
+ pointer-events:none!important;
+}
+
+html[data-gg-device="mobile"] #ggMobileRC02 .mobAction{
+ width:var(--slotSize)!important;
+ height:var(--slotSize)!important;
+ transform:none!important;
+ pointer-events:auto!important;
+}
+
+
+#ggMobileRC02 #mobArc .mobAction:nth-child(1){
+ left:auto!important;
+ top:auto!important;
+ right:calc(5% + var(--fireSize) + var(--gapSize)*2 + var(--slotSize) + (var(--slotSize) + var(--gapSize))*1)!important;
+ bottom:calc(8% + (var(--slotSize) + var(--gapSize))*3)!important;
+}
+
+#ggMobileRC02 #mobArc .mobAction:nth-child(2){
+ left:auto!important;
+ top:auto!important;
+ right:calc(5% + var(--fireSize) + var(--gapSize)*2 + var(--slotSize) + (var(--slotSize) + var(--gapSize))*0)!important;
+ bottom:calc(8% + (var(--slotSize) + var(--gapSize))*3)!important;
+}
+
+#ggMobileRC02 #mobArc .mobAction:nth-child(3){
+ left:auto!important;
+ top:auto!important;
+ right:calc(5% + var(--fireSize) + var(--gapSize)*2 + var(--slotSize) + (var(--slotSize) + var(--gapSize))*-1)!important;
+ bottom:calc(8% + (var(--slotSize) + var(--gapSize))*3)!important;
+}
+
+#ggMobileRC02 #mobArc .mobAction:nth-child(4){
+ left:auto!important;
+ top:auto!important;
+ right:calc(5% + var(--fireSize) + var(--gapSize)*2 + var(--slotSize) + (var(--slotSize) + var(--gapSize))*2)!important;
+ bottom:calc(8% + (var(--slotSize) + var(--gapSize))*2)!important;
+}
+
+#ggMobileRC02 #mobArc .mobAction:nth-child(5){
+ left:auto!important;
+ top:auto!important;
+ right:calc(5% + var(--fireSize) + var(--gapSize)*2 + var(--slotSize) + (var(--slotSize) + var(--gapSize))*1)!important;
+ bottom:calc(8% + (var(--slotSize) + var(--gapSize))*2)!important;
+}
+
+#ggMobileRC02 #mobArc .mobAction:nth-child(6){
+ left:auto!important;
+ top:auto!important;
+ right:calc(5% + var(--fireSize) + var(--gapSize)*2 + var(--slotSize) + (var(--slotSize) + var(--gapSize))*0)!important;
+ bottom:calc(8% + (var(--slotSize) + var(--gapSize))*2)!important;
+}
+
+#ggMobileRC02 #mobArc .mobAction:nth-child(7){
+ left:auto!important;
+ top:auto!important;
+ right:calc(5% + var(--fireSize) + var(--gapSize)*2 + var(--slotSize) + (var(--slotSize) + var(--gapSize))*-1)!important;
+ bottom:calc(8% + (var(--slotSize) + var(--gapSize))*2)!important;
+}
+
+#ggMobileRC02 #mobArc .mobAction:nth-child(8){
+ left:auto!important;
+ top:auto!important;
+ right:calc(5% + var(--fireSize) + var(--gapSize)*2 + var(--slotSize) + (var(--slotSize) + var(--gapSize))*1)!important;
+ bottom:calc(8% + (var(--slotSize) + var(--gapSize))*1)!important;
+}
+
+#ggMobileRC02 #mobArc .mobAction:nth-child(9){
+ left:auto!important;
+ top:auto!important;
+ right:calc(5% + var(--fireSize) + var(--gapSize)*2 + var(--slotSize) + (var(--slotSize) + var(--gapSize))*0)!important;
+ bottom:calc(8% + (var(--slotSize) + var(--gapSize))*1)!important;
+}
+
+#ggMobileRC02 #mobArc .mobAction:nth-child(10){
+ left:auto!important;
+ top:auto!important;
+ right:calc(5% + var(--fireSize) + var(--gapSize)*2 + var(--slotSize) + (var(--slotSize) + var(--gapSize))*1)!important;
+ bottom:calc(8% + (var(--slotSize) + var(--gapSize))*0)!important;
+}
+
+#ggMobileRC02 #mobArc .mobAction:nth-child(11){
+ left:auto!important;
+ top:auto!important;
+ right:calc(5% + var(--fireSize) + var(--gapSize)*2 + var(--slotSize) + (var(--slotSize) + var(--gapSize))*0)!important;
+ bottom:calc(8% + (var(--slotSize) + var(--gapSize))*0)!important;
+}
+
+#ggMobileRC02 #mobArc .mobAction:nth-child(12){
+ left:auto!important;
+ top:auto!important;
+ right:5%!important;
+ bottom:calc(8% + (var(--slotSize) + var(--gapSize))*1)!important;
+ border:1.5px solid #c6a45e!important;
+ font-size:16px!important;
+ line-height:1!important;
+}
+
+#ggMobileRC02 #mobArc .mobAction:nth-child(13){
+ left:auto!important;
+ top:auto!important;
+ right:5%!important;
+ bottom:calc(8% + (var(--slotSize) + var(--gapSize))*0)!important;
+ border:1.5px solid #c6a45e!important;
+ font-size:16px!important;
+ line-height:1!important;
+}
+
+html[data-gg-device="mobile"] #mobFullscreenRC035{
+ position:absolute!important;
+ right:4%!important;
+ top:60%!important;
+ width:clamp(28px,10dvh,42px)!important;
+ height:clamp(28px,10dvh,42px)!important;
+ border-radius:50%!important;
+ border:1px solid #8193a9!important;
+ background:rgba(15,25,38,.88)!important;
+ color:#ffffff!important;
+ font-size:22px!important;
+ line-height:1!important;
+ display:flex!important;
+ align-items:center!important;
+ justify-content:center!important;
+ pointer-events:auto!important;
+ touch-action:manipulation!important;
+ z-index:30!important;
+ padding:0!important;
+}
+
+
+#ggMobileRC02 #mobConfigRC041{
+ position:relative!important;
+ display:inline-flex!important;
+ align-items:center;
+ justify-content:center;
+ min-width:44px;
+ padding:4px 7px!important;
+ border-radius:5px!important;
+ border:1px solid #d8b568!important;
+ background:#302719!important;
+ color:#ffe0a0!important;
+ font-size:11px!important;
+ font-weight:bold;
+ pointer-events:auto!important;
+ touch-action:none!important;
+}
+
+#ggMobileRC02 #mobConfigRC041[data-config="2"]{
+ background:#17374b!important;
+ border-color:#67caff!important;
+ color:#bdeaff!important;
+}
+
+#ggMobileRC02 #mobConfigRC041:disabled{
+ opacity:.45;
+}
+
+#ggMobileRC02 #mobVitals{
+ display:flex!important;
+ align-items:center!important;
+ flex-wrap:wrap!important;
+ gap:5px!important;
+}
+
+
+/* MOBILE RC04.2 - MENUS */
+
+html[data-gg-device="mobile"] #mobMenu,
+html[data-gg-device="mobile"] #mobSettings{
+ display:none!important;
+}
+
+html[data-gg-device="mobile"] #hud .gg-tool{
+ visibility:hidden!important;
+ pointer-events:none!important;
+}
+
+html[data-gg-device="mobile"].mobMenusRC042 #hud .gg-tool{
+ visibility:visible!important;
+ pointer-events:auto!important;
+ position:fixed!important;
+ top:14%!important;
+ left:3%!important;
+ right:auto!important;
+ display:flex!important;
+ flex-direction:row!important;
+ flex-wrap:wrap!important;
+ gap:5px!important;
+ max-width:48%!important;
+ z-index:10002!important;
+}
+
+html[data-gg-device="mobile"].mobMenusRC042 #hud .gg-tool.gg-right{
+ left:auto!important;
+ right:17%!important;
+ max-width:30%!important;
+ justify-content:flex-end!important;
+}
+
+html[data-gg-device="mobile"].mobMenusRC042 #hud .gg-tool button{
+ width:clamp(28px,9dvh,40px)!important;
+ height:clamp(28px,9dvh,40px)!important;
+ border-radius:6px!important;
+ pointer-events:auto!important;
+ background:#142131!important;
+ border:1px solid #63768b!important;
+}
+
+html[data-gg-device="mobile"].mobMenusRC042 #hud .gg-tool button[aria-expanded="true"]{
+ border-color:#e6c16a!important;
+ background:#45371e!important;
+}
+
+html[data-gg-device="mobile"].mobMenusRC042 #hud .gg-window:not([hidden]){
+ visibility:visible!important;
+ pointer-events:auto!important;
+}
+
+html[data-gg-device="mobile"] #hud .gg-window[hidden],
+html[data-gg-device="mobile"] #hud .gg-tool button[hidden]{
+ display:none!important;
+}
+
+html[data-gg-device="mobile"] #hud .mobOriginalMiniRC028{
+ visibility:hidden!important;
+ opacity:0!important;
+ pointer-events:none!important;
+}
+
+html[data-gg-device="mobile"] #mobTop #mobFullscreenRC035{
+ position:relative!important;
+ inset:auto!important;
+ width:32px!important;
+ height:28px!important;
+ border-radius:5px!important;
+ font-size:20px!important;
+}
+
+html[data-gg-device="mobile"] #mobTop{
+ display:flex!important;
+ align-items:center!important;
+ gap:5px!important;
+}
+
+#mobTop [data-panel="chat"][aria-expanded="true"]{
+ border-color:#e6c16a!important;
+ color:#ffe1a0!important;
+ background:#45371e!important;
+}
+
+
+/* RC04.3 - PROTECCION TACTIL */
+
+html.mobTouchRC043,
+html.mobTouchRC043 body{
+ overflow:hidden!important;
+ overscroll-behavior:none!important;
+}
+
+html.mobTouchRC043 body,
+html.mobTouchRC043 body *{
+ -webkit-user-select:none!important;
+ user-select:none!important;
+ -webkit-touch-callout:none!important;
+ -webkit-tap-highlight-color:transparent!important;
+ -webkit-user-drag:none!important;
+}
+
+html.mobTouchRC043 input,
+html.mobTouchRC043 textarea,
+html.mobTouchRC043 [contenteditable="true"]{
+ -webkit-user-select:text!important;
+ user-select:text!important;
+ -webkit-touch-callout:default!important;
+}
+
+html.mobTouchRC043 canvas,
+html.mobTouchRC043 #mobJoystick,
+html.mobTouchRC043 #mobAttack,
+html.mobTouchRC043 .mobAction,
+html.mobTouchRC043 .mobArsenalItem{
+ touch-action:none!important;
+}
+
+html.mobTouchRC043 ::selection{
+ background:transparent;
+}
+
+
+/* RC04.5 - ENFRIAMIENTOS */
+
+html[data-gg-device="mobile"] .mobCoolingRC045{
+ filter:brightness(.65);
+ border-color:#65717e!important;
+}
+
+html[data-gg-device="mobile"] .mobCoolingRC045 img,
+html[data-gg-device="mobile"] .mobCoolingRC045 canvas{
+ opacity:.35!important;
+}
+
+html[data-gg-device="mobile"] .mobCoolingRC045::after,
+html[data-gg-device="mobile"] .mobActiveRC045::after{
+ content:attr(data-mob-cooldown);
+ position:absolute;
+ inset:0;
+ display:flex;
+ align-items:center;
+ justify-content:center;
+ border-radius:inherit;
+ background:rgba(0,0,0,.48);
+ color:#fff;
+ font-size:13px!important;
+ font-weight:900;
+ text-shadow:0 1px 3px #000;
+ z-index:20;
+ pointer-events:none;
+}
+
+html[data-gg-device="mobile"] .mobActiveRC045{
+ box-shadow:inset 0 0 8px #54ff99!important;
+ border-color:#54ff99!important;
+}
+
+html[data-gg-device="mobile"] .mobActiveRC045::after{
+ background:rgba(0,80,35,.25);
+ color:#baffd3;
+}
+
+html[data-gg-device="mobile"] .mobEmptyRC045{
+ filter:grayscale(1) brightness(.45);
+}
+
+/* RECOMPENSAS A LA IZQUIERDA */
+
+html[data-gg-device="mobile"] #gg171-rewards{
+ position:fixed!important;
+ left:4%!important;
+ right:auto!important;
+ top:var(--mobRewardTop,20%)!important;
+ bottom:auto!important;
+ transform:none!important;
+ width:clamp(125px,25vw,210px)!important;
+ max-height:36dvh!important;
+ overflow:hidden!important;
+ align-items:flex-start!important;
+ text-align:left!important;
+ pointer-events:none!important;
+ z-index:9999!important;
+}
+
+html[data-gg-device="mobile"] #gg171-rewards .gg171-reward{
+ width:100%!important;
+ box-sizing:border-box!important;
+ padding:5px 8px!important;
+ background:rgba(8,15,25,.65)!important;
+ font-size:10px!important;
+ line-height:1.25!important;
+ text-align:left!important;
+}
+
+html[data-gg-device="mobile"] #gg171-rewards .gg171-reward-line{
+ font-size:10px!important;
+ line-height:1.25!important;
+ text-align:left!important;
+}
+
+
+/* RC04.6 - ESTADO SELECCIONADO */
+
+html[data-gg-device="mobile"] #ggMobileRC02 .mobAction{
+ transition:border-color .15s,box-shadow .15s,filter .15s;
+}
+
+html[data-gg-device="mobile"] #ggMobileRC02 .mobSelectedRC046:not(.mobCoolingRC045):not(.mobActiveRC045),
+html[data-gg-device="mobile"] #ggMobileRC02 .mobAction[aria-pressed="true"]:not(.mobCoolingRC045):not(.mobActiveRC045){
+ border:3px solid #ffce48!important;
+ background-color:#51401b!important;
+ box-shadow:0 0 9px #ffc83d,inset 0 0 6px #ffc83d!important;
+ outline:none!important;
+}
+
+html[data-gg-device="mobile"] #hud .gg-tool button[aria-expanded="true"],
+html[data-gg-device="mobile"] #mobTop button[aria-expanded="true"]{
+ border:2px solid #ffce48!important;
+ background:#51401b!important;
+ color:#ffe18b!important;
+ box-shadow:0 0 7px #ffc83d!important;
+}
+
+html[data-gg-device="mobile"] #ggMobileRC02 .mobCoolingRC045{
+ border-color:#58616c!important;
+ box-shadow:none!important;
+}
+
+html[data-gg-device="mobile"] #ggMobileRC02 .mobActiveRC045{
+ border:2px solid #55ed91!important;
+ box-shadow:0 0 8px #55ed91!important;
+}
+
+
+/* RC04.8 - DISTRIBUCION MOVIL */
+
+html[data-gg-device="mobile"] #ggMobileRC02{
+ --slotSize:clamp(32px,11dvh,48px);
+ --gapSize:clamp(5px,2dvh,10px);
+ --step048:calc(var(--slotSize) + var(--gapSize));
+ --edge048:4%;
+ --base048:8%;
+ --fireSize:calc(var(--slotSize)*2 + var(--gapSize));
+}
+
+html[data-gg-device="mobile"] #ggMobileRC02 #mobAttack{
+ right:calc(var(--edge048) + var(--step048))!important;
+ bottom:var(--base048)!important;
+ width:var(--fireSize)!important;
+ height:var(--fireSize)!important;
+}
+
+html[data-gg-device="mobile"] #ggMobileRC02 #mobVitals{
+ width:44%!important;
+ gap:4px!important;
+ flex-wrap:nowrap!important;
+ padding:3px!important;
+}
+
+html[data-gg-device="mobile"] #ggMobileRC02 #mobCargo{
+ flex:0 1 auto!important;
+ width:auto!important;
+ min-width:0!important;
+ padding:3px 5px!important;
+ font-size:9px!important;
+ white-space:nowrap!important;
+}
+
+html[data-gg-device="mobile"] #ggMobileRC02 #mobConfigRC041{
+ min-width:32px!important;
+ width:auto!important;
+ padding:4px!important;
+ white-space:nowrap!important;
+ font-size:13px!important;
+}
+
+html[data-gg-device="mobile"] #ggMobileRC02 #mobHP,
+html[data-gg-device="mobile"] #ggMobileRC02 #mobSHD{
+ min-width:0!important;
+ font-size:clamp(7px,2.3dvh,11px)!important;
+}
+
+
+html[data-gg-device="mobile"] #ggMobileRC02 #mobArc .mobAction:nth-child(1){
+ left:auto!important;
+ top:auto!important;
+ right:calc(var(--edge048) + var(--step048)*2)!important;
+ bottom:calc(var(--base048) + var(--step048)*3)!important;
+ width:var(--slotSize)!important;
+ height:var(--slotSize)!important;
+}
+
+html[data-gg-device="mobile"] #ggMobileRC02 #mobArc .mobAction:nth-child(2){
+ left:auto!important;
+ top:auto!important;
+ right:calc(var(--edge048) + var(--step048)*1)!important;
+ bottom:calc(var(--base048) + var(--step048)*3)!important;
+ width:var(--slotSize)!important;
+ height:var(--slotSize)!important;
+}
+
+html[data-gg-device="mobile"] #ggMobileRC02 #mobArc .mobAction:nth-child(3){
+ left:auto!important;
+ top:auto!important;
+ right:calc(var(--edge048) + var(--step048)*0)!important;
+ bottom:calc(var(--base048) + var(--step048)*3)!important;
+ width:var(--slotSize)!important;
+ height:var(--slotSize)!important;
+}
+
+html[data-gg-device="mobile"] #ggMobileRC02 #mobArc .mobAction:nth-child(4){
+ left:auto!important;
+ top:auto!important;
+ right:calc(var(--edge048) + var(--step048)*3)!important;
+ bottom:calc(var(--base048) + var(--step048)*2)!important;
+ width:var(--slotSize)!important;
+ height:var(--slotSize)!important;
+}
+
+html[data-gg-device="mobile"] #ggMobileRC02 #mobArc .mobAction:nth-child(5){
+ left:auto!important;
+ top:auto!important;
+ right:calc(var(--edge048) + var(--step048)*2)!important;
+ bottom:calc(var(--base048) + var(--step048)*2)!important;
+ width:var(--slotSize)!important;
+ height:var(--slotSize)!important;
+}
+
+html[data-gg-device="mobile"] #ggMobileRC02 #mobArc .mobAction:nth-child(6){
+ left:auto!important;
+ top:auto!important;
+ right:calc(var(--edge048) + var(--step048)*1)!important;
+ bottom:calc(var(--base048) + var(--step048)*2)!important;
+ width:var(--slotSize)!important;
+ height:var(--slotSize)!important;
+}
+
+html[data-gg-device="mobile"] #ggMobileRC02 #mobArc .mobAction:nth-child(7){
+ left:auto!important;
+ top:auto!important;
+ right:calc(var(--edge048) + var(--step048)*0)!important;
+ bottom:calc(var(--base048) + var(--step048)*2)!important;
+ width:var(--slotSize)!important;
+ height:var(--slotSize)!important;
+}
+
+html[data-gg-device="mobile"] #ggMobileRC02 #mobArc .mobAction:nth-child(8){
+ left:auto!important;
+ top:auto!important;
+ right:calc(var(--edge048) + var(--step048)*4)!important;
+ bottom:calc(var(--base048) + var(--step048)*1)!important;
+ width:var(--slotSize)!important;
+ height:var(--slotSize)!important;
+}
+
+html[data-gg-device="mobile"] #ggMobileRC02 #mobArc .mobAction:nth-child(9){
+ left:auto!important;
+ top:auto!important;
+ right:calc(var(--edge048) + var(--step048)*3)!important;
+ bottom:calc(var(--base048) + var(--step048)*1)!important;
+ width:var(--slotSize)!important;
+ height:var(--slotSize)!important;
+}
+
+html[data-gg-device="mobile"] #ggMobileRC02 #mobArc .mobAction:nth-child(10){
+ left:auto!important;
+ top:auto!important;
+ right:calc(var(--edge048) + var(--step048)*4)!important;
+ bottom:calc(var(--base048) + var(--step048)*0)!important;
+ width:var(--slotSize)!important;
+ height:var(--slotSize)!important;
+}
+
+html[data-gg-device="mobile"] #ggMobileRC02 #mobArc .mobAction:nth-child(11){
+ left:auto!important;
+ top:auto!important;
+ right:calc(var(--edge048) + var(--step048)*3)!important;
+ bottom:calc(var(--base048) + var(--step048)*0)!important;
+ width:var(--slotSize)!important;
+ height:var(--slotSize)!important;
+}
+
+html[data-gg-device="mobile"] #ggMobileRC02 #mobArc .mobAction:nth-child(12){
+ left:auto!important;
+ top:auto!important;
+ right:calc(var(--edge048) + var(--step048)*0)!important;
+ bottom:calc(var(--base048) + var(--step048)*1)!important;
+ width:var(--slotSize)!important;
+ height:var(--slotSize)!important;
+}
+
+html[data-gg-device="mobile"] #ggMobileRC02 #mobArc .mobAction:nth-child(13){
+ left:auto!important;
+ top:auto!important;
+ right:calc(var(--edge048) + var(--step048)*0)!important;
+ bottom:calc(var(--base048) + var(--step048)*0)!important;
+ width:var(--slotSize)!important;
+ height:var(--slotSize)!important;
+}
+
+html[data-gg-device="mobile"] #ggMobileRC02 #mobArc .mobAction:nth-child(14){
+ left:auto!important;
+ top:auto!important;
+ right:calc(var(--edge048) + var(--step048)*3)!important;
+ bottom:calc(var(--base048) + var(--step048)*3)!important;
+ width:var(--slotSize)!important;
+ height:var(--slotSize)!important;
+}
+
+html.mobTouchRC043,
+html.mobTouchRC043 body,
+html.mobTouchRC043 #ggMobileRC02,
+html.mobTouchRC043 canvas{
+ touch-action:none!important;
+}
+
+html.mobTouchRC043 button{
+ touch-action:manipulation!important;
+}
+
+html.mobTouchRC043 #mobJoystick,
+html.mobTouchRC043 #mobAttack,
+html.mobTouchRC043 .mobAction{
+ touch-action:none!important;
+}
+
+
+/* RC04.9B - MAPA AMPLIADO */
+
+#mobExpandedMapRC049[hidden]{
+ display:none!important;
+}
+
+html[data-gg-device="mobile"] #mobExpandedMapRC049{
+ position:absolute!important;
+ left:50%!important;
+ top:50%!important;
+ transform:translate(-50%,-50%)!important;
+ width:min(66%,580px)!important;
+ height:84%!important;
+ display:flex;
+ flex-direction:column;
+ padding:8px;
+ box-sizing:border-box;
+ border:1px solid #8497ab;
+ border-radius:10px;
+ background:rgba(8,15,25,.97);
+ pointer-events:auto!important;
+ z-index:20000!important;
+}
+
+#mobExpandedMapRC049 header{
+ display:flex;
+ align-items:center;
+ justify-content:space-between;
+ color:#e7c779;
+ font-size:13px;
+ padding:3px 5px;
+}
+
+#mobExpandedMapRC049 header button{
+ width:30px;
+ height:28px;
+ border-radius:5px;
+ background:#263342;
+ color:white;
+ font-size:20px;
+}
+
+#mobExpandedMapRC049 canvas{
+ display:block;
+ width:100%!important;
+ height:0!important;
+ flex:1 1 0;
+ min-height:0;
+ object-fit:fill;
+ touch-action:none!important;
+ border:1px solid #40546b;
+}
+
+#mobExpandedMapRC049 footer{
+ text-align:center;
+ color:#b8c7d8;
+ font-size:10px;
+ padding-top:5px;
+}
+
+
+/* RC05.0A - BOTON SOBRE PORTAL */
+
+#mobPortalRC050[hidden]{
+ display:none!important;
+}
+
+#mobPortalRC050{
+ position:absolute!important;
+ transform:translate(-50%,-100%)!important;
+ display:flex;
+ align-items:center;
+ justify-content:center;
+ gap:5px;
+ min-width:95px;
+ padding:7px 10px!important;
+ background:linear-gradient(180deg,#19496c,#081e35)!important;
+ border:1px solid #76dcff!important;
+ border-radius:8px!important;
+ color:#fff!important;
+ pointer-events:auto!important;
+ touch-action:none!important;
+ z-index:50!important;
+ animation:mobPortalPulse050 1.3s infinite;
+}
+
+#mobPortalRC050 strong{
+ font-size:12px;
+}
+
+#mobPortalRC050 small{
+ font-size:9px;
+ color:#9fe5ff;
+}
+
+#mobPortalRC050 .mobPortalRing{
+ display:inline-block;
+ color:#8be5ff;
+ font-size:22px;
+ animation:mobPortalSpin050 2s linear infinite;
+}
+
+#mobPortalRC050::after{
+ content:'';
+ position:absolute;
+ bottom:-6px;
+ left:50%;
+ transform:translateX(-50%);
+ border-top:6px solid #76dcff;
+ border-left:6px solid transparent;
+ border-right:6px solid transparent;
+}
+
+@keyframes mobPortalPulse050{
+ 0%,100%{box-shadow:0 0 5px #42baff;}
+ 50%{box-shadow:0 0 18px #42baff;}
+}
+
+@keyframes mobPortalSpin050{
+ from{transform:rotate(0deg);}
+ to{transform:rotate(360deg);}
+}
+
+
+/* RC05.0B - ICONO DE SALTO */
+
+#ggMobileRC02 .mobJumpRC050{
+ background:radial-gradient(circle,#17466b,#08192a)!important;
+ border:2px solid #468ab5!important;
+ opacity:.55;
+}
+
+#ggMobileRC02 .mobJumpRC050 .mobJumpIconRC050{
+ display:flex!important;
+ align-items:center;
+ justify-content:center;
+ position:absolute;
+ inset:12%;
+ border:2px dashed #72cfff;
+ border-radius:50%;
+ color:#b9edff!important;
+ font-size:25px!important;
+ line-height:1!important;
+}
+
+#ggMobileRC02 .mobJumpReadyRC050{
+ opacity:1;
+ border-color:#8eeaff!important;
+ animation:mobPortalPulse050 1.3s infinite;
+}
+
+#ggMobileRC02 .mobJumpReadyRC050 .mobJumpIconRC050{
+ animation:mobPortalSpin050 3s linear infinite;
+}
+
+#ggMobileRC02 .mobArsenalItem.mobJumpRC050{
+ opacity:1;
+}
+
+
+#ggMobileRC02 .mobPortalTextureRC051{
+ position:absolute!important;
+ inset:5%!important;
+ border:3px solid #728ca5!important;
+ border-radius:50%!important;
+ background:
+ repeating-conic-gradient(
+ #8299ad 0deg 12deg,
+ transparent 12deg 45deg
+ ) border-box,
+ radial-gradient(circle,
+ #d1f8ff 0%,
+ #328edb 22%,
+ #153d79 48%,
+ #081829 65%)!important;
+ box-shadow:
+ inset 0 0 0 3px #172b41,
+ inset 0 0 10px #4bcaff!important;
+ animation:none!important;
+}
+
+#ggMobileRC02 .mobPortalTextureRC051::before{
+ content:'';
+ position:absolute;
+ inset:17%;
+ border:2px dashed #83dcff;
+ border-radius:50%;
+}
+
+#ggMobileRC02 .mobJumpReadyRC050
+.mobPortalTextureRC051::before{
+ animation:mobPortalSpin050 2s linear infinite;
+}
+
+#ggMobileRC02 .mobJumpRC050:not(.mobJumpReadyRC050){
+ filter:saturate(.25);
+}
+
+#ggMobileRC02 .mobJumpReadyRC050{
+ filter:none;
+}
+

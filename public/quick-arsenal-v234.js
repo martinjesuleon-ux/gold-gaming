@@ -40,7 +40,7 @@
  function equippedExtras(p){return new Set([...(p?.cpus||[]),...(p?.robot?['repair']:[]),...(p?.launcher?[p.launcher]:[])]);}
  function visibleItems(group,p){if(group[0]==='ability')return group[3].filter(x=>x[0]==='menu:Habilidades'||(x[0]==='admin-kami'?p?.godAllowed:abilityAvailable169(x[0],p)));return group[0]==='cpu'?group[3].filter(x=>equippedExtras(p).has(x[0])).concat(group[3].length?[...['ISH-01','SMB-01'].filter(x=>equippedExtras(p).has(x)).map(x=>items.get(x))]:[]):group[3];}
  function technologyStatus(id,p,now){const t=p?.technologies?.[id];return {active:Math.max(0,(Number(t?.until)||0)-now),cooldown:Math.max(0,(Number(t?.readyAt)||0)-now)};}
- function cooldown(id,p,now){if(id==='RSB-75')return Math.max(0,root.gg164RsbRemaining?.()||0);let until=0;if(items.get(id)?.[2]==='technology')return technologyStatus(id,p,now).cooldown;if(items.get(id)?.[2]==='ability')return abilityStatus169(id,p,now).cooldown;if(['R-310','PLT-2026','PLT-2021','PLT-3030'].includes(id))until=p?.rocketUntil;else if(['PLD-8','DCR-250','R-IC3'].includes(id))until=p?.ordnanceUntil?.[id];else if(['ECO-10','SAR-01','SAR-02','HSTRM-01','UBR-100','CBR','RL-LB1','HST-1','HST-2'].includes(id))until=p?.ordnanceUntil?.hellstorm;else if(id==='EMP')until=p?.empReadyAt??p?.empUntil;else if(['ISH-01','SMB-01'].includes(id))until=p?.specialReady?.[id];else if(['ACM-01','DDM-01','SABM-01','SLM-01','EMPM-01'].includes(id))until=p?.mineUntil;else if(id==='AROL-X')until=p?.rocketUntil;else if(id?.startsWith('formation:'))until=p?.formationReadyAt;return Math.max(0,(Number(until)||0)-now);}
+ function cooldown(id,p,now){if(id==='RSB-75')return Math.max(0,root.gg164RsbRemaining?.()||0);let until=0;if(items.get(id)?.[2]==='technology')return technologyStatus(id,p,now).cooldown;if(items.get(id)?.[2]==='ability')return abilityStatus169(id,p,now).cooldown;if(['R-310','PLT-2026','PLT-2021','PLT-3030'].includes(id))return root.ggRocketRemainingRC05?.(id)||0;else if(['PLD-8','DCR-250','R-IC3'].includes(id))until=p?.ordnanceUntil?.[id];else if(['ECO-10','SAR-01','SAR-02','HSTRM-01','UBR-100','CBR','RL-LB1','HST-1','HST-2'].includes(id))until=p?.ordnanceUntil?.hellstorm;else if(id==='EMP')until=p?.empReadyAt??p?.empUntil;else if(['ISH-01','SMB-01'].includes(id))until=p?.specialReady?.[id];else if(['ACM-01','DDM-01','SABM-01','SLM-01','EMPM-01'].includes(id))until=p?.mineUntil;else if(id==='AROL-X')until=p?.rocketUntil;else if(id?.startsWith('formation:'))until=p?.formationReadyAt;return Math.max(0,(Number(until)||0)-now);}
  const defaults=['fire','LCB-10','MCB-25','MCB-50','UCB-100','SAB-50','RSB-75','R-310','PLT-2026','PLT-2021','PLT-3030','PLD-8','DCR-250','R-IC3','ECO-10','SAR-01','SAR-02','HSTRM-01','UBR-100','CBR'];
  function validate(value){return Array.isArray(value)&&value.length===20&&value.every(x=>x===null||items.has(x))?[...value]:[...defaults];}
  function assign(value,index,id,from=null){const next=validate(value);if(!Number.isInteger(index)||index<0||index>=20||!(id===null||items.has(id)))return next;if(from!==null){if(!Number.isInteger(from)||from<0||from>=20||next[from]!==id)return next;next[from]=next[index];}next[index]=id;return next;}
@@ -58,8 +58,8 @@
   const mk=(tag,cls,text)=>{const n=d.createElement(tag);if(cls)n.className=cls;if(text!=null)n.textContent=text;return n;};
   const btn=(cls,label)=>{const b=mk('button',cls);b.type='button';b.title=label;b.setAttribute('aria-label',label);return b;};
   const wrap=mk('section','gg-quick-wrap'),expanded=mk('section','gg-quick-expanded'),tray=mk('div','gg-quick-tray'),categories=mk('div','gg-quick-categories'),bar=mk('div','gg-quick-bar gg-slots'),toggle=btn('gg-quick-toggle','Desplegar arsenal'),hint=mk('small','gg-quick-hint','Arrastra un objeto a una ranura. Clic: usar · Shift+clic: asignar.'),notice=mk('div','gg-quick-status');
-  notice.setAttribute('role','status');toggle.textContent='▴';toggle.setAttribute('aria-expanded','false');expanded.hidden=true;expanded.append(tray,categories,hint);wrap.append(expanded,bar,premium,toggle,notice);panel.insertBefore(wrap,source);
-  let account=null,slots=[...defaults],group=0,drag=null,chosen=null,inventory={},open=false,extraStamp='';const toggling=new Set();
+  notice.setAttribute('role','status');toggle.textContent='\u25be';toggle.setAttribute('aria-expanded','true');expanded.hidden=false;expanded.append(tray,categories,hint);wrap.append(expanded,bar,premium,toggle,notice);panel.insertBefore(wrap,source);
+  let account=null,slots=[...defaults],group=0,drag=null,chosen=null,inventory={},open=true,extraStamp='';const toggling=new Set();
   const buttons=[],categoryButtons=[],trayButtons=new Map();
   let noticeTimer;const say=t=>{notice.textContent=t;clearTimeout(noticeTimer);noticeTimer=setTimeout(()=>notice.textContent='',3500);};
   function persist(){if(account&&!save(root.localStorage,account,slots))say('No se pudo guardar la configuración en este navegador');}
@@ -101,7 +101,11 @@
    if(b.dataset.iconStamp===stamp)return;b.dataset.iconStamp=stamp;b.replaceChildren();
    if(!item){b.append(mk('span','gg-quick-icon','+'));return;}
    const category=item[2],code=id==='repair'?(root.gg15Pilot?.()?.robot||'REP-1'):id.split(':').at(-1);let art;
-   if(id.startsWith('formation:')&&root.ggGraphics161){art=mk('canvas');art.width=64;art.height=44;const c=art.getContext('2d');if(c){if(code==='drill'){c.translate(32,29);c.scale(.145,.145);c.fillStyle='#67c8f3';c.beginPath();c.moveTo(0,-30);c.lineTo(22,18);c.lineTo(0,9);c.lineTo(-22,18);c.closePath();c.fill();c.fillStyle='#f8d57a';for(const q of root.ggGraphics161.formationOffsets(10,code))c.fillRect(q.y-10,-q.x-10,20,20);}else{const pts=root.ggGraphics161.formationOffsets(10,code),left=Math.min(-28,...pts.map(q=>q.y)),right=Math.max(28,...pts.map(q=>q.y)),top=Math.min(-30,...pts.map(q=>-q.x)),bottom=Math.max(22,...pts.map(q=>-q.x)),scale=Math.min(52/(right-left),35/(bottom-top));c.translate(32-(left+right)*scale/2,22-(top+bottom)*scale/2);c.scale(scale,scale);c.fillStyle='#67c8f3';c.beginPath();c.moveTo(0,-30);c.lineTo(22,18);c.lineTo(0,9);c.lineTo(-22,18);c.closePath();c.fill();c.fillStyle='#f8d57a';for(const q of pts)c.fillRect(q.y-8,-q.x-8,16,16);}}}
+   /* RC84.7.7 formation quick */
+ if(id.startsWith('formation:')&&(art=root.ggFormationRetro8477?.art(code,128,88,''))){}
+ else /* RC84.7.6 formation quick icon */
+   if(id.startsWith('formation:')&&root.ggGraphics161?.paintFormation8476){art=mk('canvas');art.width=128;art.height=88;root.ggGraphics161.paintFormation8476(art.getContext('2d'),code,art.width,art.height);}
+   else if(id.startsWith('formation:')&&root.ggGraphics161){art=mk('canvas');art.width=64;art.height=44;const c=art.getContext('2d');if(c){if(code==='drill'){c.translate(32,29);c.scale(.145,.145);c.fillStyle='#67c8f3';c.beginPath();c.moveTo(0,-30);c.lineTo(22,18);c.lineTo(0,9);c.lineTo(-22,18);c.closePath();c.fill();c.fillStyle='#f8d57a';for(const q of root.ggGraphics161.formationOffsets(10,code))c.fillRect(q.y-10,-q.x-10,20,20);}else{const pts=root.ggGraphics161.formationOffsets(10,code),left=Math.min(-28,...pts.map(q=>q.y)),right=Math.max(28,...pts.map(q=>q.y)),top=Math.min(-30,...pts.map(q=>-q.x)),bottom=Math.max(22,...pts.map(q=>-q.x)),scale=Math.min(52/(right-left),35/(bottom-top));c.translate(32-(left+right)*scale/2,22-(top+bottom)*scale/2);c.scale(scale,scale);c.fillStyle='#67c8f3';c.beginPath();c.moveTo(0,-30);c.lineTo(22,18);c.lineTo(0,9);c.lineTo(-22,18);c.closePath();c.fill();c.fillStyle='#f8d57a';for(const q of pts)c.fillRect(q.y-8,-q.x-8,16,16);}}}
    else if(category==='petAction'){
     art=mk('span','gg-pet-shortcut');
     const moduleIcon=item[3].length>1?root.ggShopVisual?.art('petGear',{id:item[3]}):null;
@@ -110,6 +114,7 @@
    else if(category==='technology'){art=root.gg153TechArt?.(code,item[1]);}
    else if(category==='ability'){art=abilityArt169(code);}
    else if(category){art=root.ggShopVisual?.art(category,{id:code})||combatArt(category,code);}
+   if(id.startsWith('formation:')&&art?.tagName==='CANVAS'){const local=root.ggLocalPack,key='shop:formations:'+code;if(local?.has(key))local.paintArt(art.getContext('2d'),key,art.width,art.height);}
    if(art){art.setAttribute('aria-hidden','true');art.removeAttribute('role');art.removeAttribute('aria-label');b.append(art);}else b.append(mk('span','gg-quick-icon',id==='fire'?'✴':id.startsWith('menu:')?'◈':'⬡'));
    b.append(mk('span','gg-quick-code',item[1]),mk('span','gg-quick-count'),mk('span','gg-quick-cool'),mk('span','gg-quick-state'));
   }
@@ -118,7 +123,23 @@
    const count=b.querySelector('.gg-quick-count');if(count&&count.textContent!==qty)count.textContent=qty;
    const toggle=item?.[3]==='toggle',passive=item?.[3]==='passive',equipped=equippedExtras(pilot).has(id),cpuItem=groups.find(g=>g[0]==='cpu')[3].some(x=>x[0]===id)||['ISH-01','SMB-01'].includes(id),active=!!(toggle&&pilot?.cpuStates?.[id])||(passive&&equipped)||(id?.startsWith('CLO4K-')&&equipped&&pilot?.cloaked)||(id==='ISH-01'&&equipped&&pilot?.ishUntil>Date.now())||!!src?.classList.contains('active')||(id?.startsWith('formation:')&&pilot?.formation===id.slice(10))||(id==='repair'&&!!(pilot?.repairOn||pilot?.cpuStates?.['NC-RRB']));
    const isTech=item?.[2]==='technology',isAbility=item?.[2]==='ability',timed=isTech||isAbility,tech=isAbility?abilityStatus169(id,pilot,Date.now()):technologyStatus(id,pilot,Date.now()),abilityMissing=isAbility&&!abilityAvailable169(id,pilot),techEmpty=isTech&&Number(stock??0)<=0;b.classList.toggle('active',!!active||(timed&&tech.active>0&&!abilityMissing));b.classList.toggle('gg-quick-unavailable',!!cpuItem&&!equipped||techEmpty||abilityMissing||isAbility&&tech.jam>0);const status=b.querySelector('.gg-quick-state'),stateText=isAbility?(abilityMissing?'NO EQUIP.':tech.jam>0?'JAM-X':tech.active>0?'ACTIVA':tech.cooldown>0?'RECARGA':'LISTA'):cpuItem?(!equipped?'NO EQUIP.':passive?'PASIVO':toggle?(active?'ON':'OFF'):id==='repair'?(pilot?.cpuStates?.['NC-RRB']?'AUTO':active?'ON':'MANUAL'):''):'';if(status&&status.textContent!==stateText)status.textContent=stateText;const cd=abilityMissing?0:isAbility&&tech.jam>0?tech.jam:timed&&tech.active>0?tech.active:cooldown(id,pilot,Date.now()),cdNode=b.querySelector('.gg-quick-cool');if(cdNode){const seconds=cd>0?String(Math.ceil(cd/1000)):'';if(cdNode.textContent!==seconds)cdNode.textContent=seconds;b.classList.toggle('gg-quick-recharging',cd>0&&!(timed&&tech.active>0));}b.classList.toggle('gg-quick-chosen',chosen===id&&!!id);const missile=['rockets','specialRockets','launcherAmmo'].includes(item?.[2]);if(missile)b.setAttribute('aria-pressed',String(active));else b.removeAttribute('aria-pressed');const armed=missile&&active;b.style.outline=armed?'2px solid #f2ba58':'';b.style.outlineOffset=armed?'-2px':'';
-   const label=item?(id==='repair'&&pilot?.robot?pilot.robot+' · '+item[1]:src?.title||item[1])+(stateText?' · '+stateText:'')+(cd>0?' · '+(timed&&tech.active>0?'Activa ':'Recarga ')+Math.ceil(cd/1000)+' s':'')+(techEmpty?' · Sin unidades':''):'Ranura vacía';if(b.title!==label)b.title=label;b.setAttribute('aria-label',label);
+   
+if(b.classList.contains('mobAction')||b.classList.contains('mobArsenalItem')){
+ 
+b.classList.toggle('mobSelectedRC046',!!id&&!!active);
+const remaining=Math.max(0,Number(cd)||0);
+
+ const running=!!(timed&&tech.active>0);
+ b.classList.toggle('mobCoolingRC045',remaining>0&&!running);
+ b.classList.toggle('mobActiveRC045',remaining>0&&running);
+ b.classList.toggle('mobEmptyRC045',!!techEmpty);
+ if(remaining>0){
+  b.dataset.mobCooldown=Math.ceil(remaining/1000)+'s';
+ }else{
+  delete b.dataset.mobCooldown;
+ }
+}
+const label=item?(id==='repair'&&pilot?.robot?pilot.robot+' · '+item[1]:src?.title||item[1])+(stateText?' · '+stateText:'')+(cd>0?' · '+(timed&&tech.active>0?'Activa ':'Recarga ')+Math.ceil(cd/1000)+' s':'')+(techEmpty?' · Sin unidades':''):'Ranura vacía';if(b.title!==label)b.title=label;b.setAttribute('aria-label',label);
   }
   function refresh(){const stamp=equipmentStamp169(root.gg15Pilot?.());if(open&&['cpu','ability'].includes(groups[group][0])&&stamp!==extraStamp){extraStamp=stamp;buildTray();return;}for(let i=0;i<20;i++)paint(buttons[i],slots[i]);for(const [id,b] of trayButtons)paint(b,id);}
   function slotLabel(i){return i<10?'Ranura '+(i+1):'Ranura Premium '+(i-9);}function useSlot(i){if(!Number.isInteger(i)||i<0||i>=20||i>=10&&premium.hidden)return;return use(slots[i],true);}function change(index,id,from=null){if(index>=10&&premium.hidden||from!==null&&from>=10&&premium.hidden)return;slots=assign(slots,index,id,from);chosen=null;persist();refresh();say(slotLabel(index)+' configurada');}
@@ -136,13 +157,123 @@
   groups.forEach((g,i)=>{const b=btn('gg-quick-category',g[1]);b.textContent=g[2];b.onclick=()=>{group=i;chosen=null;buildTray();};categoryButtons.push(b);categories.append(b);});
   const reset=btn('gg-quick-reset','Restaurar ranuras originales');reset.textContent='Restaurar';reset.onclick=()=>{slots=[...defaults];chosen=null;persist();refresh();say('Ranuras restauradas');};hint.replaceChildren(reset);reset.title='Restaurar ranuras originales · Arrastrar para asignar · Clic derecho para vaciar';
   toggle.onclick=()=>{open=!open;expanded.hidden=!open;toggle.textContent=open?'▾':'▴';toggle.setAttribute('aria-expanded',String(open));if(!open){chosen=null;end();refresh();}else buildTray();};
-  root.ggQuickArsenal={refresh,nameAt:i=>items.get(slots[i])?.[1]||'Ranura vacía',useSlot};
+  root.ggQuickArsenal={
+
+mobilePaintRC02:(b,id)=>{
+ if(id!=='mobile:jump'){
+  b.classList.remove('mobJumpRC050');
+  return paint(b,id);
+ }
+
+ b.classList.add('mobJumpRC050');
+ b.classList.remove('mobCoolingRC045','mobActiveRC045','mobSelectedRC046');
+ b.innerHTML='<span class="mobJumpIconRC050 mobPortalTextureRC051"></span>';
+ b.title='Salto de portal';
+
+ const ready=!!root.ggMobilePortalRC050?.();
+ b.classList.toggle('mobJumpReadyRC050',ready);
+ b.style.outline='';
+},
+
+mobileGroupsRC03:()=>[
+ ...groups.map((g,i)=>({
+  index:i,name:g[1],short:g[2]
+ })),
+ {index:groups.length,name:'Navegacion',short:'SALTO'}
+],
+
+mobileItemsRC03:i=>{
+ if(i===groups.length){
+  return [{id:'mobile:jump',name:'Salto de portal'}];
+ }
+
+ return visibleItems(groups[i],root.gg15Pilot?.()).map(([id])=>({
+  id,name:items.get(id)?.[1]||id
+ }));
+},
+
+mobileAccountRC03:()=>account,
+
+mobileNameRC03:id=>id==='mobile:jump'
+ ?'Salto de portal'
+ :items.get(id)?.[1]||id,
+
+mobileUseRC02:id=>{
+ if(id==='mobile:jump'){
+  return root.ggMobileJumpRC050?.();
+ }
+ return use(id,true);
+},
+
+refresh,nameAt:i=>items.get(slots[i])?.[1]||'Ranura vacía',useSlot};
   root.addEventListener('gg13:inventory',e=>{const id=e.detail?.accountId;if(id!==account){account=id||null;slots=load(root.localStorage,account);chosen=null;end();}inventory=Object.fromEntries((e.detail?.ammo||[]).map(a=>[a.code,a.quantity]));refresh();});
 
   root.addEventListener('gg:visualTheme',refresh);root.addEventListener('gg:localPack',refresh);root.addEventListener('gg18:abilityState',refresh);
   // Keep technology countdowns current even while the pilot is idle.
   setInterval(()=>{if(d.hidden||!root.ggArsenalCanUse?.())return;for(let i=0;i<20;i++)if(['technology','ability'].includes(items.get(slots[i])?.[2])||slots[i]==='RSB-75')paint(buttons[i],slots[i]);if(open&&['tech','ability','laser'].includes(groups[group][0]))for(const [id,b] of trayButtons)if(['technology','ability'].includes(items.get(id)?.[2])||id==='RSB-75')paint(b,id);},500);
-  refresh();root.ggArsenalKeys?.decorate();
+  buildTray();root.ggArsenalKeys?.decorate();
  }
  if(d.readyState==='loading')d.addEventListener('DOMContentLoaded',init);else init();
 })(typeof window==='undefined'?globalThis:window);
+
+// GG_RC8496_ARSENAL_UP: expansion is out of flow; keep the actual combat bars inside the viewport.
+(function(){
+ function start(){
+  const panel=document.querySelector('#hud .arsenal[data-quick-arsenal=true]'),wrap=panel?.querySelector('.gg-quick-wrap');
+  if(!panel||!wrap)return;
+  const bar=wrap.querySelector('.gg-quick-bar'),premium=wrap.querySelector('.gg-premium-slots'),tray=wrap.querySelector('.gg-quick-tray');let frame=0;
+
+
+  function fit(){
+   frame=0;
+
+   if(document.documentElement.dataset.ggDevice==='mobile')return;
+   if(panel.hidden||!bar)return;
+
+   const toggle=wrap.querySelector('.gg-quick-toggle');
+   const handle=panel.querySelector(
+    ':scope > .gg213-resize[data-edge="se"]'
+   );
+   const grip=panel.querySelector(
+    ':scope > .ggMoveRC058C'
+   );
+
+   if(!toggle)return;
+
+   const pr=panel.getBoundingClientRect();
+   const tr=toggle.getBoundingClientRect();
+
+   if(!tr.width||!pr.width)return;
+
+   const x=Math.round(tr.left-pr.left)+'px';
+
+   function place(el,top){
+    if(!el)return;
+    const y=Math.round(top-pr.top)+'px';
+
+    if(el.style.left!==x){
+     el.style.setProperty('left',x,'important');
+    }
+
+    if(el.style.top!==y){
+     el.style.setProperty('top',y,'important');
+    }
+   }
+
+   place(handle,tr.bottom+3);
+   place(grip,tr.top-29);
+  }
+
+  function queue(){if(!frame)frame=requestAnimationFrame(fit);}
+  if(typeof ResizeObserver==='function'){const ro=new ResizeObserver(queue);ro.observe(panel);ro.observe(wrap);if(bar)ro.observe(bar);if(premium)ro.observe(premium);}
+  if(typeof MutationObserver==='function'){const mo=new MutationObserver(queue);mo.observe(panel,{attributes:true,attributeFilter:['style','hidden','class']});if(premium)mo.observe(premium,{attributes:true,attributeFilter:['hidden']});}
+  if(tray)tray.addEventListener('wheel',e=>{
+   if(tray.scrollWidth<=tray.clientWidth)return;
+   const delta=Math.abs(e.deltaX)>Math.abs(e.deltaY)?e.deltaX:e.deltaY;
+   if(!delta)return;e.preventDefault();e.stopPropagation();tray.scrollLeft+=delta*(e.deltaMode===1?16:1);
+  },{passive:false});
+  window.addEventListener('resize',queue);queue();
+ }
+ if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',start,{once:true});else start();
+})();
+

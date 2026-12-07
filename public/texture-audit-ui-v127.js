@@ -297,7 +297,8 @@
    req.onsuccess=()=>{const db=req.result,tx=db.transaction('packs','readonly'),get=tx.objectStore('packs').get('classic');tx.oncomplete=()=>{db.close();resolve(get.result);};tx.onerror=()=>{db.close();reject(tx.error);};};
   });
  }
- function setPack(data){if(data?.merge===true||data?.version!==1||!Array.isArray(data.assets)||!data.assets.length)throw Error('Selecciona el MOD completo, no un complemento.');pack=data;edits.clear();renderCatalog();note('MOD cargado: '+data.assets.length+' recursos; atlas '+(data.atlas?'conservado':'no incluido')+'.');}
+ function setPack(data){if(data?.merge===true||data?.version!==1||!Array.isArray(data.assets) )throw Error('Selecciona el MOD completo, no un complemento.');pack=data;edits.clear();renderCatalog();note('MOD cargado: '+data.assets.length+' recursos; atlas '+(data.atlas?'conservado':'no incluido')+'.');}
+ $('new-pack').onclick=()=>{if(edits.size&&!confirm('Descartar cambios pendientes y crear MOD nuevo?'))return;setPack({version:1,assets:[]});};
  $('stored').onclick=async()=>{try{setPack(await readStore());}catch(e){note('No se pudo leer el MOD guardado: '+e.message+' Selecciona tu archivo .ggmod completo.');}};
  $('mod').onchange=async()=>{try{if($('mod').files[0])setPack(JSON.parse(await $('mod').files[0].text()));}catch(e){note(e.message);}};
  $('archives').onchange=async()=>{const token=++archiveToken;try{

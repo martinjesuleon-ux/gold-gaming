@@ -1,0 +1,171 @@
+#ggCommandCenter{
+ position:fixed;
+ inset:0;
+ z-index:2147483000;
+ background:radial-gradient(ellipse at top,#253044,#080c14 70%);
+ color:#eee;
+ overflow:auto;
+ box-sizing:border-box;
+ font-family:Arial,sans-serif;
+}
+#ggCommandCenter *{box-sizing:border-box}
+#ggCommandCenter header{
+ display:flex;
+ justify-content:space-between;
+ align-items:center;
+ padding:14px 24px;
+ background:#080c14;
+ border-bottom:1px solid #96763c;
+ color:#e8c574;
+}
+#ggCommandCenter main{
+ width:min(1100px,95%);
+ margin:18px auto;
+ padding:18px;
+ border:1px solid #675331;
+ border-radius:12px;
+ background:#101722;
+}
+#ggCommandCenter h1{
+ color:#e8c574;
+ font-size:24px;
+ margin:0 0 10px;
+}
+#ggCommandCenter h2{
+ color:#e8c574;
+ font-size:14px;
+ margin:16px 0 8px;
+}
+#ggCommandCenter button{
+ color:#eee;
+ background:#182230;
+ border:1px solid #465568;
+ border-radius:8px;
+ padding:12px;
+ cursor:pointer;
+}
+#ggCommandCenter button.selected{
+ border:2px solid #e8c574;
+ background:#342b1c;
+}
+#ggCommandCenter .ccModes{
+ display:grid;
+ grid-template-columns:repeat(3,minmax(0,1fr));
+ gap:12px;
+}
+#ggCommandCenter .ccModes img{
+ width:100%;
+ height:clamp(90px,26vh,260px);
+ object-fit:contain;
+ display:block;
+}
+#ggCommandCenter strong,
+#ggCommandCenter small{display:block}
+#ggCommandCenter small{
+ color:#b3bdcb;
+ margin-top:5px;
+}
+#ggCommandCenter .ccDevices{
+ display:grid;
+ grid-template-columns:1fr 1fr;
+ gap:10px;
+}
+#ggCommandCenter #ccPlay{
+ width:100%;
+ margin-top:16px;
+ background:#d6b15c;
+ color:#101010;
+ font-size:18px;
+ font-weight:bold;
+}
+#ggCommandCenter progress{width:100%}
+#ggCommandCenter [hidden]{display:none!important}
+#ggCommandCenter button:disabled{opacity:.5}
+@media(max-height:500px){
+ #ggCommandCenter header{padding:6px 12px}
+ #ggCommandCenter main{margin:5px auto;padding:8px}
+ #ggCommandCenter h1{font-size:16px}
+ #ggCommandCenter h2{margin:6px 0}
+ #ggCommandCenter button{padding:6px}
+ #ggCommandCenter #ccPlay{margin-top:8px}
+}
+
+#ggCommandCenter main{
+ width:calc(100% - 32px);
+ max-width:none;
+ margin:12px auto;
+ background:transparent;
+ border:0;
+ padding:4px;
+}
+#ggCommandCenter header{
+ position:relative;
+ inset:auto;
+ height:auto;
+ min-height:48px;
+}
+#ggCommandCenter .ccOverview{
+ display:grid;
+ grid-template-columns:1.2fr 1.2fr 1fr;
+ gap:12px;
+}
+#ggCommandCenter article{
+ background:linear-gradient(135deg,#152132,#0b111c);
+ border:1px solid #374356;
+ border-radius:10px;
+ padding:14px;
+}
+#ggCommandCenter .ccOverview article{
+ min-height:130px;
+}
+#ggCommandCenter article h2{
+ margin:0 0 12px;
+}
+#ggCommandCenter .ccStatLine{
+ display:flex;
+ justify-content:space-between;
+ gap:10px;
+ padding:6px 0;
+ border-bottom:1px solid #ffffff0b;
+}
+#ggCommandCenter .ccStatLine b{
+ color:#e8c574;
+}
+#ggCommandCenter .ccModes img{
+ height:clamp(75px,18vh,180px);
+}
+#ggCommandCenter .ccModes button[data-mode="pvp"]{
+ background:radial-gradient(ellipse,#632e2a,#151924);
+}
+#ggCommandCenter .ccWeek{
+ display:grid;
+ grid-template-columns:repeat(7,minmax(0,1fr));
+ gap:8px;
+}
+#ggCommandCenter .ccWeek article{
+ text-align:center;
+ min-height:65px;
+ font-size:11px;
+ color:#c5b383;
+}
+#ggCommandCenter .ccBottom{
+ display:grid;
+ grid-template-columns:repeat(5,minmax(0,1fr));
+ gap:12px;
+ margin-top:14px;
+}
+#ggCommandCenter .ccBottom article{
+ min-height:140px;
+ font-size:12px;
+}
+@media(max-width:850px){
+ #ggCommandCenter .ccOverview{
+ grid-template-columns:repeat(2,minmax(0,1fr));
+ }
+ #ggCommandCenter .ccBottom{
+ grid-template-columns:repeat(2,minmax(0,1fr));
+ }
+ #ggCommandCenter .ccWeek{
+ grid-template-columns:repeat(4,minmax(0,1fr));
+ }
+}

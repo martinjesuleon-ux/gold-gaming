@@ -36,6 +36,8 @@
   }
   g.beginPath();g.moveTo(-17,-16);g.lineTo(17,-16);g.lineTo(15,8);g.lineTo(0,20);g.lineTo(-15,8);g.closePath();
   g.fillStyle='#111a23';g.fill();g.strokeStyle=metal;g.lineWidth=2.5;g.stroke();
+  // GG: insignia de propietario independiente de los rangos militares.
+  if(rank===23){g.fillStyle=metal;g.font='bold 14px sans-serif';g.textAlign='center';g.textBaseline='middle';g.fillText('ADM',0,0);g.fillRect(-8,10,16,2);cache.set(rank,c);return c;}
   const grade=(rank-1)%3+1;
   if(rank>=17&&rank<=21){
    const positions={
@@ -79,6 +81,8 @@
   companyCache.set(id,c);return c;
  }
  function drawBadge(ctx,image,rank,x,y,time){
+  const local=root.ggLocalPack,key='ui:rank:'+Number(rank);
+  if(Number(rank)===23&&local?.has(key)&&local.drawRC81){ctx.save();try{ctx.translate(x+9,y+9);if(local.drawRC81(ctx,key,{width:18,height:18}))return;}finally{ctx.restore();}}
   const width=18*image.width/image.height;
   ctx.drawImage(image,x+(18-width)/2,y,width,18);
   if(Number(rank)<13||Number(rank)>21)return;
@@ -88,7 +92,7 @@
   ctx.save();ctx.globalCompositeOperation='lighter';ctx.globalAlpha=Math.sin(f*Math.PI)*.7;
   ctx.fillStyle='#fff0b5';star(ctx,x+3+12*f,y+5,2.7);ctx.restore();
  }
- function icon(rank){const c=document.createElement('canvas');c.height=48;c.width=Number(rank)===21?72:48;c.className='gg-rank-icon';if(Number(rank)===21)c.style.width='33px';c.setAttribute('role','img');c.setAttribute('aria-label',names[rank]||'Rango sin consultar');const img=badge(rank);if(img)c.getContext('2d').drawImage(img,0,0);return c;}
+ function icon(rank){const c=document.createElement('canvas');c.height=48;c.width=Number(rank)===21?72:48;c.className='gg-rank-icon';if(Number(rank)===21)c.style.width='33px';c.setAttribute('role','img');c.setAttribute('aria-label',names[rank]||'Rango sin consultar');c.title=names[rank]||'Rango sin consultar';const img=badge(rank);if(img)c.getContext('2d').drawImage(img,0,0);const local=root.ggLocalPack,key='ui:rank:'+Number(rank);if(Number(rank)===23&&local?.has(key))local.paintArt(c.getContext('2d'),key,c.width,c.height);return c;}
  function list(current){const out=document.createElement('div');out.className='gg-rank-list';for(let i=1;i<names.length;i++){const row=document.createElement('div');row.className='gg-rank-row';row.dataset.current=String(Number(current)===i);const label=document.createElement('span');label.textContent=names[i];row.append(icon(i),label);out.append(row);}return out;}
  const gateOrder=['alpha','beta','gamma','delta','epsilon','zeta','kappa','lambda','hades'];
  function gateMarks(completed,preferred,preview=false){

@@ -1661,6 +1661,150 @@
       "ship": "vengeance",
       "price": 150000,
       "currency": "uridium"
+    },
+    {
+      "id": "Surgeon",
+      "name": "Surgeon",
+      "ship": "goliath",
+      "price": null,
+      "currency": null,
+      "acquisition": "admin"
+    },
+    {
+      "id": "Surgeon-Cicada",
+      "name": "Surgeon Cicada",
+      "ship": "goliath",
+      "price": null,
+      "currency": null,
+      "acquisition": "admin"
+    },
+    {
+      "id": "Surgeon-Locust",
+      "name": "Surgeon Locust",
+      "ship": "goliath",
+      "price": null,
+      "currency": null,
+      "acquisition": "admin"
+    },
+    {
+      "id": "Champion-argon",
+      "name": "Goliath Champion · Argon",
+      "ship": "goliath",
+      "price": null,
+      "currency": null,
+      "acquisition": "admin"
+    },
+    {
+      "id": "Champion-dusklight",
+      "name": "Goliath Champion · Dusklight",
+      "ship": "goliath",
+      "price": null,
+      "currency": null,
+      "acquisition": "admin"
+    },
+    {
+      "id": "Champion-lava",
+      "name": "Goliath Champion · Lava",
+      "ship": "goliath",
+      "price": null,
+      "currency": null,
+      "acquisition": "admin"
+    },
+    {
+      "id": "Champion-legend",
+      "name": "Goliath Champion · Legend",
+      "ship": "goliath",
+      "price": null,
+      "currency": null,
+      "acquisition": "admin"
+    },
+    {
+      "id": "aegis-eic",
+      "name": "Aegis EIC",
+      "ship": "aegis",
+      "price": null,
+      "currency": "uridium",
+      "bonus": {}
+    },
+    {
+      "id": "aegis-vru",
+      "name": "Aegis VRU",
+      "ship": "aegis",
+      "price": null,
+      "currency": "uridium",
+      "bonus": {}
+    },
+    {
+      "id": "citadel-eic",
+      "name": "Citadel EIC",
+      "ship": "citadel",
+      "price": null,
+      "currency": "uridium",
+      "bonus": {}
+    },
+    {
+      "id": "citadel-vru",
+      "name": "Citadel VRU",
+      "ship": "citadel",
+      "price": null,
+      "currency": "uridium",
+      "bonus": {}
+    },
+    {
+      "id": "spearhead-eic",
+      "name": "Spearhead EIC",
+      "ship": "spearhead",
+      "price": null,
+      "currency": "uridium",
+      "bonus": {}
+    },
+    {
+      "id": "spearhead-vru",
+      "name": "Spearhead VRU",
+      "ship": "spearhead",
+      "price": null,
+      "currency": "uridium",
+      "bonus": {}
+    },
+    {
+      "id": "Solemn",
+      "name": "Bigboy Solemn",
+      "ship": "bigboy",
+      "price": null,
+      "currency": "uridium",
+      "bonus": {}
+    },
+    {
+      "id": "Razer",
+      "name": "Goliath Razer",
+      "ship": "goliath",
+      "price": null,
+      "currency": "uridium",
+      "bonus": {}
+    },
+    {
+      "id": "Peacemaker",
+      "name": "Goliath Peacemaker",
+      "ship": "goliath",
+      "price": null,
+      "currency": "uridium",
+      "bonus": {}
+    },
+    {
+      "id": "Sovereign",
+      "name": "Goliath Sovereign",
+      "ship": "goliath",
+      "price": null,
+      "currency": "uridium",
+      "bonus": {}
+    },
+    {
+      "id": "Vanquisher",
+      "name": "Goliath Vanquisher",
+      "ship": "goliath",
+      "price": null,
+      "currency": "uridium",
+      "bonus": {}
     }
   ],
   "cpus": [

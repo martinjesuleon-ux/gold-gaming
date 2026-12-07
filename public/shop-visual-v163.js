@@ -71,23 +71,76 @@ function stats(p){const result=[];for(const [k,label] of Object.entries(names)){
   c.fillStyle='#dbe8ef';c.font='9px system-ui';c.textAlign='center';c.fillText(id,0,42);return true;
  }
 
-function art(category,p,textureFallback=false){
+// GG_RC8500_TEXTURES
+const shopShip8500={"champion-usa":"f0034","solace":"f0036","diminisher":"f0038","spectrum":"f0040","sentinel":"f0042","goal":"f0051"};
+function selectedArt8500(category,p){
+ const id=String(p?.id||'').toLowerCase();
+ if(category==='designs'&&(!p.ship||String(p.ship).toLowerCase()==='goliath')&&window.ggVisualTheme?.current()==='classic'&&shopShip8500[id])return {id:shopShip8500[id],atlas:true};
+ if(id==='xenomit'||id==='xenomita')return {id:'f7072'};
+ if(id==='r-ic3')return {id:'f0949'};
+ if(id==='battle-repair')return {id:'f6597'};
+ if(category==='pet'&&id==='pet-10')return {id:'f7017'};
+ return null;
+}
+function suppliedShop8500(category,p,artInfo,forceGold){
+ const img=new Image(),url='./retro/rc8500/'+artInfo.id+'.png?v=8500';
+ if(!artInfo.atlas){img.className='gg-item-art';img.alt=p.name||p.id;img.width=144;img.height=96;img.style.objectFit='contain';img.decoding='async';img.onerror=()=>{img.onerror=null;img.replaceWith(art(category,p,true,forceGold));};img.src=url;return img;}
+ const canvas=document.createElement('canvas');canvas.width=288;canvas.height=192;canvas.className='gg-item-art';canvas.setAttribute('role','img');canvas.setAttribute('aria-label',p.name||p.id);const c=canvas.getContext('2d');img.onload=()=>{if(c)c.drawImage(img,0,384,192,192,48,0,192,192);};img.onerror=()=>canvas.replaceWith(art(category,p,true,forceGold));img.src=url;return canvas;
+}
+function art(category,p,textureFallback=false,forceGold=false){
+ if(!textureFallback&&!forceGold){const a=selectedArt8500(category,p);if(a)return suppliedShop8500(category,p,a,forceGold);}
+ // RC84.7.7 formation generic
+ if(category==='formations'&&!forceGold){const retro8477=window.ggFormationRetro8477?.art(p.id,144,96,'Formación '+(p.name||p.id));if(retro8477)return retro8477;}
+ 
+ // RC84.7.5 Champion 2.0: prioritize approved art, also in classic mode.
+ if(!forceGold&&category==='designs'&&window.ggGraphics161?.isChampion20RC8474(p.ship||p.shipId||'goliath',p.id))return art(category,p,textureFallback,true);
+
+ const specialArt=!textureFallback&&window.ggSpecial8458?.art(category,p,()=>art(category,p,true,forceGold));if(specialArt)return specialArt;
+ // RC84.5.3 restored Spartan preview; exact historical artwork for all VANT ranks.
+ if(!forceGold&&window.ggVisualTheme?.current()==='classic'&&((category==='droneDesigns'&&String(p.id).toLowerCase()==='spartan')||(category==='drones'&&String(p.design).toLowerCase()==='spartan'))){
+  const canvas=document.createElement('canvas');canvas.width=144;canvas.height=96;canvas.className='gg-item-art';canvas.setAttribute('role','img');canvas.setAttribute('aria-label','Spartan');const c=canvas.getContext('2d');
+  if(c&&window.ggRetro845?.spartanArt(c,category,p))return canvas;
+ }
+ // RC84.5.1 normal Champion preview: same renderer and national livery as flight.
+ if(!forceGold&&category==='designs'&&String(p.ship||p.shipId||'goliath').toLowerCase()==='goliath'&&window.ggVisualTheme?.current()==='classic'&&window.ggGraphics161?.normalChampion8451(p.id)){
+  const canvas=document.createElement('canvas');canvas.width=288;canvas.height=192;canvas.className='gg-item-art';canvas.setAttribute('role','img');canvas.setAttribute('aria-label','Ilustración de '+(p.name||p.id));
+  const c=canvas.getContext('2d');if(c){const repaint=()=>{if(window.ggVisualTheme?.current()!=='classic')return;c.save();try{c.setTransform(1,0,0,1,0,0);c.clearRect(0,0,288,192);c.fillStyle='#101a24';c.fillRect(0,0,288,192);c.translate(144,96);window.ggGraphics161.drawNormalChampion8451(c,p.id,216,repaint);}finally{c.restore();}};repaint();canvas.dataset.ggTextureKey='champion:'+p.id;canvas.dataset.ggTextureStatus='retro-normal';return canvas;}
+ }
+
+ if(!forceGold&&window.ggVisualTheme?.current()==='classic'&&['ships','designs'].includes(category)){
+  const ship=String(category==='ships'?p.id:p.ship||'').toLowerCase(),skin=category==='designs'?String(p.id):'',key='sprite:classic-ship-'+ship+(skin&&skin!=='base'?':'+skin:'');
+  const local=window.ggLocalPack,atlas=window.ggLocalGoliath;
+  if(local?.has(key)&&local.paintArt){
+   const canvas=document.createElement('canvas');canvas.width=288;canvas.height=192;canvas.className='gg-item-art';canvas.setAttribute('role','img');canvas.setAttribute('aria-label','Ilustración de '+(p.name||p.id));
+   const c=canvas.getContext('2d');if(!c)return art(category,p,textureFallback,true);
+   c.fillStyle='#101a24';c.fillRect(0,0,288,192);
+   local.paintArt(c,key,288,192);return canvas;
+  }
+  if(!skin&&ship==='goliath'&&atlas?.loaded()){
+   const canvas=document.createElement('canvas');canvas.width=288;canvas.height=192;canvas.className='gg-item-art';canvas.setAttribute('role','img');canvas.setAttribute('aria-label','Ilustración de '+(p.name||p.id));const c=canvas.getContext('2d');if(c){c.fillStyle='#101a24';c.fillRect(0,0,288,192);c.translate(144,96);if(atlas.draw(c,0,false,216))return canvas;}
+  }
+  return art(category,p,textureFallback,true);
+ }
  if(!textureFallback&&window.ggVisualTheme?.current()!=='classic'&&['drones','droneDesigns'].includes(category)){
   const g=window.ggGraphics161,kind=g?.droneKind(category==='drones'?String(p.id):'iris',p.rank),color=g?.droneColor(category==='droneDesigns'?p.id:p.design),url=g?.vantTextureUrl204?.(kind,color);
   if(url){const img=document.createElement('img');img.className='gg-item-art';img.alt='Ilustración de '+(p.name||p.id);img.width=288;img.height=192;img.style.objectFit='contain';img.style.background='radial-gradient(ellipse at center,#253644,#080e18)';img.decoding='async';img.onerror=()=>{img.onerror=null;img.replaceWith(art(category,p,true));};img.src=url;return img;}
  }
- if(!textureFallback&&(window.ggVisualTheme?.current()!=='classic'||(category==='designs'&&(p.ship==='vengeance'||p.ship==='goliath'&&(p.id.endsWith(' 2.0')||p.id==='Champion'||p.id.startsWith('Champion-'))))||['nave-chile','nave-chile-esmeralda','sn_treak','fory'].includes(p.id)||(category==='ships'&&['vengeance','nostromo','nostromo-20'].includes(p.id)))&&['ships','designs'].includes(category)){
-  const g=window.ggGraphics161,model=g?.playerStyle(category==='ships'?p.id:p.ship,category==='designs'?p.id:null,true),url=model&&(g.vengeanceTextureUrl233?.(model.kind)||g.chileTextureUrl231?.(model.kind)||g.phoenixTextureUrl219?.(model.kind)||g.leonovTextureUrl217?.(model.kind)||g.goliathTextureUrl201?.(model.kind));
-  if(url){const img=document.createElement('img');img.className='gg-item-art';img.alt='Ilustración de '+(p.name||p.id);img.width=288;img.height=192;img.style.objectFit='contain';img.style.background='radial-gradient(ellipse at center,#253644,#080e18)';img.decoding='async';img.onerror=()=>{img.onerror=null;img.replaceWith(art(category,p,true));};const vengeanceFilter=g.vengeanceFinish?.(model.kind)?.[1];if(vengeanceFilter&&p.id!=='Lightning')img.style.filter=vengeanceFilter;if(model.kind.startsWith('ship-champion-surgeon:'))img.onload=()=>{
+ if(!textureFallback&&(forceGold||window.ggVisualTheme?.current()!=='classic'||(category==='designs'&&(p.ship==='vengeance'||p.ship==='goliath'&&(p.id.endsWith(' 2.0')||p.id==='Champion'||p.id.startsWith('Champion-'))))||['nave-chile','nave-chile-esmeralda','sn_treak','fory'].includes(p.id)||(category==='ships'&&['vengeance','nostromo','nostromo-20'].includes(p.id)))&&['ships','designs'].includes(category)){
+  const g=window.ggGraphics161,model=g?.playerStyle(category==='ships'?p.id:p.ship,category==='designs'?p.id:null,true,forceGold),url=model&&(g.vengeanceTextureUrl233?.(model.kind)||g.chileTextureUrl231?.(model.kind)||g.phoenixTextureUrl219?.(model.kind)||g.leonovTextureUrl217?.(model.kind)||g.goliathTextureUrl201?.(model.kind));
+  if(url){const img=document.createElement('img');img.className='gg-item-art';img.alt='Ilustración de '+(p.name||p.id);img.width=288;img.height=192;img.style.objectFit='contain';img.style.background='radial-gradient(ellipse at center,#253644,#080e18)';img.decoding='async';img.onerror=()=>{img.onerror=null;img.replaceWith(art(category,p,true,forceGold));};const vengeanceFilter=g.vengeanceFinish?.(model.kind)?.[1];if(vengeanceFilter&&p.id!=='Lightning')img.style.filter=vengeanceFilter;if(model.kind.startsWith('ship-champion-surgeon:'))img.onload=()=>{
  const art=g.championHullArt(model.kind,img);
  if(art===img)return;
  img.onload=null;img.src=art.toDataURL();
 };img.src=url;return img;}
  }
  const canvas=document.createElement('canvas');canvas.width=144;canvas.height=96;canvas.className='gg-item-art';canvas.setAttribute('role','img');canvas.setAttribute('aria-label','Ilustración de '+(p.name||p.id));const c=canvas.getContext('2d');if(!c)return canvas;
-if(!(category==='shields'||category==='lasers'&&p.id==='LF-4')&&!(category==='drones'&&(p.design||p.rank!=null))&&window.ggClassicPack?.shop(c,category,String(p.id),144,96))return canvas;
-if(category==='ships'&&String(p.id).toLowerCase()==='goliath'&&window.ggVisualTheme?.current()==='classic'&&window.ggClassicArt?.goliathPortrait){canvas.width=288;canvas.height=192;window.ggClassicArt.goliathPortrait(c,288,192);return canvas;}
-if(['ships','designs'].includes(category)&&window.ggVisualTheme?.current()!=='classic'){canvas.width=288;canvas.height=192;c.scale(2,2);}
+// RC84.3: exact shield key, per item, with async repaint and Gold fallback.
+if(!forceGold&&category==='shields'&&window.ggVisualTheme?.current()==='classic'){
+ const pack=window.ggLocalPack;
+ if(pack?.paintArt(c,'shop:shields:'+String(p.id),144,96))return canvas;
+}else if(!forceGold&&!(category==='drones'&&(p.design||p.rank!=null))&&window.ggClassicPack?.shop(c,category,String(p.id),144,96))return canvas;
+if(category==='ships'&&String(p.id).toLowerCase()==='goliath'&&!forceGold&&window.ggVisualTheme?.current()==='classic'&&window.ggClassicArt?.goliathPortrait){canvas.width=288;canvas.height=192;window.ggClassicArt.goliathPortrait(c,288,192);return canvas;}
+if(['ships','designs'].includes(category)&&(forceGold||window.ggVisualTheme?.current()!=='classic')){canvas.width=288;canvas.height=192;c.scale(2,2);}
 const color=itemColor(category,p),id=String(p.id),seed=[...id].reduce((a,b)=>((a*31+b.charCodeAt(0))>>>0),0),variant=seed%5;if(category==='shields'||category==='lasers'&&id==='LF-4'){
  const gold=c.createLinearGradient(0,0,144,96);
  gold.addColorStop(0,'#f4d643');gold.addColorStop(.55,'#bd9318');gold.addColorStop(1,'#80600c');
@@ -97,7 +150,7 @@ const color=itemColor(category,p),id=String(p.id),seed=[...id].reduce((a,b)=>((a
  const glow=c.createRadialGradient(72,48,2,72,48,68);
  glow.addColorStop(0,color+'36');glow.addColorStop(1,'#080e18');c.fillStyle=glow;c.fillRect(0,0,144,96);
 }c.translate(72,48);c.lineWidth=1.5;c.strokeStyle=color;
-if(window.ggGraphics161&&['ships','designs','drones','pet'].includes(category)){const g=window.ggGraphics161;const model=category==='ships'||category==='designs'?g.playerStyle(category==='ships'?id:p.ship,category==='designs'?id:null,true):{kind:category==='pet'?'pet':g.droneKind(id,p.rank),color:category==='drones'?g.droneColor(p.design):color};if(model.kind==='ship-goliath-basic188'&&window.ggVisualTheme?.current()!=='classic'&&g.goliathPortrait188){g.goliathPortrait188(c,model.color);return canvas;}if(model.kind==='ship-nostromo'&&window.ggVisualTheme?.current()!=='classic'&&g.nostromoPortrait183){c.scale(.98,.98);g.nostromoPortrait183(c,model.color);return canvas;}const scale=category==='drones'?1.9:category==='pet'?1.35:/^(?:classic-)?ship-(phoenix|leonov)(?::|$)/.test(model.kind)?1.15:.85;c.scale(scale,scale);g.draw(c,model.kind,model.color,0,category==='drones'&&p.design==='Spartan'?'sprite:'+model.kind+':Spartan':undefined);return canvas;}
+if(window.ggGraphics161&&['ships','designs','drones','pet'].includes(category)){const g=window.ggGraphics161;const model=category==='ships'||category==='designs'?g.playerStyle(category==='ships'?id:p.ship,category==='designs'?id:null,true,forceGold):{kind:category==='pet'?'pet':g.droneKind(id,p.rank),color:category==='drones'?g.droneColor(p.design):color};if(model.kind==='ship-goliath-basic188'&&(forceGold||window.ggVisualTheme?.current()!=='classic')&&g.goliathPortrait188){g.goliathPortrait188(c,model.color);return canvas;}if(model.kind==='ship-nostromo'&&(forceGold||window.ggVisualTheme?.current()!=='classic')&&g.nostromoPortrait183){c.scale(.98,.98);g.nostromoPortrait183(c,model.color);return canvas;}const scale=category==='drones'?1.9:category==='pet'?1.35:/^(?:classic-)?ship-(phoenix|leonov)(?::|$)/.test(model.kind)?1.15:.85;c.scale(scale,scale);g.draw(c,model.kind,model.color,0,category==='drones'&&p.design==='Spartan'?'sprite:'+model.kind+':Spartan':undefined,forceGold);return canvas;}
 if(individualEquipment(c,category,id,color))return canvas;
 if(window.ggVisualTheme?.current()==='classic'&&window.ggClassicArt?.equipment&&window.ggClassicArt.equipment(c,category,id,color))return canvas;
 const poly=(pts,fill='#253747')=>{c.beginPath();pts.forEach(([x,y],i)=>i?c.lineTo(x,y):c.moveTo(x,y));c.closePath();c.fillStyle=fill;c.fill();c.stroke();};

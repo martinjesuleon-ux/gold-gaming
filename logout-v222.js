@@ -1,5 +1,5 @@
 'use strict';
-function logoutDelay(premium){return premium?5000:15000;}
+function logoutDelay(premium){return premium?5000:10000;}
 function logoutBlocked(p,now=Date.now()){
  return !p||!!(p.deadUntil||p.gate||p.gatePending||p.ubaReturn||p.invasionReturn||p.attack||p.dest)||/^4-[1-4]$/.test(p.zone)||now-Number(p.lastHit||0)<5000;
 }

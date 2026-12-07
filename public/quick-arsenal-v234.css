@@ -55,3 +55,141 @@
 #hud .gg-pet-shortcut::before { content:''; position:absolute; inset:1.5px; background:#162633; clip-path:inherit; }
 #hud .gg-pet-shortcut > * { position:relative; pointer-events:none; }
 #hud .gg-quick-wrap .gg-pet-shortcut canvas { width:94%; height:84%; margin:0; object-fit:contain; filter:grayscale(1) sepia(1) saturate(2.7); }
+
+/* GG_RC8494_KUCURBIUM_ARSENAL: show complete rows, no scrollbars. */
+#hud .arsenal[data-quick-arsenal=true]{
+ overflow:visible!important;min-height:max-content!important;max-height:none!important;
+ min-width:min(250px,calc(100vw - 70px))!important;container-type:inline-size;
+ scrollbar-width:none!important;
+}
+#hud .arsenal[data-quick-arsenal=true]::-webkit-scrollbar,#hud .gg-quick-wrap *::-webkit-scrollbar{display:none!important}
+#hud .arsenal[data-quick-arsenal=true] .gg-quick-wrap{
+ --slot:clamp(20px,calc((100cqi - 20px)/11),82px);
+ width:100%;min-width:0;overflow:visible!important;gap:2px;
+}
+#hud .gg-quick-wrap,#hud .gg-quick-expanded,#hud .gg-quick-categories,#hud .gg-quick-bar,#hud .gg-quick-wrap .gg-premium-slots{overflow:visible!important;scrollbar-width:none!important;min-width:0}
+#hud .gg-quick-wrap .gg-quick-tray{
+ display:grid!important;grid-template-columns:repeat(11,minmax(0,1fr));gap:2px;
+ overflow:visible!important;scrollbar-width:none!important;min-height:0!important;height:auto!important;padding:0!important
+}
+#hud .gg-quick-wrap .gg-quick-tray:empty,#hud .gg-quick-expanded[hidden],#hud .gg-quick-wrap .gg-premium-slots[hidden]{display:none!important}
+#hud .gg-quick-wrap .gg-quick-item{width:100%;min-width:0}
+#hud .gg-quick-wrap .gg-quick-category{font-size:clamp(12px,calc(var(--slot)*.52),36px)!important}
+#hud .gg-quick-wrap .gg-quick-count{font-size:clamp(6px,calc(var(--slot)*.2),13px)}
+#hud .gg-quick-wrap .gg-quick-state{font-size:clamp(6px,calc(var(--slot)*.17),12px)}
+
+/* GG_RC8496_ARSENAL_UP: the battle rows stay in place; only the item tray scrolls. */
+#hud .arsenal[data-quick-arsenal=true]{overflow:visible!important;align-content:start!important}
+#hud .arsenal[data-quick-arsenal=true] .gg-quick-wrap{position:relative!important;align-content:start!important;overflow:visible!important;min-height:0!important}
+#hud .arsenal[data-quick-arsenal=true] .gg-quick-expanded{
+ position:absolute!important;bottom:calc(100% + 2px)!important;top:auto!important;left:0!important;right:0!important;
+ width:100%!important;max-width:100%!important;height:auto!important;min-width:0!important;
+ display:grid!important;gap:2px;overflow:visible!important;z-index:10;
+}
+#hud .arsenal[data-quick-arsenal=true] .gg-quick-expanded[hidden]{display:none!important}
+#hud .arsenal[data-quick-arsenal=true] .gg-quick-tray{
+ display:flex!important;flex-flow:row nowrap!important;align-items:stretch;gap:2px;
+ width:100%!important;max-width:100%!important;min-width:0!important;
+ overflow-x:auto!important;overflow-y:hidden!important;
+ scrollbar-width:thin!important;scrollbar-color:#748ea1 #11202c;
+ height:auto!important;min-height:0!important;padding:0 0 2px!important;
+}
+#hud .arsenal[data-quick-arsenal=true] .gg-quick-tray:empty{display:none!important}
+#hud .arsenal[data-quick-arsenal=true] .gg-quick-tray::-webkit-scrollbar{display:block!important;height:7px!important;width:0!important}
+#hud .arsenal[data-quick-arsenal=true] .gg-quick-tray::-webkit-scrollbar-track{background:#11202c;border-radius:2px}
+#hud .arsenal[data-quick-arsenal=true] .gg-quick-tray::-webkit-scrollbar-thumb{background:#748ea1;border-radius:3px;border:1px solid #32495b}
+#hud .arsenal[data-quick-arsenal=true] .gg-quick-tray .gg-quick-item{
+ flex:0 0 var(--slot)!important;width:var(--slot)!important;min-width:var(--slot)!important;max-width:var(--slot)!important
+}
+#hud .arsenal[data-quick-arsenal=true] .gg-quick-categories,
+#hud .arsenal[data-quick-arsenal=true] .gg-quick-bar,
+#hud .arsenal[data-quick-arsenal=true] .gg-premium-slots{overflow:visible!important;scrollbar-width:none!important}
+
+
+/* RC058B - Geometria PC */
+html:not([data-gg-device="mobile"])
+#hud .arsenal[data-quick-arsenal=true]{
+ overflow:visible!important;
+}
+
+html:not([data-gg-device="mobile"])
+#hud .arsenal[data-quick-arsenal=true] .gg-quick-toggle{
+ right:-30px!important;
+ bottom:18px!important;
+ width:26px!important;
+ height:26px!important;
+}
+
+html:not([data-gg-device="mobile"])
+#hud .arsenal[data-quick-arsenal=true] > .gg213-resize[data-edge="se"]{
+ width:26px!important;
+ height:16px!important;
+ bottom:auto!important;
+ right:auto!important;
+ cursor:se-resize!important;
+ z-index:1000!important;
+ pointer-events:auto!important;
+}
+
+/* RC058C - Movimiento libre PC */
+
+#hud .ggMoveRC058C{
+ display:none!important;
+}
+
+html:not([data-gg-device="mobile"])
+#hud .arsenal[data-quick-arsenal=true] > .ggMoveRC058C{
+ display:flex!important;
+ position:absolute!important;
+ top:-25px!important;
+ left:50%!important;
+ transform:translateX(-50%)!important;
+ width:84px!important;
+ height:21px!important;
+ align-items:center!important;
+ justify-content:center!important;
+ background:linear-gradient(#263b4b,#101c27)!important;
+ color:#cbdbe7!important;
+ border:1px solid #607b8d!important;
+ border-radius:4px!important;
+ font:700 10px Arial,sans-serif!important;
+ cursor:move!important;
+ touch-action:none!important;
+ user-select:none!important;
+ pointer-events:auto!important;
+ z-index:1001!important;
+}
+
+html:not([data-gg-device="mobile"])
+#hud .ggMoveRC058C:hover{
+ color:#ffe0a0!important;
+ border-color:#d5b66c!important;
+}
+
+/* RC058D - Controles verticales */
+
+html:not([data-gg-device="mobile"])
+#hud .arsenal[data-quick-arsenal=true] > .ggMoveRC058C{
+ width:26px!important;
+ height:26px!important;
+ right:auto!important;
+ bottom:auto!important;
+ transform:none!important;
+ font-size:0!important;
+ cursor:move!important;
+ touch-action:none!important;
+}
+
+html:not([data-gg-device="mobile"])
+#hud .arsenal[data-quick-arsenal=true] > .ggMoveRC058C::before{
+ content:"\2194";
+ font-size:21px!important;
+ position:absolute;
+}
+
+html:not([data-gg-device="mobile"])
+#hud .arsenal[data-quick-arsenal=true] > .ggMoveRC058C::after{
+ content:"\2195";
+ font-size:21px!important;
+ position:absolute;
+}

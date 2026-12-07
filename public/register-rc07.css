@@ -1,0 +1,58 @@
+
+#rc07Preference[hidden]{display:none!important}
+#join.rc07-register{
+ display:grid!important;
+ grid-template-columns:minmax(0,1fr) minmax(0,1fr);
+ gap:22px!important;
+ width:min(860px,94vw)!important;
+ max-width:94vw!important;
+ max-height:90vh;
+ overflow:auto;
+}
+#rc07Fields{min-width:0;display:flex;flex-direction:column;gap:10px}
+#rc07Preference{min-width:0;display:grid;gap:12px}
+#rc07Preference h2{font-size:15px;color:#e5bd65;letter-spacing:1px}
+.rc07-card{
+ display:flex!important;
+ flex-direction:column;
+ padding:14px;
+ min-height:110px;
+ border:1px solid #526174;
+ border-radius:10px;
+ background:#101720;
+ color:#fff;
+ cursor:pointer;
+}
+.rc07-card:has(input:checked){
+ border-color:#e5bd65;
+ box-shadow:0 0 14px #caa34e44;
+}
+.rc07-card img{
+ width:100%;height:100px;
+ object-fit:contain;
+}
+.rc07-card small,.rc07-pvp small{
+ display:block;color:#aebccc;
+ margin-top:5px;font-size:12px;
+}
+.rc07-gold{background:linear-gradient(135deg,#302414,#0b1018)}
+.rc07-retro{
+ min-height:145px;
+ justify-content:flex-end;
+ background:linear-gradient(0deg,#0a1019,#0a101944),url('/retro/npc-f0048.jpg') center/cover;
+}
+.rc07-pvp{
+ padding:14px;
+ border:1px solid #94783d;
+ border-radius:10px;
+ background:#141921;
+ color:#eee;
+}
+.rc07-pvp b{
+ display:block;color:#e5bd65;
+ font-size:11px;margin-top:6px;
+}
+.rc07-pvp p{font-size:12px;line-height:1.5}
+@media(max-width:700px){
+ #join.rc07-register{grid-template-columns:1fr}
+}

@@ -102,7 +102,7 @@
   return 0;
  }
  function mergePack(pack,assets){
-  if(pack?.version!==1||!Array.isArray(pack.assets)||!pack.assets.length)throw Error('Primero carga tu MOD completo.');
+  if(pack?.version!==1||!Array.isArray(pack.assets))throw Error('Primero carga o crea tu MOD completo.');
   const all=new Map(pack.assets.map(e=>[e.key,e]));
   for(const e of assets){if(!e||!e.key||typeof e.data!=='string'||!e.data.startsWith('data:image/'))throw Error('Recurso no válido');all.set(e.key,e);}
   const next={...pack,version:1,assets:[...all.values()]};delete next.merge;

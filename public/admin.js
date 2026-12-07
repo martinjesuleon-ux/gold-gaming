@@ -1,3 +1,4 @@
+// GG_INVASION_NATIVE_RC8486
 'use strict';
 const $=id=>document.getElementById(id);let password='',timer=null,active=false,busy=false;
 const status=s=>$('adminStatus').textContent=s;
@@ -56,7 +57,7 @@ function renderEvents(d){
 async function refreshEvents(){try{const d=await api('events');if(active){renderEvents(d);await refreshUridium();await refreshGateSpecial();await refreshCalendar();}}catch(e){eventState=null;updateEventForm();status(e.message);}}
 function updateEventForm(){const kind=$('eventKind').value,d=eventState?.[kind==='hitac-lottery'?'lottery':kind],a=$('eventAction'),prev=a.value;
  $('eventMap').hidden=$('eventMapLabel').hidden=kind!=='ice';$('eventDifficulty').hidden=$('eventDifficultyLabel').hidden=kind!=='invasion';
- const difficulty=$('eventDifficulty').value,invActive=kind==='invasion'&&[...(d?.lobbies||[]),...(d?.runs||[])].some(x=>x.difficulty===difficulty);const choices=kind==='hitac-lottery'?(d?.state?.bag?[['close','Cerrar bolsa']]:[['open','Abrir bolsa']]):kind==='invasion'?(invActive?[['stop','Cancelar invasión']]:[['start','Abrir inscripción']]):d?.active?[['stop','Finalizar evento']]:[['start','Iniciar evento']];
+ const difficulty=$('eventDifficulty').value,invActive=kind==='invasion'&&[...(d?.lobbies||[]),...(d?.runs||[])].some(x=>difficulty==='all'||x.difficulty===difficulty);const choices=kind==='hitac-lottery'?(d?.state?.bag?[['close','Cerrar bolsa']]:[['open','Abrir bolsa']]):kind==='invasion'?(invActive?[['stop','Cancelar invasión']]:[['start','Abrir inscripción']]):d?.active?[['stop','Finalizar evento']]:[['start','Iniciar evento']];
  a.replaceChildren(...choices.map(([v,t])=>option(v,t)));if(choices.some(([v])=>v===prev))a.value=prev;
  $('eventSubmit').disabled=!active||eventBusy||!d?.enabled||(kind==='hitac-lottery'&&(!d.state||d.unavailable));$('eventHint').textContent=!d?.enabled?'No disponible en la configuración actual.':kind==='hitac-lottery'?'Abrir una bolsa repone premios limitados. Verifica el estado antes de operar.':kind==='invasion'?'La inscripción dura 60 segundos.':'Las acciones afectan el evento global.';
 }

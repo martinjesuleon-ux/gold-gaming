@@ -301,7 +301,7 @@ function createInventory(pool,{uridiumFactor=async()=>1,gateSpecialFactor=async(
    if(require('./pet-test-kit-v175').vitalsEnabled(id)){const v=(await c.query('SELECT hp FROM gg_pet_vitals_v173 WHERE account_id=$1',[id])).rows[0];if(v&&Number(v.hp)===0)throw fail('El P.E.T. está destruido');}
    const r=(await c.query("UPDATE gg_v13_ammo SET quantity=quantity-10 WHERE account_id=$1 AND code='pet-fuel' AND quantity>=10 RETURNING quantity",[id])).rows[0];
    if(!r)throw fail('Necesitas 10 unidades de combustible');
-   if(test&&id===require('./pet-test-kit-v175').TEST_ACCOUNT)return {fuel:Number(r.quantity),readyAt:0};
+   if(test&&id==="d5930450-f8f9-4fbf-a8ab-d3c1dc71a460")return {fuel:Number(r.quantity),readyAt:0};
    const now=Date.now(),readyAt=now+spec.cooldown;
    const cooldown=await c.query('INSERT INTO gg_pet_kami_cooldown_v189(account_id,ready_at) VALUES($1,$2) ON CONFLICT(account_id) DO UPDATE SET ready_at=EXCLUDED.ready_at WHERE gg_pet_kami_cooldown_v189.ready_at<=$3 RETURNING ready_at',[id,readyAt,now]);
    if(!cooldown.rowCount)throw fail('Kamikaze en recarga');

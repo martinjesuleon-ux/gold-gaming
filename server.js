@@ -1,7 +1,14 @@
+// GG_RC8500_TEXTURES
+// GG_UBA_TEAMS_RC8493
+// GG_INVASION_ACCESS_RC8487
+// GG_INVASION_NATIVE_RC8486
+// GG_RESPAWN_BASE_RC8485
+// GG_VANT_CONFIG_BONUS_RC8481
+// GG_UBA_LIVE_SERIES_20261205
 'use strict';
 const {eligibleForNpcXp,guardTarget,selectGuardTarget,npcRetaliatesAgainstPet,recordPilotAggression,pilotGuardTarget,selectPilotGuardTarget}=require('./pet-combat-rules-v173');
 const {factors:boosterFactors,rocketCooldown}=require('./boosters-v112');const {logoutDelay,logoutBlocked,logoutState}=require('./logout-v222');const {clanStationEffects}=require('./stations-v113');const express=require('express');const http=require('node:http');const path=require('node:path');const crypto=require('node:crypto');const {Server}=require('socket.io');const {createAccounts}=require('./accounts');
-const catalogV13=require('./data/catalog-v13.json');const {DEFS,WAVES,SHARED}=require('./gates-v14');const {MAPS,homeBase,galaxyPortals,portals,portalArrival,physicalPortals239,linkedPortalArrival239,mapJumpArrival,requiredLevel,population}=require('./maps-v14');const {eligible,damageFactor}=require('./pvp-v15');const {createGroups}=require('./groups-v15');const {npcCargo}=require('./minerals-v17');const {factor}=require('./upgrades-v18');const {MINES,RULES:MR,mineImpact}=require('./mines-v18');const {repairRate}=require('./cpus-v18');const {cpuEnabled,setCpu,cpuState,autoWeapons,extraView}=require('./cpu-controls-v235');const {TECH,isActive:techActive,leechAmount}=require('./assembly-v19');const {points:dronePoints}=require('./drones-v19');const {get:formationDef,bonuses:formationBonus,stats:formationStats,absorption:formationAbsorption,combatFactor,shieldDelta}=require('./formations-v19');const {ABILITIES,definitions:abilityDefinitions,active:abilityActive,activate:activateAbility,heal,speedFactor,incoming,breakCloak}=require('./abilities-v18');const alienStats=require('./data/npcs-v14.json');const {createHadesLobbies}=require('./hades-lobby-v14');const {salvo,hit}=require('./equipment-v13');const {enhancedLaser}=require('./pilot-v19');
+const catalogV13=require('./data/catalog-v13.json');const {DEFS,WAVES,SHARED}=require('./gates-v14');const {MAPS,homeBase,galaxyPortals,portals,portalArrival,physicalPortals239,linkedPortalArrival239,mapJumpArrival,requiredLevel,population}=require('./maps-v14');const {eligible,damageFactor}=require('./pvp-v15');const {createGroups}=require('./groups-v15');const {npcCargo}=require('./minerals-v17');const {factor}=require('./upgrades-v18');const {MINES,RULES:MR,mineImpact}=require('./mines-v18');const {repairRate}=require('./cpus-v18');const {cpuEnabled,setCpu,cpuState,autoWeapons,extraView}=require('./cpu-controls-v235');const {TECH,isActive:techActive,leechAmount}=require('./assembly-v19');const {points:dronePoints}=require('./drones-v19');const {get:formationDef,bonuses:formationBonus,stats:formationStats,absorption:formationAbsorption,combatFactor,shieldDelta}=require('./formations-v19');const {ABILITIES,definitions:abilityDefinitions,active:abilityActive,activate:activateAbility,heal:baseHeal8497,speedFactor,incoming,breakCloak}=require('./abilities-v18');const alienStats=require('./data/npcs-v14.json');const {createHadesLobbies}=require('./hades-lobby-v14');const {salvo,hit}=require('./equipment-v13');const {enhancedLaser}=require('./pilot-v19');
 const {laserInterval,canRunBackground,preservePassiveAttack}=require('./laser-cadence-rc147');
 const combatTrace148=require('./combat-trace-rc148');
 const {followGoal}=require('./npc-follow-rc149');
@@ -12,9 +19,9 @@ const {createJoinReservations}=require('./join-reservations-v203');const {buildZ
 const {encoder:networkEncoder}=require('./public/network-state-v280');const {createTickMetrics}=require('./tick-metrics-v283');const {performance}=require('node:perf_hooks');
 function createGame({savedEvents=null,password=process.env.ADMIN_PASSWORD||'',npcCount=42,boxCount=75,accounts=createAccounts(process.env.DATABASE_URL)}={}){
  const app=express(),server=http.createServer(app),io=new Server(server,{maxHttpBufferSize:8192});const hadesLobbies=createHadesLobbies(),groups=createGroups();const players=new Map(),npcs=new Map(),boxes=new BoxIndex(),mines=new Map(),active=new Map(),joinReservations=createJoinReservations({capacity:40}),pending=new Set(),unpersistedDeaths=new Map();const stateEncoders=new WeakMap();const snapshotCadence=require('./snapshot-cadence-v305').createSnapshotCadence(process.env.GG_STAGGER_SNAPSHOTS==='1');const tickMetrics=createTickMetrics();const stateDelivery={opportunities:0,missingSocket:0,backpressureSkipped:0,keyframeAttempts:0,deltaAttempts:0,legacyAttempts:0};let seq=0,tick=0,closing=false;const timers=new Set(),attempts=new Map();const ajpCooldowns=new Map(),AJP_CHARGE_MS=10000,AJP_COOLDOWN_MS=60000;
- const {createLobby:makeUBALobby,accept:acceptUBA,advance:advanceUBA,forfeit:forfeitUBA,expireOffer,finishRound:finishUbaRound,RULES:ubaRules}=require('./uba-v126');const {createArena,viewArena}=require('./uba-arena-v128');
- const ubaEligible=p=>!!p&&players.get(p.id)===p&&p.level>=ubaRules.minLevel&&!p.invasionReturn&&!ubaSettling.has(p.accountId)&&!p.deadUntil&&!p.gate&&!p.gatePending&&!p.hadesPending&&!p.godMode&&!p.shotPending&&!p.reloadPending&&!p.upgradePending&&!p.cbsBusy&&!p.petPending;
- const ubaLobby=makeUBALobby({eligible:ubaEligible}),arenas=new Map(),ubaSettling=new Set();
+ const {createLobby:makeUBALobby,accept:acceptUBA,advance:advanceUBA,forfeit:forfeitUBA,expireOffer,finishRound:finishUbaRound,teamOf:ubaTeamOf,isOpponent:ubaIsOpponent,chooseRoundWinner:ubaRoundWinner,RULES:ubaRules}=require('./uba-v126');const {createArena,viewArena}=require('./uba-arena-v128');
+ const ubaEligible=p=>!!p&&players.get(p.id)===p&&p.level>=ubaRules.minLevel&&!invasionZone(p.zone)&&!p.invasionReturn&&!ubaSettling.has(p.accountId)&&!p.deadUntil&&!p.gate&&!p.gatePending&&!p.hadesPending&&!p.godMode&&!p.shotPending&&!p.reloadPending&&!p.upgradePending&&!p.cbsBusy&&!p.petPending;
+ const ubaLobby=makeUBALobby({eligible:p=>ubaEligible(p)&&(!liveUBA()||!!MAPS[p.zone]&&safeZone(p)&&!p.attack)}),arenas=new Map(),ubaSettling=new Set();
  const ice=require('./ice-v146'),iceEnabled=()=>process.env.GG_ICE_ENABLED==='1';let iceRun=null;
  const iceTarget=id=>typeof id==='string'&&id.startsWith('ice:');
  function iceUnit(id){const e=iceRun;if(!e||!iceTarget(id))return null;const key=id.slice(4);return key===e.boss.id?e.boss:e.icy.get(key);}
@@ -35,27 +42,27 @@ function createGame({savedEvents=null,password=process.env.ADMIN_PASSWORD||'',np
  if(signals.ping)io.to(e.map).emit('v147:icePing',signals.ping);
  const ps=[...players.values()].filter(p=>icePilot(p,e,true)&&!safeZone(p)&&!p.cloaked&&!abilityActive(p,'ultimate-cloak',now)&&!(p.protectedUntil>now));
  for(const u of [e.boss,...e.icy.values()]){let target=null,best=1000;for(const p of ps){const d=distance(u,p);if(d<best&&p.hp>0&&!p.deadUntil){target=p;best=d;}}if(!target)continue;
- if(best>450)move(u,target,dt);if(distance(u,target)>450||now-(u.lastShot||0)<1100)continue;u.lastShot=now;laser({...u,zone:e.map,type:u===e.boss?'boss':'drone'},target);damage(target,u.damage);
- if(target.hp<=0&&!target.deadUntil){recordRankDeath(target);target.deadUntil=now+4000;target.attack=false;target.target=null;target.dest=null;setPetMode(target,'off');io.to(target.id).emit('notice','Nave destruida por Meteorito de Hielo');}}
+ if(best>450)move(u,target,dt);if(distance(u,target)>450||now-(u.lastShot||0)<1100)continue;u.lastShot=now;laser({...u,zone:e.map,type:u===e.boss?'boss':'drone'},target);damage(target,u.damage,true);
+ if(target.hp<=0&&!target.deadUntil){recordRankDeath(target);target.deadUntil=now+3000;target.attack=false;target.target=null;target.dest=null;setPetMode(target,'off');io.to(target.id).emit('notice','Nave destruida por Meteorito de Hielo');}}
  }
  function shootIce(p,now){const e=iceRun,u=iceUnit(p.target),code=p.ammo,count=p.lasers,a=catalogV13.ammo.find(a=>a.id===code);if(!icePilot(p,e)||!u||!p.attack||!a||a.shieldOnly||manualCombat.has(p)||p.shotPending||p.reloadPending||p.reloadRequested||p.upgradePending||!Number.isInteger(count)||count<1||count>100||!laserReady164(p,now,a.intervalMs))return;
- try{ice.validateShot(e,p,u.id,now);}catch{return;}markLaser164(p,now);p.shotPending=true;breakCloak(p);const job=accounts.upgradedShot(p.accountId,code,count,'laser',{autoMineral:cpuEnabled(p,'NC-AWB'),aim:cpuEnabled(p,'AIM-02')}).then(shot=>{const stock=shot?.stock??null;if(shot){applyMineralStats(p,shot.upgrades);for(const [code,quantity] of Object.entries(shot.resources||{}))io.to(p.id).emit('v13:ammoStock',{code,quantity});}if(stock==null){p.attack=false;return io.to(p.id).emit('notice','Munición insuficiente');}io.to(p.id).emit('v13:ammoStock',{code,quantity:stock});if(closing||iceRun!==e||players.get(p.id)!==p||!icePilot(p,e)||p.target!=='ice:'+u.id||!p.attack)return;
+ try{ice.validateShot(e,p,u.id,now);}catch{return;}markLaser164(p,now);p.shotPending=true;endRespawnProtection(p);breakCloak(p);const job=accounts.upgradedShot(p.accountId,code,count,'laser',{autoMineral:cpuEnabled(p,'NC-AWB'),aim:cpuEnabled(p,'AIM-02')}).then(shot=>{const stock=shot?.stock??null;if(shot){applyMineralStats(p,shot.upgrades);for(const [code,quantity] of Object.entries(shot.resources||{}))io.to(p.id).emit('v13:ammoStock',{code,quantity});}if(stock==null){p.attack=false;return io.to(p.id).emit('notice','Munición insuficiente');}io.to(p.id).emit('v13:ammoStock',{code,quantity:stock});if(closing||iceRun!==e||players.get(p.id)!==p||!icePilot(p,e)||p.target!=='ice:'+u.id||!p.attack)return;
  try{ice.validateShot(e,p,u.id);p.angle=Math.atan2(u.y-p.y,u.x-p.x);laser(p,u,a.id);if(Math.random()<a.miss)return;const amount=Math.max(1,Math.round(p.damage*a.multiplier*(p.boost?.damage||1)*shot.factor)),result=ice.hit(e,p,u.id,amount);if(result.dealt>0)laserDamage(p,u,amount,u===e.boss?100:54);if(result.killed){p.attack=false;p.target=null;if(result.boss){e.settlement=result.shares;settleIce(e);io.emit('notice','¡El ICE METEOROID del mapa '+e.map+' ha sido destruido! Recoge las cajas de hielo.');}else io.to(p.id).emit('notice','Icy eliminado · el jefe recupera vida');}}catch{}}).catch(()=>{p.attack=false;io.to(p.id).emit('notice','Disparo de Hielo no disponible');}).finally(()=>{p.shotPending=false;pending.delete(job);});pending.add(job);}
  const hitac=require('./hitac-v141'),hitacEnabled=()=>process.env.GG_HITAC_ENABLED==='1';let hitacRun=null;
  const hitacTarget=id=>typeof id==='string'&&id.startsWith('hitac:');
  function hitacUnit(id){return hitacTarget(id)?hitacRun?.units.get(id.slice(6)):null;}
  function hitacView(zone){return hitacEnabled()&&hitacRun?.phase==='active'&&hitacRun.map===zone?hitac.view(hitacRun):null;}
  function hitacPilot(p,c=hitacRun,allowTransit=false){return !!p&&!!c&&hitacEnabled()&&c.phase==='active'&&p.zone===c.map&&p.hp>0&&!p.deadUntil&&!p.gate&&(!p.gatePending||(allowTransit&&!combatGateBlocked(p)))&&!p.ubaReturn&&!p.invasionReturn&&!p.godMode&&!safeZone(p);}
- function hitacDeath(p,now){if(p.hp>0||p.deadUntil)return;recordRankDeath(p);p.deadUntil=now+4000;p.attack=false;p.target=null;p.dest=null;setPetMode(p,'off');io.to(p.id).emit('notice','Nave destruida por Hitac');}
+ function hitacDeath(p,now){if(p.hp>0||p.deadUntil)return;recordRankDeath(p);p.deadUntil=now+3000;p.attack=false;p.target=null;p.dest=null;setPetMode(p,'off');io.to(p.id).emit('notice','Nave destruida por Hitac');}
  function tickHitac(now){const c=hitacRun;if(!c||!hitacEnabled())return;const ps=[...players.values()].filter(p=>hitacPilot(p,c,true)&&!safeZone(p)&&!p.cloaked&&!abilityActive(p,'ultimate-cloak',now)&&!(p.protectedUntil>now)),old=c.map,e=hitac.effects(c,ps,now);
  if(c.phase!=='active'){io.emit('notice','Hitac: '+(c.phase==='defeated'?'nodriza destruida':'convoy retirado'));hitacRun=null;return;}if(old!==c.map)io.emit('notice','Hitac ha llegado a '+c.map);
  for(const q of e.slows){const p=players.get(q.pilotId);if(p&&hitacPilot(p,c,true)&&!immune(p))p.slowUntil=Math.max(p.slowUntil||0,q.until);}
- for(const q of e.targets){const u=c.units.get(q.unitId),p=players.get(q.pilotId);if(!u||!hitacPilot(p,c,true)||now-(u.lastShot||0)<1100||distance(u,p)>hitac.RULES.attackRange)continue;u.lastShot=now;laser({...u,zone:c.map,type:u.boss?'boss':'drone'},p);damage(p,q.damage);hitacDeath(p,now);}
+ for(const q of e.targets){const u=c.units.get(q.unitId),p=players.get(q.pilotId);if(!u||!hitacPilot(p,c,true)||now-(u.lastShot||0)<1100||distance(u,p)>hitac.RULES.attackRange)continue;u.lastShot=now;laser({...u,zone:c.map,type:u.boss?'boss':'drone'},p);damage(p,q.damage,true);hitacDeath(p,now);}
  if(e.ping)io.emit('v142:hitacPing',e.ping);
  }
  function shootHitac(p,now){const c=hitacRun,u=hitacUnit(p.target),code=p.ammo,count=p.lasers,a=catalogV13.ammo.find(a=>a.id===code);if(!hitacPilot(p,c)||!u||!p.attack||!a||a.shieldOnly||manualCombat.has(p)||p.shotPending||p.reloadPending||p.reloadRequested||p.upgradePending||!Number.isInteger(count)||count<1||count>100||!laserReady164(p,now,a.intervalMs))return;
- try{hitac.validateShot(c,p,u.id,now);}catch{return;}markLaser164(p,now);p.shotPending=true;breakCloak(p);const job=accounts.upgradedShot(p.accountId,code,count,'laser',{autoMineral:cpuEnabled(p,'NC-AWB'),aim:cpuEnabled(p,'AIM-02')}).then(shot=>{const stock=shot?.stock??null;if(shot){applyMineralStats(p,shot.upgrades);for(const [code,quantity] of Object.entries(shot.resources||{}))io.to(p.id).emit('v13:ammoStock',{code,quantity});}if(stock==null){p.attack=false;return io.to(p.id).emit('notice','Munición insuficiente');}io.to(p.id).emit('v13:ammoStock',{code,quantity:stock});if(closing||hitacRun!==c||players.get(p.id)!==p||!hitacPilot(p,c)||p.target!=='hitac:'+u.id||!p.attack)return;
- try{hitac.validateShot(c,p,u.id);p.angle=Math.atan2(u.y-p.y,u.x-p.x);laser(p,u,a.id);if(Math.random()<a.miss)return;const amount=Math.max(1,Math.round(p.damage*a.multiplier*(p.boost?.damage||1)*shot.factor)),result=hitac.hit(c,p,u.id,amount);if(!result.blocked&&result.damage>0)laserDamage(p,u,amount,u.boss?100:64);if(result.blocked){io.to(p.id).emit('notice','Hitac protegido');return;}if(result.killed){p.attack=false;p.target=null;io.to(p.id).emit('notice',u.name+' eliminado');if(process.env.GG_HITAC_REWARDS_ENABLED==='1'&&accounts.hitacReward){const pay=()=>accounts.hitacReward(p.accountId,u.id);const job=p.writes.catch(()=>{}).then(()=>Promise.resolve().then(pay).catch(pay)).then(r=>{Object.assign(p,{credits:Number(r.balance.credits),experience:Number(r.balance.experience),level:Number(r.balance.level),honor:Number(r.balance.honor)});emitReward(p,'Hitac eliminado',r.reward);});p.writes=job;pending.add(job);job.then(()=>pending.delete(job),()=>{pending.delete(job);io.to(p.id).emit('notice','No se pudo guardar recompensa Hitac');});}if(process.env.GG_HITAC_LOTTERY_ENABLED==='1'&&accounts.hitacCapsuleGrant){const grant=()=>accounts.hitacCapsuleGrant(p.accountId,u.id);const reward=p.writes.catch(()=>{}).then(()=>Promise.resolve().then(grant).catch(grant));p.writes=reward;pending.add(reward);reward.then(r=>{if(r.granted)io.to(p.id).emit('notice','Hitac: cápsula obtenida');},()=>io.to(p.id).emit('notice','No se pudo guardar cápsula Hitac')).finally(()=>pending.delete(reward));}for(const q of hitac.explosionTargets(c,result.explosion,[...players.values()])){const v=players.get(q.pilotId);if(!v||safeZone(v)||v.protectedUntil>Date.now())continue;damage(v,q.damage);hitacDeath(v,Date.now());}}}catch{}}).catch(()=>{p.attack=false;io.to(p.id).emit('notice','Disparo Hitac no disponible');}).finally(()=>{p.shotPending=false;pending.delete(job);});pending.add(job);}
+ try{hitac.validateShot(c,p,u.id,now);}catch{return;}markLaser164(p,now);p.shotPending=true;endRespawnProtection(p);breakCloak(p);const job=accounts.upgradedShot(p.accountId,code,count,'laser',{autoMineral:cpuEnabled(p,'NC-AWB'),aim:cpuEnabled(p,'AIM-02')}).then(shot=>{const stock=shot?.stock??null;if(shot){applyMineralStats(p,shot.upgrades);for(const [code,quantity] of Object.entries(shot.resources||{}))io.to(p.id).emit('v13:ammoStock',{code,quantity});}if(stock==null){p.attack=false;return io.to(p.id).emit('notice','Munición insuficiente');}io.to(p.id).emit('v13:ammoStock',{code,quantity:stock});if(closing||hitacRun!==c||players.get(p.id)!==p||!hitacPilot(p,c)||p.target!=='hitac:'+u.id||!p.attack)return;
+ try{hitac.validateShot(c,p,u.id);p.angle=Math.atan2(u.y-p.y,u.x-p.x);laser(p,u,a.id);if(Math.random()<a.miss)return;const amount=Math.max(1,Math.round(p.damage*a.multiplier*(p.boost?.damage||1)*shot.factor)),result=hitac.hit(c,p,u.id,amount);if(!result.blocked&&result.damage>0)laserDamage(p,u,amount,u.boss?100:64);if(result.blocked){io.to(p.id).emit('notice','Hitac protegido');return;}if(result.killed){p.attack=false;p.target=null;io.to(p.id).emit('notice',u.name+' eliminado');if(process.env.GG_HITAC_REWARDS_ENABLED==='1'&&accounts.hitacReward){const pay=()=>accounts.hitacReward(p.accountId,u.id);const job=p.writes.catch(()=>{}).then(()=>Promise.resolve().then(pay).catch(pay)).then(r=>{Object.assign(p,{credits:Number(r.balance.credits),experience:Number(r.balance.experience),level:Number(r.balance.level),honor:Number(r.balance.honor)});emitReward(p,'Hitac eliminado',r.reward);});p.writes=job;pending.add(job);job.then(()=>pending.delete(job),()=>{pending.delete(job);io.to(p.id).emit('notice','No se pudo guardar recompensa Hitac');});}if(process.env.GG_HITAC_LOTTERY_ENABLED==='1'&&accounts.hitacCapsuleGrant){const grant=()=>accounts.hitacCapsuleGrant(p.accountId,u.id);const reward=p.writes.catch(()=>{}).then(()=>Promise.resolve().then(grant).catch(grant));p.writes=reward;pending.add(reward);reward.then(r=>{if(r.granted)io.to(p.id).emit('notice','Hitac: cápsula obtenida');},()=>io.to(p.id).emit('notice','No se pudo guardar cápsula Hitac')).finally(()=>pending.delete(reward));}for(const q of hitac.explosionTargets(c,result.explosion,[...players.values()])){const v=players.get(q.pilotId);if(!v||safeZone(v)||v.protectedUntil>Date.now())continue;damage(v,q.damage,true);hitacDeath(v,Date.now());}}}catch{}}).catch(()=>{p.attack=false;io.to(p.id).emit('notice','Disparo Hitac no disponible');}).finally(()=>{p.shotPending=false;pending.delete(job);});pending.add(job);}
  const spaceball=require('./spaceball-v138'),spaceballEnabled=()=>process.env.GG_SPACEBALL_ENABLED==='1';let spaceballGame=null;
  function restoreLiveEvent(value){
   return value&&JSON.parse(JSON.stringify(value),(key,item)=>item?.__ggMap?new Map(item.__ggMap):item);
@@ -84,31 +91,44 @@ function createGame({savedEvents=null,password=process.env.ADMIN_PASSWORD||'',np
  const ballTarget='event:spaceball';
  function spaceballView(now=Date.now()){return spaceballEnabled()&&spaceballGame?spaceball.view(spaceballGame,now):null;}
  function canShootBall(p,g=spaceballGame,ordnanceInFlight=false){return !!g&&spaceballEnabled()&&g.active&&p.zone==='4-4'&&!p.deadUntil&&!combatGateBlocked(p)&&!p.gate&&!p.ubaReturn&&!p.invasionReturn&&!p.godMode&&!portalProtected(p)&&!p.reloadPending&&!p.reloadRequested&&(ordnanceInFlight||!p.upgradePending)&&!p.shotPending;}
- function shootBall(p,now){const g=spaceballGame,ammo=p.ammo,count=p.lasers,a=catalogV13.ammo.find(a=>a.id===ammo);if(!canShootBall(p,g)||manualCombat.has(p)||p.shotPending||!p.attack||!a||!Number.isInteger(count)||count<1||count>100||!laserReady164(p,now,a.intervalMs)||g.busy)return;try{spaceball.validateShot(g,p,ammo,now);}catch{return;}markLaser164(p,now);p.shotPending=true;g.busy=true;breakCloak(p);const key=crypto.randomUUID(),batch=[{accountId:p.accountId,code:ammo,count}];const pay=()=>accounts.ubaAuthorizeAmmo(key,batch);const job=Promise.resolve().then(pay).catch(pay).then(r=>{const stock=r[p.accountId];if(stock==null){p.attack=false;io.to(p.id).emit('notice','Munición insuficiente');return;}io.to(p.id).emit('v13:ammoStock',{code:ammo,quantity:stock});if(closing||spaceballGame!==g||players.get(p.id)!==p||p.deadUntil||p.zone!=='4-4'||p.target!==ballTarget||!p.attack||p.godMode||portalProtected(p))return;try{spaceball.validateShot(g,p,ammo);laser(p,{id:ballTarget,...g.ball},ammo);const damage=Math.max(1,Math.round(p.damage*a.multiplier*(p.boost?.damage||1)));const impact={id:ballTarget,...g.ball};const result=spaceball.shot(g,p,ammo,Date.now(),Math.random,damage);laserDamage(p,impact,damage,58);if(result.goal){io.to('4-4').emit('notice',result.scorer?(g.active?'Spaceball: gol de ':'Spaceball: victoria de ')+['','MMO','EIC','VRU'][result.scorer]:'Spaceball: autogol');}}catch{}}).catch(()=>{p.attack=false;io.to(p.id).emit('notice','No se pudo procesar disparo Spaceball');}).finally(()=>{p.shotPending=false;g.busy=false;pending.delete(job);});pending.add(job);}
+ function shootBall(p,now){const g=spaceballGame,ammo=p.ammo,count=p.lasers,a=catalogV13.ammo.find(a=>a.id===ammo);if(!canShootBall(p,g)||manualCombat.has(p)||p.shotPending||!p.attack||!a||!Number.isInteger(count)||count<1||count>100||!laserReady164(p,now,a.intervalMs)||g.busy)return;try{spaceball.validateShot(g,p,ammo,now);}catch{return;}markLaser164(p,now);p.shotPending=true;g.busy=true;endRespawnProtection(p);breakCloak(p);const key=crypto.randomUUID(),batch=[{accountId:p.accountId,code:ammo,count}];const pay=()=>accounts.ubaAuthorizeAmmo(key,batch);const job=Promise.resolve().then(pay).catch(pay).then(r=>{const stock=r[p.accountId];if(stock==null){p.attack=false;io.to(p.id).emit('notice','Munición insuficiente');return;}io.to(p.id).emit('v13:ammoStock',{code:ammo,quantity:stock});if(closing||spaceballGame!==g||players.get(p.id)!==p||p.deadUntil||p.zone!=='4-4'||p.target!==ballTarget||!p.attack||p.godMode||portalProtected(p))return;try{spaceball.validateShot(g,p,ammo);laser(p,{id:ballTarget,...g.ball},ammo);const damage=Math.max(1,Math.round(p.damage*a.multiplier*(p.boost?.damage||1)));const impact={id:ballTarget,...g.ball};const result=spaceball.shot(g,p,ammo,Date.now(),Math.random,damage);laserDamage(p,impact,damage,58);if(result.goal){io.to('4-4').emit('notice',result.scorer?(g.active?'Spaceball: gol de ':'Spaceball: victoria de ')+['','MMO','EIC','VRU'][result.scorer]:'Spaceball: autogol');}}catch{}}).catch(()=>{p.attack=false;io.to(p.id).emit('notice','No se pudo procesar disparo Spaceball');}).finally(()=>{p.shotPending=false;g.busy=false;pending.delete(job);});pending.add(job);}
  function collectSpaceball(p,now){const g=spaceballGame;if(!g||!spaceballEnabled()||process.env.GG_SPACEBALL_CLAIMS_ENABLED!=='1'||!accounts.spaceballClaim||p.spaceballPending||p.zone!=='4-4'||p.deadUntil||p.godMode)return;
  const b=g.boxes.get(p.spaceballBox);if(!b){p.spaceballBox=null;return;}if(!spaceball.reserveBox(g,p,b.id,now))return;p.spaceballBox=null;p.spaceballPending=true;const claim=()=>accounts.spaceballClaim(p.accountId,g.id,b.id,b.rewards);const job=p.writes.catch(()=>{}).then(()=>Promise.resolve().then(claim).catch(claim)).then(r=>{spaceball.releaseBox(g,b,true);p.credits=Number(r.balance.credits);if(!r.duplicate)io.to(p.id).emit('spaceball:reward',r.rewards);io.to(p.id).emit('v13:inventoryChanged');}).catch(e=>{spaceball.releaseBox(g,b,e.status===409);io.to(p.id).emit('notice','No se pudo recoger caja Spaceball');}).finally(()=>{p.spaceballPending=false;pending.delete(job);});p.writes=job;pending.add(job);
  }
- const invasion=require('./invasion-v134'),invasionEnabled=()=>process.env.GG_INVASION_LOBBY_ENABLED==='1';
- const invasionCombat=require('./invasion-combat-v136'),invasionRuns=new Map(),liveInvasion=()=>invasionEnabled()&&process.env.GG_INVASION_COMBAT_ENABLED==='1';
- const invasionEligible=p=>!!p&&players.get(p.id)===p&&!p.deadUntil&&!p.gate&&!p.gatePending&&!p.hadesPending&&!p.ubaReturn&&!p.invasionReturn&&!p.shotPending&&!p.reloadPending&&!p.upgradePending&&!p.petPending&&!p.attack&&!p.godMode&&p.zone===p.company+'-1'&&baseSafeZone(p);
- const invasionLobby=invasion.createAdmission({eligible:invasionEligible});
- function invasionView(p){return invasionEnabled()?invasionLobby.view(p):{enabled:false,joined:false,event:null};}
+ const invasion=require('./invasion-v134'),invasionRuns=new Map();
+ process.env.GG_INVASION_LOBBY_ENABLED='1';process.env.GG_INVASION_COMBAT_ENABLED='1';
+ const invasionEnabled=()=>true,liveInvasion=()=>true;
+ const invasionMaps={easy:'INV-1',medium:'INV-2',hard:'INV-3'};
+ const invasionZone=z=>Object.values(invasionMaps).includes(z);
+ for(const z of Object.values(invasionMaps))MAPS[z]={id:z,company:0,pvp:false,base:false,invasion:true};
+ const invasionBoss={easy:{hp:2000000,shield:1000000,damage:7000},medium:{hp:8000000,shield:6000000,damage:15000},hard:{hp:20000000,shield:20000000,damage:30000}};
+ function invasionRun(p){return p&&[...invasionRuns.values()].find(c=>!c.closed&&c.fighters.has(p.accountId)&&!c.fighters.get(p.accountId).left);}
+ function invasionRunAt(z){return [...invasionRuns.values()].find(c=>!c.closed&&c.event.map===z);}
+ function invasionEligible(p){return !!p&&players.get(p.id)===p&&p.hp>0&&!p.deadUntil&&!p.gate&&!p.gatePending&&!p.hadesPending&&!p.ubaReturn&&!p.shotPending&&!p.reloadPending&&!p.upgradePending&&!p.petPending&&!p.godMode&&!p.logoutRequest&&!p.logoutSaving&&!p.ajpPreparing&&/^[123]-1$/.test(p.zone);}
+ function invasionPortal(zone){return /^[123]-1$/.test(zone)&&[...invasionRuns.values()].some(c=>!c.closed)?[{id:'invasion:jump',kind:'invasion',to:'INVASION',x:WORLD.w/2,y:WORLD.h/2}]:[];}
+ function invasionView(p){const c=invasionRun(p)||[...invasionRuns.values()].find(c=>!c.closed&&c.event.difficulty===invasion.tier(p?.level));return {enabled:true,joined:!!invasionRun(p),event:c?{id:c.event.id,difficulty:c.event.difficulty,map:c.event.map,phase:c.event.phase,entryUntil:c.event.entryUntil,participants:c.fighters.size,capacity:null}:null};}
  function notifyInvasion(){for(const p of players.values())io.to(p.id).emit('v135:invasion',invasionView(p));}
- function restoreInvasion(p){if(!p?.invasionReturn)return;const pos=p.invasionReturn;delete p.invasionReturn;changeMap(p,pos.zone,pos);p.protectedUntil=Date.now()+3000;io.to(p.id).emit('v136:invasionState',null);}
- function leaveInvasion(p){if(!p?.invasionReturn)return;const c=invasionRuns.get(p.invasionReturn.eventId);if(c)invasionCombat.leave(c,p.id);restoreInvasion(p);}
- function startInvasion(event,ids,now){const ps=ids.map(id=>players.get(id)).filter(invasionEligible);if(!ps.length)return;event.players=new Set(ps.map(p=>p.id));event.scores=new Map(ps.map(p=>[p.id,0]));event.phase='entry';const c=invasionCombat.createCombat(event,ps,now);invasionRuns.set(event.id,c);
- for(const p of ps){p.invasionReturn={zone:p.zone,x:p.x,y:p.y,eventId:event.id};p.attack=false;p.target=null;p.dest=null;setPetMode(p,'off');io.sockets.sockets.get(p.id)?.leave(p.zone);p.zone='invasion:'+event.id;io.sockets.sockets.get(p.id)?.join(p.zone);io.to(p.id).emit('v136:invasionState',invasionCombat.view(c,p.id));}}
- function tickInvasion(now){if(!invasionEnabled())return;let changed=false;for(const p of players.values())if(invasionLobby.view(p).joined&&!invasionEligible(p)){invasionLobby.leave(p.id);changed=true;}for(const {event,ids} of invasionLobby.tick(now)){if(liveInvasion()){try{startInvasion(event,ids,now);}catch{for(const id of ids)restoreInvasion(players.get(id));invasionRuns.delete(event.id);}}else for(const id of ids)io.to(id).emit('notice','Invasión '+event.map+': prueba de inscripción completada.');changed=true;}if(changed)notifyInvasion();
- for(const [eventId,c] of invasionRuns){if(c.busy)continue;const job=invasionCombat.tick(c,async plans=>{const result={};await Promise.all(plans.map(async q=>{const p=players.get(q.id);if(!p||p.invasionReturn?.eventId!==eventId)return;try{result[q.id]=await accounts.consumeAmmo(p.accountId,q.code,q.count);}catch{result[q.id]=null;}}));return result;},now).then(board=>{if(invasionRuns.get(eventId)!==c)return;if(board)for(const id of c.fighters.keys())io.to(id).emit('notice','Invasión: '+board.slice(0,3).map(x=>(players.get(x.id)?.name||'Piloto')+' '+x.points).join(' · '));if(!c.lastBroadcast||now-c.lastBroadcast>=200||c.closed){c.lastBroadcast=now;for(const id of c.fighters.keys())io.to(id).emit('v136:invasionState',invasionCombat.view(c,id));}if(c.closed){const result=invasionCombat.result(c);for(const id of c.fighters.keys())restoreInvasion(players.get(id));invasionRuns.delete(eventId);if(accounts.invasionSettle){const save=()=>accounts.invasionSettle(result);const persist=Promise.resolve().then(save).catch(save);pending.add(persist);persist.then(()=>{for(const id of c.fighters.keys())io.to(id).emit('notice','Resultado de Invasión guardado');},()=>{for(const id of c.fighters.keys())io.to(id).emit('notice','No se pudo guardar el resultado de Invasión');}).finally(()=>pending.delete(persist));}}}).catch(()=>{for(const id of c.fighters.keys())restoreInvasion(players.get(id));invasionRuns.delete(eventId);}).finally(()=>pending.delete(job));pending.add(job);}
- }
+ const invasionLobby={list:()=>[...invasionRuns.values()].filter(c=>c.event.phase==='entry'&&!c.closed).map(c=>({id:c.event.id,difficulty:c.event.difficulty,map:c.event.map,phase:c.event.phase,entryUntil:c.event.entryUntil,participants:c.fighters.size})),leave:()=>false};
+ function invasionBoard(c){return [...c.fighters.entries()].map(([accountId,f])=>({accountId,name:f.name,points:f.points,left:f.left})).filter(f=>!f.left).sort((a,b)=>b.points-a.points||a.accountId.localeCompare(b.accountId));}
+ function invasionState(c,p,now=Date.now()){return {id:c.event.id,map:c.event.map,phase:c.event.phase,wave:c.event.wave+1,total:invasion.WAVES[c.event.difficulty].length+1,until:c.event.phase==='entry'?c.event.entryUntil:c.next||0,serverNow:now,inside:p.zone===c.event.map,remaining:[...npcs.values()].filter(n=>n.invasionId===c.event.id&&n.hp>0).length,board:invasionBoard(c).map(({name,points})=>({name,points}))};}
+ function invasionJump(p,ack){try{if(!p||!players.has(p.id))throw Error('Conectate primero');if(!/^[123]-1$/.test(p.zone))throw Error('Ve al centro de un mapa X-1');if(distance(p,{x:WORLD.w/2,y:WORLD.h/2})>300)throw Error('Acercate al portal de invasion en el centro del mapa X-1');if(p.godMode)throw Error('Desactiva el modo Dios para entrar en invasion');if(!invasionEligible(p))throw Error('Tu nave esta ocupada o destruida; espera antes de saltar');const tier=invasion.tier(p.level);if(!tier)throw Error('Invasion requiere nivel 5');const c=invasionRun(p)||[...invasionRuns.values()].find(c=>!c.closed&&c.event.difficulty===tier);if(!c)throw Error('No hay invasion abierta para tu nivel');const prior=c.fighters.get(p.accountId);if(prior?.left)throw Error('Abandonaste esta invasion');if(!prior){c.fighters.set(p.accountId,{name:p.name,points:0,left:false});}changeMap(p,c.event.map,{x:WORLD.w/2,y:WORLD.h/2});p.protectedUntil=Date.now()+5000;io.to(p.id).emit('gg8486:invasion',invasionState(c,p));notifyInvasion();ack({ok:true,map:p.zone,...invasionView(p)});}catch(e){ack({ok:false,error:e.message});}}
+ function invasionReturnBase(p){const z=p.company+'-1',b=homeBase(z,WORLD.w,WORLD.h);changeMap(p,z,{x:b?.x??WORLD.w/2,y:b?.y??WORLD.h/2});p.protectedUntil=Date.now()+5000;}
+ function leaveInvasion(p){if(!p)return;const c=invasionRun(p);if(!c||c.closed)return;const f=c.fighters.get(p.accountId);f.left=true;if(p.zone===c.event.map&&!p.deadUntil)invasionReturnBase(p);io.to(p.id).emit('gg8486:invasion',null);notifyInvasion();}
+ function invasionDamage(p,n,amount){if(!n?.invasionId||!Number.isFinite(amount)||amount<=0)return;const c=invasionRuns.get(n.invasionId),f=c?.fighters.get(p.accountId);if(f&&!f.left&&!c.closed&&p.zone===c.event.map)f.points=Math.min(Number.MAX_SAFE_INTEGER,f.points+Math.round(amount));}
+ function invasionSpawn(c,now){const e=c.event,waves=invasion.WAVES[e.difficulty],boss=e.wave===waves.length,defs=boss?[['Boss Kucurbium',1],['Kucurbium',4]]:[waves[e.wave]];let i=0;const total=defs.reduce((sum,d)=>sum+d[1],0);for(const [name,count] of defs)for(let j=0;j<count;j++){const a=2*Math.PI*i++/total,s=alienStats[name];if(!s)throw Error('NPC desconocido '+name);const n=spawnNPC(false,{x:WORLD.w/2+Math.cos(a)*5000,y:WORLD.h/2+Math.sin(a)*3000});const stats=name==='Boss Kucurbium'?{...s,...invasionBoss[e.difficulty]}:s;Object.assign(n,{zone:e.map,name,type:name.startsWith('Boss')?'boss':'drone',hp:stats.hp,maxHp:stats.hp,shield:stats.shield,maxShield:stats.shield,speed:stats.speed,damage:stats.damage,reward:s.credits,xpReward:s.xp,uridiumReward:s.uridium,honorReward:s.honor,mapNPC:true,invasionId:e.id,dest:{x:WORLD.w/2,y:WORLD.h/2}});}e.phase=boss?'boss':'wave';c.next=0;c.rechargeAt=now+invasion.RULES.bossRechargeMs;io.to(e.map).emit('gg8486:invasionStart',{wave:e.wave+1});}
+ function invasionFinish(c,phase){if(c.closed)return;c.closed=true;c.event.phase=phase;const e=c.event,board=invasionBoard(c),inside=new Set([...players.values()].filter(p=>p.zone===e.map&&c.fighters.has(p.accountId)&&!c.fighters.get(p.accountId).left).map(p=>p.accountId));const result={id:e.id,difficulty:e.difficulty,phase,pilots:[...c.fighters].map(([accountId,f])=>({accountId,points:f.points,left:f.left||!inside.has(accountId)})),completionReward:true};const audience=[...players.values()].filter(p=>c.fighters.has(p.accountId)&&!c.fighters.get(p.accountId).left);for(const [id,n] of npcs)if(n.invasionId===e.id)npcs.delete(id);for(const [id,m] of mines)if(m.zone===e.map)mines.delete(id);for(const b of boxes.inZone(e.map))boxes.delete(b.id);for(const p of audience){if(p.zone===e.map){if(p.deadUntil)finishRespawn(p,'base');else invasionReturnBase(p);}io.to(p.id).emit('gg8486:invasion',null);}invasionRuns.delete(e.id);notifyInvasion();const publish=(saved)=>{for(const p of audience){const current=active.get(p.accountId);if(!current)continue;const reward=phase==='finished'&&inside.has(p.accountId)&&saved;io.to(current.id).emit('gg8486:invasionResult',{map:e.map,phase,board:board.map(({name,points})=>({name,points})),reward,pending:phase==='finished'&&inside.has(p.accountId)&&!saved});if(reward)io.to(current.id).emit('v13:inventoryChanged');}};if(!result.pilots.length)return;const save=()=>accounts.invasionSettle(result);const job=Promise.resolve().then(save).catch(save);pending.add(job);job.then(()=>publish(true),()=>publish(false)).finally(()=>pending.delete(job));}
+ function tickInvasion(now){for(const c of [...invasionRuns.values()]){if(c.closed)continue;const e=c.event;try{if(e.phase==='entry'&&now>=e.entryUntil){e.phase='intermission';c.next=now+10000;}if(e.phase==='intermission'&&now>=c.next)invasionSpawn(c,now);if(e.phase==='wave'||e.phase==='boss'){const alive=[...npcs.values()].filter(n=>n.invasionId===e.id&&n.hp>0);if(!alive.length){if(e.phase==='boss'){invasionFinish(c,'finished');continue;}e.wave++;e.phase='intermission';c.next=now+10000;}else if(e.phase==='boss'&&now>=c.rechargeAt){for(const n of alive)if(n.name==='Boss Kucurbium')n.shield=n.maxShield;c.rechargeAt=now+invasion.RULES.bossRechargeMs;}}if(now>=(c.broadcastAt||0)){c.broadcastAt=now+500;for(const p of players.values())if(c.fighters.has(p.accountId)&&!c.fighters.get(p.accountId).left)io.to(p.id).emit('gg8486:invasion',invasionState(c,p,now));}}catch(err){console.error('Invasion RC8486:',err.message);invasionFinish(c,'cancelled');}}}
+ function openInvasion(difficulty){if([...invasionRuns.values()].some(c=>c.event.difficulty===difficulty))throw Error('Ya hay una invasion activa');const event=invasion.createEvent(difficulty);invasionRuns.set(event.id,{event,fighters:new Map(),closed:false,next:0});return event;}
+
  const liveUBA=()=>process.env.GG_UBA_COMBAT_ENABLED==='1'&&process.env.GG_UBA_LOBBY_ENABLED==='1';
  function ubaFighting(p){
   return !!p?.ubaReturn&&ubaLobby.get(p.id)?.phase==='fight'&&p.hp>0;
  }
+ function ubaPreparing(p){return !!p?.ubaReturn&&ubaLobby.get(p.id)?.phase==='countdown'&&p.hp>0;}
  function enterUBA(m){
   const pilots=m.players.map(id=>players.get(id));
-  if(pilots.some(p=>!ubaEligible(p)||!p.ubaReturn&&(!MAPS[p.zone]||!baseSafeZone(p)||p.attack)))throw Error('Entra desde una base segura');
-  const arena=createArena(m,pilots,Date.now());
+  if(pilots.some(p=>!p||(!p.ubaReturn&&(!ubaEligible(p)||!MAPS[p.zone]||!safeZone(p)||p.attack))))throw Error('Entra desde cualquier zona segura, sin atacar');
+  const arena=createArena(m,pilots.map(p=>({...p,damage:Math.max(1,p.damage)})),Date.now());
   arenas.set(m.id,arena);
   for(const p of pilots){
    if(!p.ubaReturn){
@@ -119,17 +139,19 @@ function createGame({savedEvents=null,password=process.env.ADMIN_PASSWORD||'',np
    }
    const spawn=arena.fighters.find(f=>f.id===p.id);
    Object.assign(p,{x:spawn.x,y:spawn.y,angle:Math.atan2(WORLD.h/4-spawn.y,WORLD.w/4-spawn.x),
-    hp:p.maxHp,shield:p.maxShield,shieldByConfig:{},target:null,dest:null,attack:false,
+    hp:p.maxHp,shield:p.maxShield,ubaSpectator:false,shieldByConfig:{},deadUntil:0,target:null,dest:null,attack:false,freezeUntil:0,slowUntil:0,mineSlowUntil:0,empUntil:0,accuracyUntil:0,weakenUntil:0,
     repairOn:false,portalShelter:null,protectedUntil:0,moveSequence:undefined});
    io.to(p.id).emit('v129:arena',{...viewArena(arena,p.id),countdownUntil:m.until});
+   io.to(p.id).emit('gg:shipStats',{damage:p.damage*(p.boost?.damage||1),speed:p.speed,config:(p.activeConfig||0)+1});
   }
  }
  function restoreUBA(m){
   arenas.delete(m.id);
+  for(const [id,mine] of mines)if(mine.zone==='uba:'+m.id)mines.delete(id);
   for(const id of m.players){
    const p=players.get(id),origin=p?.ubaReturn;
    if(!origin)continue;
-   delete p.ubaReturn;
+   delete p.ubaReturn;delete p.ubaSpectator;
    p.hp=Math.min(origin.hp,p.maxHp);
    p.shieldByConfig=origin.shieldByConfig||{};
    p.shield=Math.min(p.maxShield,(origin.activeConfig===p.activeConfig?origin.shield:p.shieldByConfig[p.activeConfig])??0);
@@ -138,14 +160,28 @@ function createGame({savedEvents=null,password=process.env.ADMIN_PASSWORD||'',np
    io.to(id).emit('v129:arena',null);
   }
  }
- function endUBA(m){const winner=players.get(m.winner),loser=players.get(m.players.find(id=>id!==m.winner));restoreUBA(m);notifyUBA(m);ubaLobby.remove(m.players[0]);if(m.winner&&winner&&loser&&accounts.ubaSettle){const ids=[winner.accountId,loser.accountId];for(const id of ids)ubaSettling.add(id);const settle=()=>accounts.ubaSettle(m.id,...ids);const job=Promise.resolve().then(settle).catch(()=>settle());pending.add(job);job.then(r=>{for(const id of m.players)io.to(id).emit('notice','UBA: resultado acreditado · '+r.winnerScore+' / '+r.loserScore);},()=>{for(const id of m.players)io.to(id).emit('notice','No se pudo acreditar resultado UBA');}).finally(()=>{for(const id of ids)ubaSettling.delete(id);pending.delete(job);});}}
+ function endUBA(m){
+  if(m.ending)return;m.ending=true;
+  const team=ubaTeamOf(m,m.winner),sides=m.teams.map(t=>t.map(id=>players.get(id)?.accountId));
+  restoreUBA(m);notifyUBA(m);ubaLobby.remove(m.players[0]);
+  if(team>=0&&sides.flat().every(Boolean)&&accounts.ubaSettle){
+   const ids=sides.flat();for(const id of ids)ubaSettling.add(id);
+   const w=sides[team],l=sides[1-team],settle=()=>accounts.ubaSettle(m.id,m.teamSize===1?w[0]:w,m.teamSize===1?l[0]:l);
+   const job=Promise.resolve().then(settle).catch(()=>settle());pending.add(job);
+   job.then(r=>{for(const id of m.players){const account=players.get(id)?.accountId;io.to(id).emit('notice','UBA: resultado acreditado - '+(m.teamSize===1?r.winnerScore+' / '+r.loserScore:(r.scores?.[account]??'-')+' puntos'));}},()=>{for(const id of m.players)io.to(id).emit('notice','No se pudo acreditar resultado UBA');}).finally(()=>{for(const id of ids)ubaSettling.delete(id);pending.delete(job);});
+  }
+ }
  function ubaView(id,m=ubaLobby.get(id)){
-  return {queued:ubaLobby.queued(id),match:m?{id:m.id,round:m.round,phase:m.phase,until:m.until,score:m.score,reason:m.reason||null,winner:m.winner?m.winner===id?'you':'opponent':null,accepted:m.accepted.includes(id),opponentAccepted:m.accepted.some(x=>x!==id),opponent:players.get(m.players.find(x=>x!==id))?.name||'Piloto'}:null};
+  const team=ubaTeamOf(m,id),outcome=x=>x===null?'draw':ubaTeamOf(m,x)===team?'you':'opponent';
+  return {queued:ubaLobby.queued(id),queuedMode:ubaLobby.queuedMode(id),counts:ubaLobby.counts(),match:m?{id:m.id,round:m.round,phase:m.phase,until:m.until,score:m.score,reason:m.reason||null,teamSize:m.teamSize,ownTeam:team,teams:m.teams.map(t=>t.map(pid=>({id:pid,name:players.get(pid)?.name||'Piloto'}))),winner:m.winner?outcome(m.winner):null,roundWinner:m.roundWinner===undefined?undefined:outcome(m.roundWinner),accepted:m.accepted.includes(id),acceptedCount:m.accepted.length,totalPlayers:m.players.length,opponentAccepted:m.accepted.some(x=>ubaTeamOf(m,x)!==team),opponent:players.get(m.teams[1-team]?.[0])?.name||'Piloto'}:null};
  }
  function notifyUBA(m){if(m)for(const id of m.players)io.to(id).emit('v127:ubaState',ubaView(id,m));}
- function leaveUBA(id,voluntary=false){const current=ubaLobby.get(id);if(!closing&&liveUBA()&&voluntary&&current&&forfeitUBA(current,id)){endUBA(current);return;}const m=ubaLobby.remove(id);if(m){m.phase='cancelled';m.until=0;restoreUBA(m);notifyUBA(m);}io.to(id).emit('v127:ubaState',ubaView(id));}
+ function notifyUBAQueue(extra=[]){for(const id of new Set([...ubaLobby.queuedIds(),...extra]))io.to(id).emit('v127:ubaState',ubaView(id));}
+ function ubaOpponents(a,b){const m=ubaLobby.get(a?.id);return !!m&&m===ubaLobby.get(b?.id)&&ubaIsOpponent(m,a.id,b.id);}
+  function leaveUBA(id,voluntary=false){const current=ubaLobby.get(id);if(!closing&&liveUBA()&&voluntary&&current?.phase==='finished'){endUBA(current);return;}if(!closing&&liveUBA()&&voluntary&&current&&forfeitUBA(current,id)){endUBA(current);return;}const m=ubaLobby.remove(id);if(m){m.phase='cancelled';m.until=0;restoreUBA(m);notifyUBA(m);}io.to(id).emit('v127:ubaState',ubaView(id));notifyUBAQueue();}
  function tickUBA(now){
   if(process.env.GG_UBA_LOBBY_ENABLED!=='1')return;
+  const removed=ubaLobby.prune();if(removed.length)notifyUBAQueue(removed);
   if(!liveUBA()){
    for(const m of ubaLobby.previewTick(now)){
     if(m.players.some(id=>!ubaEligible(players.get(id))))leaveUBA(m.players[0]);
@@ -156,16 +192,19 @@ function createGame({savedEvents=null,password=process.env.ADMIN_PASSWORD||'',np
   for(const m of ubaLobby.all()){
    if(m.players.some(id=>!players.has(id))){leaveUBA(m.players[0]);continue;}
    if(expireOffer(m,now)){endUBA(m);continue;}
+   if(m.phase==='finished'){if(now>=(m.resultUntil||0))endUBA(m);continue;}
    const old=m.phase;
+   if((old==='between'||old==='countdown')&&now>=m.until&&m.players.some(id=>{const p=players.get(id);return p.reloadPending||(p.hp>0&&p.reloadRequested)||p.shotPending||p.upgradePending||p.petPending||manualCombat.has(p);}))continue;
    if(old==='fight'){
-    const living=m.players.filter(id=>players.get(id).hp>0);
-    if(living.length===2&&now<m.until)continue;
-    finishUbaRound(m,living.length===1?living[0]:null,now);
+    const winner=ubaRoundWinner(m,id=>players.get(id),now);if(winner===undefined)continue;
+    finishUbaRound(m,winner,now);
+    for(const [id,mine] of mines)if(mine.zone==='uba:'+m.id)mines.delete(id);
     for(const id of m.players){
      const p=players.get(id);p.dest=null;p.attack=false;p.target=null;setPetMode(p,'off');
-     io.to(id).emit('v129:arena',{closed:true});
+     // Keep UBA world open during the round result.
     }
    }else advanceUBA(m,now);
+   if(old==='between'&&m.phase==='countdown'){try{enterUBA(m);}catch(error){log('UBA next round',error);leaveUBA(m.players[0]);continue;}}
    if(old==='countdown'&&m.phase==='fight'){
     const arena=arenas.get(m.id);
     if(!arena){leaveUBA(m.players[0]);continue;}
@@ -173,7 +212,7 @@ function createGame({savedEvents=null,password=process.env.ADMIN_PASSWORD||'',np
     for(const id of m.players)io.to(id).emit('v129:arena',viewArena(arena,id));
    }
    if(m.phase!==old)notifyUBA(m);
-   if(m.phase==='finished')endUBA(m);
+   if(m.phase==='finished'&&now>=(m.resultUntil||0))endUBA(m);
    else if(m.phase==='cancelled')leaveUBA(m.players[0]);
   }
  }
@@ -222,22 +261,30 @@ function createGame({savedEvents=null,password=process.env.ADMIN_PASSWORD||'',np
   }else p.boost=next;
  }
  function applyFormation(p,formation){p.formation=p.droneCount>=6&&formationDef(formation)?formation:'normal';const b=p.unformedStats;if(!b)return;const q=formationStats(b,p.formation);p.maxHp=Math.round(q.hp*(p.boost?.hp||1));p.baseShield=q.shield*(p.boost?.shield||1);p.baseSpeed=q.speed;p.damage=q.damage;p.absorption=q.absorption;p.hp=Math.min(p.maxHp,Math.max(0,p.hp));applyMineralStats(p,p.mineralUpgrades);}
- function applyLoadout(p,l){if(!l)return;if(p.ship!==l.ship||p.design!==l.design)for(const a of Object.values(p.abilities||{}))a.until=0;const ratio=Number.isFinite(p.hp)&&p.maxHp>0?p.hp/p.maxHp:1;p.nextUpgradeAt=l.nextUpgradeAt||0;p.ship=l.ship;p.design=l.design||null;p.designBonus=l.designBonus||{};p.pilotBonus=l.pilotBonus||{};p.droneCount=l.droneCount||0;p.droneRank=l.droneRank||1;p.droneVisuals=l.droneVisuals||[];p.formationReadyAt=l.formationReadyAt||0;p.unformedStats={hp:(l.hp+(p.pilotBonus.hp||0))*(p.designBonus.hp||1),shield:l.shield*(p.designBonus.shield||1)*(p.pilotBonus.shield||1),speed:l.speed,damage:l.damage*(p.designBonus.damage||1),absorption:l.absorption+(p.pilotBonus.absorption||0)};p.lasers=l.lasers;p.allLF3=l.allLF3===true;p.launcher=l.launcher||null;const oldRobot=p.robot,oldConfig=p.activeConfig;p.cpus=l.cpus||[];p.robot=l.robot||null;if(!p.robot||oldRobot!==p.robot||oldConfig!==l.active||cpuEnabled(p,'NC-RRB'))p.repairOn=false;
+ function applyLoadout(p,l){if(!l)return;if(p.ship!==l.ship||p.design!==l.design)for(const a of Object.values(p.abilities||{}))a.until=0;const ratio=Number.isFinite(p.hp)&&p.maxHp>0?p.hp/p.maxHp:1;p.nextUpgradeAt=l.nextUpgradeAt||0;p.ship=l.ship;p.design=l.design||null;p.designBonus=l.designBonus||{};p.pilotBonus=l.pilotBonus||{};p.droneCount=l.droneCount||0;p.droneRank=l.droneRank||1;p.droneVisuals=l.droneVisuals||[];p.formationReadyAt=l.formationReadyAt||0;p.unformedStats={hp:(l.hp+(p.pilotBonus.hp||0)*(l.droneDesignBonus?.hp||1))*(p.designBonus.hp||1),shield:l.shield*(p.designBonus.shield||1)*(p.pilotBonus.shield||1),speed:l.speed,damage:l.damage*(p.designBonus.damage||1),absorption:l.absorption+(p.pilotBonus.absorption||0)};p.lasers=l.lasers;p.allLF3=l.allLF3===true;p.launcher=l.launcher||null;const oldRobot=p.robot,oldConfig=p.activeConfig;p.cpus=l.cpus||[];p.robot=l.robot||null;if(!p.robot||oldRobot!==p.robot||oldConfig!==l.active||cpuEnabled(p,'NC-RRB'))p.repairOn=false;
  const switching=p.v13&&oldConfig!==l.active;
  if(switching){
   p.shieldByConfig??={};
   p.shieldByConfig[oldConfig]=p.shield;
  }
  applyFormation(p,l.formation);
- if(switching)p.shield=Math.min(p.maxShield,p.shieldByConfig[l.active]??p.maxShield);
+ if(switching)p.shield=Math.min(p.maxShield,p.shieldByConfig[l.active]??Math.round(p.maxShield*(p.ubaReturn?1:(p.respawnShieldFraction??1))));
  p.hp=Math.min(p.maxHp,Math.max(0,Math.round(p.maxHp*ratio)));p.activeConfig=l.active;p.v13=true;p.ammo=p.ammo||'LCB-10';}
- function rememberDeath(p){if(!accounts.respawnMarkDeath||p.gate||p.gatePending||p.ubaReturn||p.invasionReturn||!Object.hasOwn(MAPS,p.zone)||p.deathPersistence)return;const deathId=p.deathRequestId||crypto.randomUUID();p.deathRequestId=deathId;const death={deathId,destination:{zone:p.zone,x:p.x,y:p.y},readyAt:p.deadUntil||Date.now()+4000};p.deathPersistence=death;unpersistedDeaths.set(p.accountId,death);const job=p.writes.catch(()=>{}).then(()=>flushDeath(p.accountId));p.writes=job;pending.add(job);job.then(()=>pending.delete(job),()=>{pending.delete(job);io.to(p.id).emit('notice','No se pudo guardar destrucción; se reintentará');});}
+ function rememberDeath(p){if(invasionZone(p.zone)||!accounts.respawnMarkDeath||p.gate||p.gatePending||p.ubaReturn||p.invasionReturn||!Object.hasOwn(MAPS,p.zone)||p.deathPersistence)return;const deathId=p.deathRequestId||crypto.randomUUID();p.deathRequestId=deathId;const death={deathId,destination:{zone:p.zone,x:p.x,y:p.y},readyAt:p.deadUntil||Date.now()+3000};p.deathPersistence=death;unpersistedDeaths.set(p.accountId,death);const job=p.writes.catch(()=>{}).then(()=>flushDeath(p.accountId));p.writes=job;pending.add(job);job.then(()=>pending.delete(job),()=>{pending.delete(job);io.to(p.id).emit('notice','No se pudo guardar destrucción; se reintentará');});}
  async function flushDeath(accountId){const d=unpersistedDeaths.get(accountId);if(!d)return;await accounts.respawnMarkDeath(accountId,d.deathId,d.destination,d.readyAt);if(unpersistedDeaths.get(accountId)===d)unpersistedDeaths.delete(accountId);}
- function respawnDestination(p,mode){if(mode==='base')return {zone:p.company+'-1',x:WORLD.w/2,y:WORLD.h/2};const pos=mode==='position'?{x:p.x,y:p.y}:require('./respawn-v222').nearestRepairPortal(portals(p.zone,WORLD.w,WORLD.h),p.x,p.y);return pos?{zone:p.zone,x:pos.x,y:pos.y}:null;}
+  function respawnFraction(mode){return mode==='position'?.3:mode==='portal'?.2:.1;}
+ function applyRespawnVitals(p,mode){
+  const ratio=respawnFraction(mode);p.respawnShieldFraction=ratio;
+  p.hp=Math.max(1,Math.round(p.maxHp*ratio));p.shield=Math.round(p.maxShield*ratio);
+  p.shieldByConfig={[p.activeConfig??0]:p.shield};
+ }
+ function startRespawnProtection(p,now=Date.now()){p.respawnProtectionUntil=now+5000;p.protectedUntil=p.respawnProtectionUntil;}
+ function endRespawnProtection(p,now=Date.now()){if(p.respawnProtectionUntil>now){p.respawnProtectionUntil=0;p.protectedUntil=0;}}
+ function respawnDestination(p,mode){if(mode==='base'){const zone=p.company+'-1',b=homeBase(zone,WORLD.w,WORLD.h);return {zone,x:b?.x??WORLD.w/2,y:b?.y??WORLD.h/2};}const pos=mode==='position'?{x:p.x,y:p.y}:require('./respawn-v222').nearestRepairPortal(portals(p.zone,WORLD.w,WORLD.h),p.x,p.y);return pos?{zone:p.zone,x:pos.x,y:pos.y}:null;}
  function requestRepair(p,mode,ack=()=>{}){const deathId=p.deathRequestId,death=p.deathPersistence,destination=mode==='base'&&!death?null:respawnDestination(p,mode);if(!destination&&mode!=='base')return ack({ok:false,error:'Destino no disponible'});p.respawnPending=true;p.respawnAttempt=mode;const job=p.writes.catch(()=>{}).then(async()=>{if(death){await flushDeath(p.accountId);await accounts.respawnMarkDeath(p.accountId,deathId,death.destination,death.readyAt);}return accounts.respawnCharge(p.accountId,deathId,mode,destination,!!death);});p.writes=job;pending.add(job);job.then(result=>{if(players.get(p.id)===p&&p.deadUntil&&p.deathRequestId===deathId){finishRespawn(p,mode,destination?{deathId,destination}:null);ack({ok:true,result});}}).catch(e=>{if(e.status>=400&&e.status<500){p.respawnAttempt=null;p.respawnChoiceUntil=Date.now()+30000;}ack({ok:false,retrySame:!!p.respawnAttempt,error:e.status?e.message:'No se pudo confirmar; reintenta la misma opción'});}).finally(()=>{p.respawnPending=false;pending.delete(job);});}
- function finishRespawn(p,mode,receipt=null){const home=p.company+'-1',zone=receipt?.destination?.zone||(mode==='base'?home:p.zone);const pos=receipt?.destination||(mode==='position'?{x:p.x,y:p.y}:mode==='portal'?require('./respawn-v222').nearestRepairPortal(portals(p.zone,WORLD.w,WORLD.h),p.x,p.y):null);changeMap(p,zone,pos);spawnPlayer(p);if(pos){p.x=pos.x;p.y=pos.y;}p.protectedUntil=Date.now()+3000;if(receipt)p.recoveredRespawnId=receipt.deathId;io.to(p.id).emit('v222:respawnDone',{mode,deathId:receipt?.deathId});io.to(p.id).emit('v13:inventoryChanged');const job=p.writes.catch(()=>{}).then(()=>accounts.saveLocation(p.accountId,p.company,zone,normalizePosition(p,WORLD)));p.writes=job;pending.add(job);job.then(()=>pending.delete(job),()=>pending.delete(job));}
+ function finishRespawn(p,mode,receipt=null){const home=p.company+'-1',zone=receipt?.destination?.zone||(mode==='base'?home:p.zone);const pos=receipt?.destination||respawnDestination(p,mode);changeMap(p,zone,pos);spawnPlayer(p);if(pos){p.x=pos.x;p.y=pos.y;}applyRespawnVitals(p,mode);startRespawnProtection(p);if(receipt)p.recoveredRespawnId=receipt.deathId;io.to(p.id).emit('v222:respawnDone',{mode,deathId:receipt?.deathId});io.to(p.id).emit('v13:inventoryChanged');const job=p.writes.catch(()=>{}).then(()=>accounts.saveLocation(p.accountId,p.company,zone,normalizePosition(p,WORLD)));p.writes=job;pending.add(job);job.then(()=>pending.delete(job),()=>pending.delete(job));}
  function offerRespawn(p,now){if(p.respawnChoiceUntil)return;p.respawnChoiceUntil=now+30000;const deathId=p.deathRequestId;const available=['base','position',...(portals(p.zone,WORLD.w,WORLD.h).length?['portal']:[])];Promise.resolve().then(()=>accounts.respawnOptions(p.accountId)).then(options=>{if(players.get(p.id)===p&&p.deadUntil&&p.deathRequestId===deathId)io.to(p.id).emit('v222:respawnOffer',{deathId,until:p.respawnChoiceUntil,options:options.filter(x=>available.includes(x.mode))});}).catch(()=>{if(players.get(p.id)===p&&p.deadUntil&&p.deathRequestId===deathId)io.to(p.id).emit('v222:respawnOffer',{deathId,until:p.respawnChoiceUntil,options:[{mode:'base',uridium:0,vouchers:0}]});});}
- function spawnPlayer(p){p.shieldByConfig={};p.portalShelter=null;p.deathPersistence=null;p.respawnChoiceUntil=0;p.respawnPending=false;p.respawnAttempt=null;p.petAggressors=new Map();p.deathRecorded=false;p.deathRequestId=crypto.randomUUID();p.cloaked=false;p.ishUntil=0;p.repairOn=false;for(const a of Object.values(p.abilities||{}))a.until=0;p.petMode='off';p.petUntil=0;p.petGeneration=(p.petGeneration||0)+1;Object.assign(p,{x:WORLD.w/2+random(-180,180),y:WORLD.h/2+random(-180,180),hp:p.maxHp,shield:p.maxShield,angle:0,dest:null,target:null,attack:false,deadUntil:0,lastHit:Date.now()});}
+ function spawnPlayer(p){delete p.recovery8497;p.respawnShieldFraction=1;p.respawnProtectionUntil=0;p.shieldByConfig={};p.portalShelter=null;p.deathPersistence=null;p.respawnChoiceUntil=0;p.respawnPending=false;p.respawnAttempt=null;p.petAggressors=new Map();p.deathRecorded=false;p.deathRequestId=crypto.randomUUID();p.cloaked=false;p.ishUntil=0;p.repairOn=false;for(const a of Object.values(p.abilities||{}))a.until=0;p.petMode='off';p.petUntil=0;p.petGeneration=(p.petGeneration||0)+1;Object.assign(p,{x:WORLD.w/2+random(-180,180),y:WORLD.h/2+random(-180,180),hp:p.maxHp,shield:p.maxShield,angle:0,dest:null,target:null,attack:false,deadUntil:0,lastHit:Date.now()});}
  function applyMineralStats(p,upgrades){p.mineralUpgrades=upgrades||{};const max=Math.round((p.baseShield??p.maxShield)*factor(upgrades,'shield'));p.maxShield=max;p.shield=Math.min(max,p.shield);p.speed=(p.baseSpeed??p.speed)*factor(upgrades,'speed');}
  function generatorTick(p,now){
   if(manualCombat.has(p)||p.upgradePending||p.shotPending||now<(p.nextGeneratorRound||0)||!canRunBackground(p,now,laserInterval(p,catalogV13.ammo)))return;
@@ -249,8 +296,33 @@ function createGame({savedEvents=null,password=process.env.ADMIN_PASSWORD||'',np
   const job=p.writes.catch(()=>{}).then(()=>accounts.generatorRound(p.accountId,slots)).then(r=>{if(players.get(p.id)===p)applyMineralStats(p,r.upgrades);});
   p.writes=job;pending.add(job);job.catch(()=>{}).finally(()=>{p.upgradePending=false;pending.delete(job);});
  }
- function immune(v){return !!v.adminGateVisit||v.godMode===true||v.ishUntil>Date.now()||portalProtected(v);}
- function damage(v,amount){if(immune(v))return;amount=protectDamage(v,amount*incoming(v,Date.now()));const absorbed=Math.min(v.shield,amount*(v.absorption??1));v.shield-=absorbed*(abilityActive(v,'fortress',Date.now())?.7:1);v.hp=Math.max(0,v.hp-(amount-absorbed));v.lastHit=Date.now();return amount;}
+ function immune(v){return !!v.adminGateVisit||v.godMode===true||v.respawnProtectionUntil>Date.now()||v.ishUntil>Date.now()||portalProtected(v);}
+ // GG_RC8497_REAL_HITS: server-authoritative combat and actual recovery totals.
+ function vitalsMap8497(p){return p.ubaReturn?'UBA':MAPS[zoneOf(p)]?zoneOf(p):null;}
+ function recovery8497(p,key,amount,now=Date.now()){
+  if(!p||players.get(p.id)!==p||p.deadUntil||!Number.isFinite(amount)||amount<=0)return;
+  const zone=zoneOf(p);let r=p.recovery8497;
+  if(!r||r.zone!==zone)r=p.recovery8497={zone,due:now+2000,hp:0,shield:0,shieldDrain:0};
+  r[key]+=amount;
+ }
+ function flushRecovery8497(p,now){
+  const r=p.recovery8497;if(!r)return;
+  if(p.deadUntil||zoneOf(p)!==r.zone){delete p.recovery8497;return;}
+  if(now<r.due)return;delete p.recovery8497;
+  const hp=Math.round(r.hp),shield=Math.round(r.shield),shieldDrain=Math.round(r.shieldDrain);
+  if(hp||shield||shieldDrain)io.to(p.id).emit('gg8497:recovery',{id:p.id,map:vitalsMap8497(p),hp,shield,shieldDrain});
+ }
+ function heal(p,key,amount){const before=p?.[key],result=baseHeal8497(p,key,amount);if(Number.isFinite(before))recovery8497(p,key,p[key]-before);return result;}
+ function combatHit8497(p,amount,shieldLoss=0){
+  if(!p||players.get(p.id)!==p||!Number.isFinite(amount)||amount<=0)return;
+  const e={id:p.id,amount:Math.max(1,Math.round(amount)),shieldLoss:Math.max(0,Number(shieldLoss)||0),tier:p.shieldFx||p.pilotBonus?.shieldFx||0,map:vitalsMap8497(p)};
+  io.to(p.cloaked?p.id:zoneOf(p)).emit('gg8497:hit',e);
+ }
+ function applyShieldRecovery8497(p,next){
+  const before=p.shield;p.shield=next;const delta=p.shield-before;
+  if(delta>0)recovery8497(p,'shield',delta);else if(delta<0)recovery8497(p,'shieldDrain',-delta);
+ }
+ function damage(v,amount,direct=false){if(immune(v))return;const before=direct?{hp:v.hp,shield:v.shield}:null;amount=protectDamage(v,amount*incoming(v,Date.now()));const absorbed=Math.min(v.shield,amount*(v.absorption??1));v.shield-=absorbed*(abilityActive(v,'fortress',Date.now())?.7:1);v.hp=Math.max(0,v.hp-(amount-absorbed));v.lastHit=Date.now();if(before)combatHit8497(v,actualLaserDamage(before,v),Math.max(0,before.shield-v.shield));return amount;}
  function awaitAchievementHades(p){if(!accounts.achievementAdd)return;const job=p.writes.catch(()=>{}).then(()=>accounts.achievementAdd(p.accountId,'alien',1));p.writes=job;pending.add(job);job.then(()=>pending.delete(job),()=>pending.delete(job));}
 
  const {capturePosition,restorePosition,normalizePosition}=require('./position-rc118');
@@ -258,7 +330,7 @@ function createGame({savedEvents=null,password=process.env.ADMIN_PASSWORD||'',np
   if((p.reloadRequested||p.nextUpgradeAt&&now>=p.nextUpgradeAt)&&!p.reloadPending&&!p.shotPending&&!p.upgradePending&&!manualCombat.has(p)){const explicit=!!p.reloadRequested;p.nextUpgradeAt=0;p.reloadRequested=false;p.reloadPending=true;const job=Promise.resolve().then(()=>accounts.combatLoadout(p.accountId)).then(l=>{if(players.get(p.id)!==p)return;if(p.deadUntil){p.reloadRequested=true;return;}if(!l)throw Error('Sin configuración guardada');const keep=preservePassiveAttack(p,explicit,l);applyLoadout(p,l);if(!keep&&!l.lasers)p.attack=false;if(explicit)io.to(p.id).emit('notice','Configuración '+(l.active+1)+' activa · '+l.lasers+' láseres');io.to(p.id).emit('v13:loadoutApplied',{active:l.active,lasers:l.lasers,damage:l.damage});}).catch(()=>{if(players.get(p.id)===p)io.to(p.id).emit('notice','No se pudo activar el equipo. Guarda de nuevo en el hangar.');}).finally(()=>{p.reloadPending=false;pending.delete(job);});pending.add(job);}
  }
  function checkpointPosition(p,force=false,now=Date.now()){
-  if(!accounts.savePosition||!p)return;
+  if(!accounts.savePosition||!p||invasionZone(p.zone))return;
   if(!force&&(p.positionPending||now<(p.nextPositionAt||0)))return;
   const snapshot=capturePosition(p,MAPS,WORLD);if(!snapshot)return;
   const stamp=JSON.stringify(snapshot);if(!force&&stamp===p.savedPositionStamp)return;
@@ -270,9 +342,9 @@ function createGame({savedEvents=null,password=process.env.ADMIN_PASSWORD||'',np
  }
  function flushFlight(p){if(!accounts.achievementAdd)return;const n=Math.floor(p.flightDistance||0);if(n<1)return;p.flightDistance-=n;const job=p.writes.catch(()=>{}).then(()=>accounts.achievementAdd(p.accountId,'distance',n));p.writes=job;pending.add(job);job.then(()=>pending.delete(job),()=>{pending.delete(job);p.flightDistance+=n;});}
  function movementSpeed(v,now){return v.speed*speedFactor(v,now)*(v.freezeUntil>now?0:v.mineSlowUntil>now?.5:v.slowUntil>now?.7:1);}
- function move(v,d,dt){if(!d)return;const dx=d.x-v.x,dy=d.y-v.y,len=Math.hypot(dx,dy);if(len<1)return;v.angle=Math.atan2(dy,dx);const step=Math.min(len,movementSpeed(v,Date.now())*dt);const x=v.x,y=v.y;const scale=v.ubaReturn?.5:1;v.x=clamp(v.x+dx/len*step,25,WORLD.w*scale-25);v.y=clamp(v.y+dy/len*step,25,WORLD.h*scale-25);if(v.accountId)v.flightDistance=(v.flightDistance||0)+Math.hypot(v.x-x,v.y-y);}
- function adminTestDamage(p,n,pvp){if(n.titanDamage||pvp||!p.godAllowed||!p.oneShot||n.gateShielded||immune(n)||n.hp<=0)return 0;const amount=Math.max(0,n.hp)+Math.max(0,n.shield);n.hp=0;n.shield=0;return amount;}
- function laserDamage(p,n,amount,offset=64,weapon='laser'){if(!Number.isFinite(amount)||amount<=0)return;recordTitanDamage(p,n,amount);if(p.combatTrace)combatTrace148.mark(p,'damage',Date.now());io.to(p.id).emit('gg:laserDamage',{targetId:n.id,x:n.x,y:n.y,amount:Math.max(1,Math.round(amount)),offset,weapon,map:p.ubaReturn?'UBA':MAPS[zoneOf(p)]?zoneOf(p):null});}
+ function move(v,d,dt){if(!d)return;const dx=d.x-v.x,dy=d.y-v.y,len=Math.hypot(dx,dy);if(len<1)return;v.angle=Math.atan2(dy,dx);const step=Math.min(len,movementSpeed(v,Date.now())*dt);const x=v.x,y=v.y;const scale=v.ubaReturn?.5:1;v.x=clamp(v.x+dx/len*step,25,WORLD.w*scale-25);v.y=clamp(v.y+dy/len*step,25,WORLD.h*scale-25);if(v.accountId&&!v.ubaSpectator)v.flightDistance=(v.flightDistance||0)+Math.hypot(v.x-x,v.y-y);}
+ function adminTestDamage(p,n,pvp){if(n.invasionId||n.titanDamage||pvp||!p.godAllowed||!p.oneShot||n.gateShielded||immune(n)||n.hp<=0)return 0;const amount=Math.max(0,n.hp)+Math.max(0,n.shield);n.hp=0;n.shield=0;return amount;}
+ function laserDamage(p,n,amount,offset=64,weapon='laser',before=null){if(!Number.isFinite(amount)||amount<=0)return;combatHit8497(n,amount,before?Math.max(0,before.shield-n.shield):0);if(players.get(n.id)===n&&players.get(p.id)===p)recordPilotAggression(n,p,Date.now());invasionDamage(p,n,amount);recordTitanDamage(p,n,amount);if(p.combatTrace)combatTrace148.mark(p,'damage',Date.now());io.to(p.id).emit('gg:laserDamage',{targetId:n.id,x:n.x,y:n.y,amount:Math.max(1,Math.round(amount)),offset,weapon,map:p.ubaReturn?'UBA':MAPS[zoneOf(p)]?zoneOf(p):null});}
  function reportLaserOutcome(p,n,outcome){if(p.combatTrace)combatTrace148.mark(p,outcome,Date.now());io.to(p.id).emit('gg:laserDamage',{targetId:n.id,x:n.x,y:n.y,amount:0,outcome,weapon:'laser',map:MAPS[zoneOf(p)]?zoneOf(p):null});}
  function laserReady164(p,now,interval,ammo=p.ammo){return ammo==='RSB-75'?now>=(p.rsbReadyAt||0):now-(p.lastShot||0)>=interval;}
  function markLaser164(p,now){p.lastShot=now;}
@@ -295,8 +367,8 @@ function createGame({savedEvents=null,password=process.env.ADMIN_PASSWORD||'',np
   n.target=target.id;n.angle=Math.atan2(target.y-n.y,target.x-n.x);
   if(distance(n,target)>titanEscort.FIRE_RANGE||now-n.lastShot<=1100)continue;
   n.lastShot=now;if(target.petMode==='repair')setPetMode(target,'passive');if(hitGuardPet(n,target,now))continue;
-  laser(n,target);if(Math.random()<(n.accuracyUntil>now?.6:1)*(1-(formationBonus(target.formation).evasion||0))*(1-(target.pilotBonus?.evasion||0)))damage(target,n.damage*(abilityActive(target,'prism',now)?.1:1));
-  if(target.hp<=0&&!target.deadUntil){recordRankDeath(target);target.deadUntil=now+4000;setPetMode(target,'off');target.attack=false;target.target=null;target.dest=null;io.to(target.id).emit('notice','Nave destruida por MINI TITAN. Reaparición en 4 segundos.');}
+  laser(n,target);if(Math.random()<(n.accuracyUntil>now?.6:1)*(1-(formationBonus(target.formation).evasion||0))*(1-(target.pilotBonus?.evasion||0)))damage(target,n.damage*(abilityActive(target,'prism',now)?.1:1),true);
+  if(target.hp<=0&&!target.deadUntil){recordRankDeath(target);target.deadUntil=now+3000;setPetMode(target,'off');target.attack=false;target.target=null;target.dest=null;io.to(target.id).emit('notice','Nave destruida por MINI TITAN. Reaparición en 3 segundos.');}
  }}
  function spawnMapNPC(name,zone){
   const a=alienStats[name];if(!a)return;
@@ -306,32 +378,67 @@ function createGame({savedEvents=null,password=process.env.ADMIN_PASSWORD||'',np
  function spawnPalladium(){const q={x:random(WORLD.w*.15,WORLD.w*.85),y:random(WORLD.h*.2,WORLD.h*.8)};const b=spawnBox(q,'5-3');b.kind='paladio';b.contents={paladio:1};return b;}
  function dropCargo(p,n){const b=spawnBox(n,n.zone);b.kind='cargo';b.owner=p.accountId;b.contents=npcCargo(n.name,n.reward);b.expires=Date.now()+90000;later(()=>boxes.delete(b.id),90000);}
  function spawnMine(zone,position,code,owner=null){const now=Date.now(),m={id:id(),zone,x:position.x,y:position.y,code,owner,armedAt:now+(owner?MR.armMs:0),expires:owner?now+MR.lifetimeMs:Infinity};mines.set(m.id,m);return m;}
- function updateMines(now){
+ 
+function combatEffectRC04(v,code,ok,until,source){
+    const now=Date.now();
+    const payload={
+        id:v.id,
+        player:players.get(v.id)===v,
+        code,
+        ok:!!ok,
+        remaining:Math.max(0,until-now),
+        time:now
+    };
+    if(v.cloaked){
+        io.to(v.id).emit('gg:combatEffectRC04',payload);
+        if(source&&source.id!==v.id)
+            io.to(source.id).emit('gg:combatEffectRC04',payload);
+    }else{
+        io.to(zoneOf(v)).emit('gg:combatEffectRC04',payload);
+    }
+}
+function updateMines(now){
   const pilotsByZone=groupByZone(players.values(),p=>p.zone);let npcsByZone=null;
   for(const m of mines.values()){
    const owner=m.owner?players.get(m.owner):null;
    if(now>=m.expires||(m.owner&&(!owner||owner.zone!==m.zone))){mines.delete(m.id);continue;}
    if(now<m.armedAt||(owner&&portalProtected(owner)))continue;
-   const candidates=(pilotsByZone.get(m.zone)||[]).filter(v=>v.zone===m.zone&&!v.deadUntil&&(!v.gatePending||!!v.portalJump239)&&v.hp>0&&!safeZone(v)&&!(v.protectedUntil>now)&&(!owner||v!==owner&&(canPvp(owner,v,true)||(m.code==='EMPM-01'&&v.cloaked&&eligible(owner,{...v,safe:safeZone(v)})&&!safeZone(owner)&&!abilityActive(v,'ultimate-cloak',now)))));
+   const candidates=(pilotsByZone.get(m.zone)||[]).filter(v=>v.zone===m.zone&&!v.deadUntil&&(!v.gatePending||!!v.portalJump239)&&v.hp>0&&!safeZone(v)&&!(v.protectedUntil>now)&&(!owner||v!==owner&&(canPvp(owner,v,true)||(m.code==='EMPM-01'&&!owner.ubaReturn&&!v.ubaReturn&&v.cloaked&&eligible(owner,{...v,safe:safeZone(v)})&&!safeZone(owner)&&!abilityActive(v,'ultimate-cloak',now)))));
    if(owner){npcsByZone??=groupByZone(npcs.values(),n=>n.zone);for(const n of npcsByZone.get(m.zone)||[])if(npcs.get(n.id)===n&&n.zone===m.zone&&!n.gateShielded&&n.hp>0)candidates.push(n);}
    if(!candidates.some(v=>distance(m,v)<=MR.triggerRadius))continue;
    mines.delete(m.id);const spec=MINES.find(x=>x.id===m.code);
-   for(const v of candidates)if(distance(m,v)<=(m.radius||MR.blastRadius)&&!immune(v)){
-    const before=v.hp+v.shield;Object.assign(v,mineImpact(v,{...spec,fraction:(spec.fraction||0)*(m.multiplier||1)},now));if(v.hp+v.shield<before)v.lastHit=now;
+   
+   for(const v of candidates)if(distance(m,v)<=(m.radius||MR.blastRadius)){
+    if(immune(v)){
+        combatEffectRC04(v,m.code,false,now+2000,owner);
+        continue;
+    }
+    const oldSlowRC04=v.mineSlowUntil||0;
+    const oldCloakRC04=!!v.cloaked;
+
+    const before=v.hp+v.shield,beforeShield=v.shield;Object.assign(v,mineImpact(v,{...spec,fraction:(spec.fraction||0)*(m.multiplier||1)},now));if(v.hp+v.shield<before){v.lastHit=now;combatHit8497(v,before-v.hp-v.shield,Math.max(0,beforeShield-v.shield));}
+    
+    const appliedRC04=v.hp+v.shield<before||
+        (v.mineSlowUntil||0)>oldSlowRC04||
+        (oldCloakRC04&&!v.cloaked);
+    combatEffectRC04(v,m.code,appliedRC04,
+        appliedRC04&&m.code==='SLM-01'?
+        v.mineSlowUntil:now+2000,owner);
     if(owner&&npcs.get(v.id)===v&&v.hp+v.shield<before){
-     if(v.titanDamage){
+     if(v.invasionId){invasionDamage(owner,v,before-v.hp-v.shield);if(v.hp<=0)finishNPC(owner,v);else npcProvoked(v,owner);}
+     else if(v.titanDamage){
       recordTitanDamage(owner,v,before-v.hp-v.shield);
       if(v.hp<=0)finishNPC(owner,v);
       else npcProvoked(v,owner);
      }else npcProvoked(v,owner);
     }
-    if(players.get(v.id)===v&&v.hp<=0&&!v.deadUntil&&!v.ubaReturn){if(owner)finishCombat(owner,v,true);else{recordRankDeath(v);v.deadUntil=now+4000;v.attack=false;v.target=null;v.dest=null;setPetMode(v,'off');}}
+    if(players.get(v.id)===v&&v.hp<=0&&!v.deadUntil&&!v.ubaReturn){if(owner)finishCombat(owner,v,true);else{recordRankDeath(v);v.deadUntil=now+3000;v.attack=false;v.target=null;v.dest=null;setPetMode(v,'off');}}
    }
    io.to(m.zone).emit('v18:mineBlast',{x:m.x,y:m.y,radius:m.radius||MR.blastRadius,code:m.code});
    if(!owner)later(()=>spawnMine(m.zone,m,m.code),60000);
   }
  }
- function initMap(zone){if(initializedMaps.has(zone)||!MAPS[zone])return;initializedMaps.add(zone);
+ function initMap(zone){if(invasionZone(zone)||initializedMaps.has(zone)||!MAPS[zone])return;initializedMaps.add(zone);
   for(let i=0;i<({'5-1':85,'5-3':66}[zone]||0);i++)spawnMine(zone,point(),'ACM-01');
   if(npcCount>0)for(const [name,count] of population(zone))for(let i=0;i<count;i++)spawnMapNPC(name,zone);
   if(boxCount>0)for(let i=0;i<15;i++)spawnPirate(zone);
@@ -356,16 +463,16 @@ function createGame({savedEvents=null,password=process.env.ADMIN_PASSWORD||'',np
   if(!pilot)return {id,name:'Piloto'};
   const target=npcs.get(pilot.target)||players.get(pilot.target);
   const visible=target&&sameZone(pilot,target)&&!target.cloaked&&!abilityActive(target,'ultimate-cloak',Date.now());
-  return {id,name:pilot.name,map:pilot.zone,...(pilot.zone===players.get(viewerId)?.zone&&sameZone(pilot,players.get(viewerId))?{x:pilot.x,y:pilot.y}:{}),hp:pilot.hp,maxHp:pilot.maxHp,shield:pilot.shield,maxShield:pilot.maxShield,
+  return {id,name:pilot.name,map:pilot.zone,...(!pilot.ubaReturn&&pilot.zone===players.get(viewerId)?.zone&&sameZone(pilot,players.get(viewerId))?{x:pilot.x,y:pilot.y}:{}),hp:pilot.hp,maxHp:pilot.maxHp,shield:pilot.shield,maxShield:pilot.maxShield,
    selectedTarget:visible?{name:target.name,hp:target.hp,maxHp:target.maxHp}:null};
  })}:null,invite:(()=>{const i=groups.pending(id);return i?{...i,name:players.get(i.from)?.name||'Piloto'}:null;})(),pilots:[...players.values()].filter(p=>p.id!==id&&groupEligible(p)&&!groups.status(p.id)).map(p=>({id:p.id,name:p.name}))};}
  function notifyGroup(ids){for(const id of ids){const p=players.get(id);if(p){p.group=groups.status(id)?.id||null;io.to(id).emit('v15:group',groupView(id));}}}
  function empBlocked(a,b,now=Date.now()){return !!b&&b.empLockUntil>now&&b.empBlockedIds?.has(a?.id);}
  function combatGateBlocked(p){return p.gatePending&&(!p.portalJump239||p.portalJump239.transferring);}
  function inspectTarget239(p,n){return !!(p&&n&&(!p.adminGateVisit||n.gateNPC)&&!n.adminGateVisit&&p.id!==n.id&&!n.deadUntil&&n.hp>0&&sameZone(p,n)&&distance(p,n)<1800&&!empBlocked(p,n));}
- function canPvp(a,b,area=false){return !!b&&!a?.adminGateVisit&&!b.adminGateVisit&&(!a?.ubaReturn&&!b.ubaReturn||ubaFighting(a)&&ubaFighting(b))&&(area||!empBlocked(a,b))&&eligible(a,{...b,safe:safeZone(b)})&&!safeZone(a)&&!(a.hadesPending||b.hadesPending);}
- function groupMates(p,radius){return (groups.status(p.id)?.members||[]).map(id=>players.get(id)).filter(q=>q&&q!==p&&!q.deadUntil&&!q.gatePending&&q.hp>0&&sameZone(q,p)&&distance(p,q)<=radius);}
- function protectDamage(v,amount){if(!v.group||!amount)return amount;const protector=groupMates(v,700).find(q=>!portalProtected(q)&&abilityActive(q,'protect',Date.now()));if(!protector)return amount;const redirected=Math.min(protector.shield,amount*.25);if(!protector.godMode){protector.shield-=redirected;protector.lastHit=Date.now();}return amount-redirected;}
+ function canPvp(a,b,area=false){if(a?.ubaReturn||b?.ubaReturn)return !!(a&&b&&ubaFighting(a)&&ubaFighting(b)&&sameZone(a,b)&&ubaOpponents(a,b)&&!a.deadUntil&&!b.deadUntil&&!a.gate&&!b.gate&&!b.gatePending&&!a.adminGateVisit&&!b.adminGateVisit&&!safeZone(a)&&!safeZone(b)&&!(b.protectedUntil>Date.now())&&(area||!empBlocked(a,b))&&!a.hadesPending&&!b.hadesPending);return !invasionZone(a?.zone)&&!invasionZone(b?.zone)&&!!b&&!a?.adminGateVisit&&!b.adminGateVisit&&(!a?.ubaReturn&&!b.ubaReturn||ubaFighting(a)&&ubaFighting(b))&&(area||!empBlocked(a,b))&&eligible(a,{...b,safe:safeZone(b)})&&!safeZone(a)&&!(a.hadesPending||b.hadesPending);}
+ function groupMates(p,radius){return (p.ubaReturn?(ubaLobby.get(p.id)?.teams[ubaTeamOf(ubaLobby.get(p.id),p.id)]||[]):(groups.status(p.id)?.members||[])).map(id=>players.get(id)).filter(q=>q&&q!==p&&!q.deadUntil&&!q.gatePending&&q.hp>0&&sameZone(q,p)&&distance(p,q)<=radius);}
+ function protectDamage(v,amount){if((!v.group&&!v.ubaReturn)||!amount)return amount;const protector=groupMates(v,700).find(q=>!portalProtected(q)&&abilityActive(q,'protect',Date.now()));if(!protector)return amount;const redirected=Math.min(protector.shield,amount*.25);if(!protector.godMode){protector.shield-=redirected;protector.lastHit=Date.now();}return amount-redirected;}
  function technologyLeech(p,n,before){if(techActive(p.technologies,'energy-leech',Date.now())){const hp=p.hp;heal(p,'hp',leechAmount(before,n));if(p.hp>hp&&sameZone(p,n))io.to(p.cloaked?p.id:zoneOf(p)).emit('gg153:techFx',{code:'energy-leech',id:p.id,x:p.x,y:p.y,tx:n.x,ty:n.y});}}
  function markFactor(p,n,now){return n.markUntil>now&&n.markGroup&&n.markGroup===p.group?1.05:1;}
  function outOfCombat161(p,now,delay){return !p.attack&&!p.shotPending&&!p.deadUntil&&p.hp>0&&now-Math.max(p.lastHit||0,p.lastShot||0,p.lastRocket||0,p.lastRocketShot||0)>=delay;}
@@ -380,7 +487,7 @@ function createGame({savedEvents=null,password=process.env.ADMIN_PASSWORD||'',np
    if(!abilityActive(p,key,now))continue;const q=players.get(a[key].target);
    if(q&&groupMates(p,700).includes(q))heal(q,kind,otherRate*dt);else heal(p,kind,selfRate*dt);
   }
-  if(abilityActive(p,'repair-pod',now)&&a['repair-pod'].zone===p.zone){const pod=a['repair-pod'];for(const q of players.values())if(!q.deadUntil&&!q.gatePending&&q.hp>0&&sameZone(p,q)&&distance(pod,q)<=350&&(q===p||q.company===p.company||p.group&&p.group===q.group))heal(q,'hp',18000*dt);}
+  if(abilityActive(p,'repair-pod',now)&&a['repair-pod'].zone===p.zone){const pod=a['repair-pod'];for(const q of players.values())if(!q.deadUntil&&!q.gatePending&&q.hp>0&&sameZone(p,q)&&distance(pod,q)<=350&&(q===p||(p.ubaReturn?ubaTeamOf(ubaLobby.get(p.id),p.id)===ubaTeamOf(ubaLobby.get(p.id),q.id):q.company===p.company||p.group&&p.group===q.group)))heal(q,'hp',18000*dt);}
   if(abilityActive(p,'draw-fire',now)&&!safeZone(p)){for(const n of npcs.values())if(sameZone(p,n)&&distance(p,n)<=500&&!(n.empUntil>now)){npcProvoked(n,p);}}
  }
  const portalSafety=require('./portal-safety-rc143');
@@ -394,7 +501,7 @@ function createGame({savedEvents=null,password=process.env.ADMIN_PASSWORD||'',np
 
  const KAMIKAZE={damage:25000,radius:500,cooldown:30000};
  function recordRankDeath(p,radiation=false){rememberDeath(p);if(p.deathRecorded||!accounts.recordDeath)return;p.deathRecorded=true;const requestId=p.deathRequestId||crypto.randomUUID();const job=p.writes.catch(()=>{}).then(()=>accounts.recordDeath(p.accountId,radiation,requestId));p.writes=job;pending.add(job);job.then(()=>pending.delete(job),()=>{pending.delete(job);io.to(p.id).emit('notice','No se pudo registrar la baja');});}
- function finishCombat(p,n,pvp,independentPet=false){if(pvp){if(n.ubaReturn){n.lastHit=Date.now();if(n.hp<=0){n.attack=false;n.dest=null;n.target=null;setPetMode(n,'off');}return;}n.lastHit=Date.now();if(!independentPet&&!immune(n)&&canPvp(p,n))recordPilotAggression(n,p,n.lastHit);if(n.hp<=0&&!n.deadUntil){n.deadUntil=Date.now()+4000;rememberDeath(n);n.attack=false;n.target=null;n.dest=null;setPetMode(n,'off');if(!independentPet||p.target===n.id){p.attack=false;p.target=null;}const job=p.writes.catch(()=>{}).then(()=>accounts.pvpReward(p.accountId,n.accountId,n.ship,(formationBonus(p.formation).honor||1)*(p.pilotBonus?.honor||1)*(p.designBonus?.honor||1),dronePoints(p.ship,n.ship,true))).then(async r=>{if(r.rankChanged)p.reloadRequested=true;Object.assign(p,{credits:Number(r.balance.credits),experience:Number(r.balance.experience),level:Number(r.balance.level),honor:Number(r.balance.honor)});emitReward(p,'Piloto eliminado',r.reward);if(r.reward.honor>=0)await saveMissionProgress(p,'pilot',n.ship);});p.writes=job;pending.add(job);job.then(()=>pending.delete(job),()=>{pending.delete(job);io.to(p.id).emit('notice','No se pudo guardar recompensa PvP');});io.to(n.id).emit('notice','Nave destruida por '+p.name);}return;}finishNPC(p,n);}
+ function finishCombat(p,n,pvp,independentPet=false){if(pvp){if(n.ubaReturn){n.lastHit=Date.now();if(n.hp<=0){n.attack=false;n.dest=null;n.target=null;setPetMode(n,'off');}return;}n.lastHit=Date.now();if(!independentPet&&!immune(n)&&canPvp(p,n))recordPilotAggression(n,p,n.lastHit);if(n.hp<=0&&!n.deadUntil){n.deadUntil=Date.now()+3000;rememberDeath(n);n.attack=false;n.target=null;n.dest=null;setPetMode(n,'off');if(!independentPet||p.target===n.id){p.attack=false;p.target=null;}const job=p.writes.catch(()=>{}).then(()=>accounts.pvpReward(p.accountId,n.accountId,n.ship,(formationBonus(p.formation).honor||1)*(p.pilotBonus?.honor||1)*(p.designBonus?.honor||1),dronePoints(p.ship,n.ship,true))).then(async r=>{if(r.rankChanged)p.reloadRequested=true;Object.assign(p,{credits:Number(r.balance.credits),experience:Number(r.balance.experience),level:Number(r.balance.level),honor:Number(r.balance.honor)});emitReward(p,'Piloto eliminado',r.reward);if(r.reward.honor>=0)await saveMissionProgress(p,'pilot',n.ship);});p.writes=job;pending.add(job);job.then(()=>pending.delete(job),()=>{pending.delete(job);io.to(p.id).emit('notice','No se pudo guardar recompensa PvP');});io.to(n.id).emit('notice','Nave destruida por '+p.name);}return;}finishNPC(p,n);}
  function gatePetRecipients(g){const now=Date.now();return new Set(groupPilots(g).filter(p=>eligibleForNpcXp(p,now,true)).map(p=>p.accountId));}
  function notifyGatePetXp(p,payout){if(payout?.petXp>0&&players.get(p.id)===p)io.to(p.id).emit("v185:petXp",{gained:payout.petXp});}
  function finishNPC(p,n,deferGate=false,independentPet=false){
@@ -406,7 +513,7 @@ function createGame({savedEvents=null,password=process.env.ADMIN_PASSWORD||'',np
    }
    return;
   }
-  npcProvoked(n,p);if(n.hp<=0&&npcs.get(n.id)===n){io.to(zoneOf(n)).emit('gg143:npcDestroyed',{x:n.x,y:n.y,id:n.id,large:n.type==='boss'||/uber|kristallon|sibelon/i.test(n.name||'')});npcs.delete(n.id);if(p.gate&&n.gateNPC&&n.gateKillKey){(p.gate.observedKills??=new Set()).add(n.gateKillKey);}if(!p.gate&&!n.titanDamage)dropCargo(p,n);if(!independentPet||p.target===n.id){p.target=null;p.attack=false;}if(n.titanDamage){removeTitanEscorts(n.id);awardTitan(n);missionEvent(p,'alien',n.name);return;}if(p.gate?.gate==='hades'){const g=p.gate,wave=g.wave,eligiblePets=gatePetRecipients(g);queueHades(g,()=>accounts.hadesKill(g.accounts,wave,n.gateKillKey,{credits:n.reward,xp:n.xpReward,uridium:n.uridiumReward,honor:n.honorReward},p.accountId,dronePoints(p.ship,n.name),eligiblePets)).then(r=>{if(r.rankChanged)p.reloadRequested=true;if(!r.duplicate)awaitAchievementHades(p);if(r.balances)for(const member of groupPilots(g)){const b=r.balances[member.accountId];if(b){Object.assign(member,{credits:Number(b.credits),experience:Number(b.experience),level:Number(b.level)});if(r.payouts?.[member.accountId]){emitReward(member,n.name+' eliminado',r.payouts[member.accountId]);notifyGatePetXp(member,r.payouts[member.accountId]);}}}}).catch(()=>{});if(!deferGate&&!([...npcs.values()].some(x=>sameZone(p,x)&&!x.gateShielded)))nextGateGroup(p);return;}if(p.gate){const g=p.gate,petEligible=eligibleForNpcXp(p,Date.now(),true);const job=p.writes.catch(()=>{}).then(()=>accounts.gateKill(p.accountId,g.gate,g.wave,n.gateKillKey,{credits:Math.round(n.reward*(p.pilotBonus?.credits||1)),xp:Math.round(n.xpReward*(formationBonus(p.formation).npcXp||1)*(p.pilotBonus?.xp||1)*(p.boost?.xp||1)),uridium:n.uridiumReward,honor:Math.round(n.honorReward*(formationBonus(p.formation).honor||1)*(p.pilotBonus?.honor||1)*(p.boost?.honor||1)*(p.designBonus?.honor||1))},dronePoints(p.ship,n.name),petEligible)).then(async r=>{if(r.rankChanged)p.reloadRequested=true;if(!r.duplicate)notifyGatePetXp(p,r.payout);if(!r.duplicate)await saveMissionProgress(p,'alien',n.name).catch(()=>{});if(r.balance){Object.assign(p,{credits:Number(r.balance.credits),experience:Number(r.balance.experience),level:Number(r.balance.level)});if(!r.duplicate&&r.payout){emitReward(p,n.name+' eliminado',r.payout);}}});p.writes=job;pending.add(job);job.then(()=>pending.delete(job),()=>{pending.delete(job);if(players.get(p.id)===p&&p.gate===g&&!p.gatePending){returnFromGate(p);io.to(p.id).emit('v14:gateState',{inside:false});io.to(p.id).emit('notice','No se pudo guardar el enemigo. Vuelve a entrar.');}});if(!deferGate&&!([...npcs.values()].some(x=>sameZone(p,x)&&!x.gateShielded)))nextGateGroup(p);return;}awardGroup(p,n.reward,n.xpReward??(n.type==='boss'?500:50),n.name+' eliminado',n.uridiumReward||0,n.honorReward||0,dronePoints(p.ship,n.name)).catch(()=>{});missionEvent(p,'alien',n.name);if(n.mapNPC)later(()=>spawnMapNPC(n.name,n.zone),5000);}}
+  npcProvoked(n,p);if(n.hp<=0&&npcs.get(n.id)===n){io.to(zoneOf(n)).emit('gg143:npcDestroyed',{x:n.x,y:n.y,id:n.id,large:n.type==='boss'||/uber|kristallon|sibelon/i.test(n.name||'')});npcs.delete(n.id);if(p.gate&&n.gateNPC&&n.gateKillKey){(p.gate.observedKills??=new Set()).add(n.gateKillKey);}if(!p.gate&&!n.titanDamage)dropCargo(p,n);if(!independentPet||p.target===n.id){p.target=null;p.attack=false;}if(n.titanDamage){removeTitanEscorts(n.id);awardTitan(n);missionEvent(p,'alien',n.name);return;}if(p.gate?.gate==='hades'){const g=p.gate,wave=g.wave,eligiblePets=gatePetRecipients(g);queueHades(g,()=>accounts.hadesKill(g.accounts,wave,n.gateKillKey,{credits:n.reward,xp:n.xpReward,uridium:n.uridiumReward,honor:n.honorReward},p.accountId,dronePoints(p.ship,n.name),eligiblePets)).then(r=>{if(r.rankChanged)p.reloadRequested=true;if(!r.duplicate)awaitAchievementHades(p);if(r.balances)for(const member of groupPilots(g)){const b=r.balances[member.accountId];if(b){Object.assign(member,{credits:Number(b.credits),experience:Number(b.experience),level:Number(b.level)});if(r.payouts?.[member.accountId]){emitReward(member,n.name+' eliminado',r.payouts[member.accountId]);notifyGatePetXp(member,r.payouts[member.accountId]);}}}}).catch(()=>{});if(!deferGate&&!([...npcs.values()].some(x=>sameZone(p,x)&&!x.gateShielded)))nextGateGroup(p);return;}if(p.gate){const g=p.gate,petEligible=eligibleForNpcXp(p,Date.now(),true);const job=p.writes.catch(()=>{}).then(()=>accounts.gateKill(p.accountId,g.gate,g.wave,n.gateKillKey,{credits:Math.round(n.reward*(p.pilotBonus?.credits||1)),xp:Math.round(n.xpReward*(formationBonus(p.formation).npcXp||1)*(p.pilotBonus?.xp||1)*(p.boost?.xp||1)),uridium:n.uridiumReward,honor:Math.round(n.honorReward*(formationBonus(p.formation).honor||1)*(p.pilotBonus?.honor||1)*(p.boost?.honor||1)*(p.designBonus?.honor||1))},dronePoints(p.ship,n.name),petEligible)).then(async r=>{if(r.rankChanged)p.reloadRequested=true;if(!r.duplicate)notifyGatePetXp(p,r.payout);if(!r.duplicate)await saveMissionProgress(p,'alien',n.name).catch(()=>{});if(r.balance){Object.assign(p,{credits:Number(r.balance.credits),experience:Number(r.balance.experience),level:Number(r.balance.level)});if(!r.duplicate&&r.payout){emitReward(p,n.name+' eliminado',r.payout);}}});p.writes=job;pending.add(job);job.then(()=>pending.delete(job),()=>{pending.delete(job);if(players.get(p.id)===p&&p.gate===g&&!p.gatePending){returnFromGate(p);io.to(p.id).emit('v14:gateState',{inside:false});io.to(p.id).emit('notice','No se pudo guardar el enemigo. Vuelve a entrar.');}});if(!deferGate&&!([...npcs.values()].some(x=>sameZone(p,x)&&!x.gateShielded)))nextGateGroup(p);return;}awardGroup(p,n.reward,n.xpReward??(n.type==='boss'?500:50),n.name+' eliminado',n.uridiumReward||0,n.honorReward||0,dronePoints(p.ship,n.name)).catch(()=>{});missionEvent(p,'alien',n.name);if(n.mapNPC&&!n.invasionId)later(()=>spawnMapNPC(n.name,n.zone),5000);}}
  const petNavigation=require('./pet-navigation-v187');const {createTickCandidates}=require('./pet-target-index-v188');
  function petFollowGoal(p){return petNavigation.followGoal(p,WORLD);}
  function tickPetRepair(p,now){
@@ -424,12 +531,25 @@ function createGame({savedEvents=null,password=process.env.ADMIN_PASSWORD||'',np
   }).catch(e=>{if(valid()){setPetMode(p,'passive');io.to(p.id).emit('notice',e.status?e.message:'Reparación del P.E.T. interrumpida');}}).finally(()=>{p.petRepairTickPending=false;pending.delete(job);});
   p.writes=job;pending.add(job);
  }
+ // GG_RC8497_PET_PVP: legal active target or recent confirmed hostile pilot.
+ function petPilotTarget8497(p,n,now,range=600,fromOwner=false){
+  if(!p||!n||p.id===n.id||!['guard','combo-guard'].includes(p.petMode)||p.petUntil<=now||p.hp<=0||p.deadUntil||p.gate||p.gatePending||p.gateWaiting||p.adminGateVisit||p.invasionReturn||p.petVitals?.destroyed||p.cloaked||p.petTradePending||n.hp<=0||n.deadUntil||n.cloaked||!sameZone(p,n)||safeZone(p)||immune(n)||abilityActive(p,'ultimate-cloak',now)||abilityActive(n,'ultimate-cloak',now)||!canPvp(p,n))return false;
+  const at=p.petAggressors?.get(n.id),active=p.attack===true&&p.target===n.id;
+  return (active||Number.isFinite(at)&&now>=at&&now-at<=5000)&&distance(p,n)<=range&&distance(fromOwner?p:{x:p.petX,y:p.petY},n)<=range;
+ }
+ function petPilotSelect8497(p,now,fromOwner=false){
+  const target=p.attack===true?players.get(p.target):null;
+  if(petPilotTarget8497(p,target,now,600,fromOwner))return target;
+  let best=null,d=Infinity;
+  for(const id of p.petAggressors?.keys()||[]){const n=players.get(id);if(!petPilotTarget8497(p,n,now,600,fromOwner))continue;const next=distance(fromOwner?p:{x:p.petX,y:p.petY},n);if(next<d){best=n;d=next;}}
+  return best;
+ }
  function shootPetGuard(p,now,candidates){
   if(!require('./pet-test-kit-v175').guardEnabled(p.accountId)||!accounts.petGuardShot||p.petShotPending||now<(p.petNextShot||0))return;
-  const pilotEnabled=require('./pet-test-kit-v175').testKitEnabled(p.accountId)||process.env.GG_PET_GUARD_PVP_ENABLED==='1';
-  const npc=selectGuardTarget(p,candidates.npcFor(p).filter(n=>!immune(n)),now,600),pilot=pilotEnabled?selectPilotGuardTarget(p,candidates.pilotsFor(p,now),now,600,(a,b)=>canPvp(a,b)&&!immune(b)):null;
-  const n=pilot&&(!npc||distance({x:p.petX,y:p.petY},pilot)<distance({x:p.petX,y:p.petY},npc))?pilot:npc,pvp=!!n&&n===pilot,generation=p.petGeneration;
-  const valid=()=>!!n&&!closing&&players.get(p.id)===p&&p.petGeneration===generation&&!p.petTradePending&&(pvp?players.get(n.id)===n&&pilotGuardTarget(p,n,Date.now(),600,canPvp):npcs.get(n.id)===n&&guardTarget(p,n,Date.now(),600))&&!safeZone(p)&&!immune(n)&&!abilityActive(p,'ultimate-cloak',Date.now());
+  
+  const npc=selectGuardTarget(p,candidates.npcFor(p).filter(n=>!immune(n)),now,600),pilot=petPilotSelect8497(p,now);
+  const n=pilot&&(p.attack&&p.target===pilot.id||!npc||distance({x:p.petX,y:p.petY},pilot)<distance({x:p.petX,y:p.petY},npc))?pilot:npc,pvp=!!n&&n===pilot,generation=p.petGeneration;
+  const valid=()=>!!n&&!closing&&players.get(p.id)===p&&p.petGeneration===generation&&!p.petTradePending&&(pvp?players.get(n.id)===n&&petPilotTarget8497(p,n,Date.now()):npcs.get(n.id)===n&&guardTarget(p,n,Date.now(),600))&&!safeZone(p)&&!immune(n)&&!abilityActive(p,'ultimate-cloak',Date.now());
   if(!valid()){if(p.petGuardStatus){p.petGuardStatus=null;io.to(p.id).emit('v14:petGuard',{target:null});}return;}
   p.petShotPending=true;p.petNextShot=now+1000;
   const job=p.writes.catch(()=>{}).then(()=>valid()?accounts.petGuardShot(p.accountId):null).then(shot=>{
@@ -437,16 +557,16 @@ function createGame({savedEvents=null,password=process.env.ADMIN_PASSWORD||'',np
    if(players.get(p.id)!==p)return;
    io.to(p.id).emit('v13:ammoStock',{code:shot.code,quantity:shot.stock});
    if(!valid())return;
-   breakCloak(p);p.petAngle=Math.atan2(n.y-p.petY,n.x-p.petX);
+   endRespawnProtection(p);breakCloak(p);p.petAngle=Math.atan2(n.y-p.petY,n.x-p.petX);
    io.to(zoneOf(p)).emit('laser',{x:p.petX,y:p.petY,tx:n.x,ty:n.y,kind:'player',pilotShot:true,
     petSourceId:p.id,targetId:n.id,ship:'pet',heading:p.petAngle,ammo:shot.code});
    const result=salvo({damage:shot.damage*(pvp?damageFactor(p.honor)*incoming(n,Date.now())*(abilityActive(n,'prism',Date.now())?.1:1):1),lasers:shot.count,accuracyFactor:pvp?(1-(formationBonus(n.formation).evasion||0))*(1-(n.pilotBonus?.evasion||0)):1},n,shot.code,shot.stock+shot.count,Math.random());
    p.petGuardStatus=n.name;const report=damage=>io.to(p.id).emit('v14:petGuard',{target:n.name,damage,lasers:shot.count});
    if(result.damage<=0){report(0);return;}
    const before={hp:n.hp,shield:n.shield};
-   if(pvp){const amount=protectDamage(n,result.damage),resolved=hit(n,amount,formationAbsorption(p,n)),shieldLoss=n.shield-resolved.shield;resolved.shield=Math.max(0,n.shield-shieldLoss*(n.weakenUntil>Date.now()?1.5:1)*(abilityActive(n,'fortress',Date.now())?.7:1));Object.assign(n,resolved);const actual=actualLaserDamage(before,n);report(actual);laserDamage(p,n,actual);finishCombat(p,n,true,true);return;}
+   if(pvp){const amount=protectDamage(n,result.damage),resolved=hit(n,amount,formationAbsorption(p,n)),shieldLoss=n.shield-resolved.shield;resolved.shield=Math.max(0,n.shield-shieldLoss*(n.weakenUntil>Date.now()?1.5:1)*(abilityActive(n,'fortress',Date.now())?.7:1));Object.assign(n,resolved);const actual=actualLaserDamage(before,n);report(actual);laserDamage(p,n,actual,64,'laser',before);finishCombat(p,n,true,true);return;}
    Object.assign(n,result.target);n.lastHit=Date.now();p.petLastHitNpc=n.id;p.petLastAttackAt=n.lastHit;
-   const actual=actualLaserDamage(before,n);report(actual);laserDamage(p,n,actual,n.type==='boss'?100:64);
+   const actual=actualLaserDamage(before,n);report(actual);laserDamage(p,n,actual,n.type==='boss'?100:64,'laser',before);
    finishNPC(p,n,false,true);
   }).catch(()=>{p.petNextShot=Date.now()+5000;if(valid())io.to(p.id).emit('v14:petGuard',{target:n.name,blocked:'No se pudo confirmar el disparo'});}).finally(()=>{p.petShotPending=false;pending.delete(job);});
   p.writes=job;pending.add(job);
@@ -477,7 +597,7 @@ function createGame({savedEvents=null,password=process.env.ADMIN_PASSWORD||'',np
  const isPetTarget=id=>typeof id==='string'&&id.startsWith('pet:');
  function enemyPet(p,id,now=Date.now()){
   const owner=players.get(id.slice(4));
-  if(!owner||owner.company===p.company||owner.cloaked||owner.deadUntil||owner.petMode==='off'||
+  if(!owner||(!p.ubaReturn&&owner.company===p.company)||owner.cloaked||owner.deadUntil||owner.petMode==='off'||
    owner.petTradePending||owner.petUntil<=now||!owner.petVitals?.enabled||owner.petVitals.destroyed||
    !accounts.petDamage||!canPvp(p,owner)||portalProtected(owner)||immune(owner))return null;
   const target={id,x:owner.petX,y:owner.petY,hp:owner.petVitals.hp,shield:owner.petVitals.shield};
@@ -491,7 +611,7 @@ function createGame({savedEvents=null,password=process.env.ADMIN_PASSWORD||'',np
   if(!count||ammo==='SAB-50'){
    p.attack=false;io.to(p.id).emit('notice','Equipa un laser y municion de dano para atacar al PET');return;
   }
-  markLaser164(p,now);p.shotPending=true;breakCloak(p);
+  markLaser164(p,now);p.shotPending=true;endRespawnProtection(p);breakCloak(p);
   const job=accounts.upgradedShot(p.accountId,ammo,count,'laser',{autoMineral:cpuEnabled(p,'NC-AWB'),aim:cpuEnabled(p,'AIM-02')}).then(shot=>{
    if(shot?.stock==null){p.attack=false;io.to(p.id).emit('notice','Municion insuficiente');return;}
    io.to(p.id).emit('v13:ammoStock',{code:ammo,quantity:shot.stock});
@@ -700,6 +820,22 @@ function createGame({savedEvents=null,password=process.env.ADMIN_PASSWORD||'',np
  app.get('/health',async(req,res)=>{res.set('Cache-Control','no-store');if(closing)return res.status(503).json({ok:false,database:false});try{await (accounts.health?accounts.health():accounts.ready());res.json({ok:true,database:true,players:players.size,version:require('./package.json').version});}catch{res.status(503).json({ok:false,database:false});}});
  app.get('/admin',(req,res)=>{res.set('Cache-Control','no-store').sendFile(path.join(__dirname,'public','admin.html'));});
  const admin=(req,res,next)=>{res.set('Cache-Control','no-store');if(!password)return res.status(503).json({error:'ADMIN_PASSWORD no configurada'});const now=Date.now();for(const[k,v]of attempts)if(v.until<now)attempts.delete(k);const key='global',a=attempts.get(key)||{count:0,until:now+60000};if(a.count>=20)return res.status(429).json({error:'Demasiados intentos. Reintenta en un minuto.'});const supplied=req.get('Authorization')||'',hash=s=>crypto.createHash('sha256').update(s).digest();if(!crypto.timingSafeEqual(hash(supplied),hash('Bearer '+password))){a.count++;attempts.set(key,a);return res.status(401).json({error:'Contraseña incorrecta'});}next();};
+ // GG_ADMIN_SWITCH_RC8484: fixed loopback relay; both servers check the same admin bearer.
+ app.get('/admin-panel-rc8484.html',(req,res)=>{
+  res.set({'Cache-Control':'no-store','X-Frame-Options':'SAMEORIGIN','Content-Security-Policy':"default-src 'self'; script-src 'self'; style-src 'self'; img-src 'self' data:; connect-src 'self' ws: wss:; object-src 'none'; base-uri 'self'; frame-ancestors 'self'"});
+  res.sendFile(path.join(__dirname,'public','admin-panel-rc8484.html'));
+ });
+ app.use('/api/admin-pvp',admin,async(req,res)=>{
+  if(!['GET','POST'].includes(req.method))return res.status(405).json({error:'Metodo no permitido'});
+  const suffix=req.url.split('?')[0];
+  if(!/^\/[a-z0-9-]+$/.test(suffix))return res.status(400).json({error:'Ruta PVP no valida'});
+  const target=new URL('http://127.0.0.1:3002/api/admin'+suffix);
+  const q=req.url.indexOf('?');if(q!==-1)target.search=req.url.slice(q);
+  try{
+   const upstream=await fetch(target,{method:req.method,headers:{Authorization:req.get('Authorization')||'',Accept:'application/json','Content-Type':'application/json'},...(req.method==='POST'?{body:JSON.stringify(req.body??{})}:{}),redirect:'error',signal:AbortSignal.timeout(20000)});
+   const data=await upstream.json().catch(()=>({error:'Respuesta PVP no valida'}));res.status(upstream.status).json(data);
+  }catch{res.status(503).json({error:'Servidor PVP no disponible; vuelve a intentarlo'});}
+ });
  const proxyProbe=require('./referral-proxy-probe-v226').createProxyProbe();
  app.post('/api/admin/referral-proxy-probe',admin,(req,res)=>{try{res.json(proxyProbe(req,req.body?.nonce));}catch(e){res.status(e.status||503).json({error:e.status?e.message:'Diagnóstico no disponible'});}});
  function goldId(number){return number==null?'':'GOLD'+String(number).padStart(2,'0');}
@@ -749,7 +885,7 @@ function createGame({savedEvents=null,password=process.env.ADMIN_PASSWORD||'',np
  app.post('/api/admin/hitac',admin,hitacAction);
  const spaceballAction=(req,res)=>{if(!spaceballEnabled())return res.status(403).json({error:'Spaceball deshabilitado'});if(req.body?.action==='stop'){if(spaceballGame)spaceballGame.active=false;spaceballGame=null;saveLiveEvents();io.emit('notice','Spaceball finalizado');return res.json({ok:true});}if(req.body?.action!=='start')return res.status(400).json({error:'Acción inválida'});if(spaceballGame?.active||spaceballGame?.boxes.size)return res.status(409).json({error:'Spaceball activo o con cajas pendientes'});spaceballGame=spaceball.createGame(Date.now(),WORLD.w,WORLD.h);saveLiveEvents();io.emit('notice','Spaceball abierto en 4-4');return res.json({ok:true,id:spaceballGame.id});};
  app.post('/api/admin/spaceball',admin,spaceballAction);
- const invasionAction=(req,res)=>{if(!invasionEnabled())return res.status(403).json({error:'Inscripción Invasión deshabilitada'});try{const difficulty=req.body?.difficulty,action=req.body?.action||'start';if(!Object.hasOwn(invasion.WAVES,difficulty))return res.status(400).json({error:'Dificultad inválida'});if(action==='stop'){const run=[...invasionRuns.values()].find(c=>c.event.difficulty===difficulty);if(run?.closed)return res.status(409).json({error:'La invasión ya está finalizando'});const cancelled=invasionLobby.cancel(difficulty);if(run){run.event.phase='cancelled';run.closed=true;}if(!cancelled&&!run)return res.status(409).json({error:'No hay invasión activa'});notifyInvasion();io.emit('notice','Invasión '+difficulty+' cancelada');return res.json({ok:true});}if(action!=='start')return res.status(400).json({error:'Acción inválida'});if([...invasionRuns.values()].some(c=>c.event.difficulty===difficulty))throw Error('Ya hay una invasión activa');const e=invasionLobby.open(difficulty);notifyInvasion();res.json({ok:true,id:e.id,entryUntil:e.entryUntil});}catch(e){res.status(400).json({error:e.message});}};
+ const invasionAction=(req,res)=>{try{const difficulty=req.body?.difficulty,action=req.body?.action||'start',tiers=difficulty==='all'?Object.keys(invasion.WAVES):[difficulty];if(tiers.some(d=>!Object.hasOwn(invasion.WAVES,d)))throw Error('Dificultad invalida');if(action==='stop'){const runs=[...invasionRuns.values()].filter(c=>tiers.includes(c.event.difficulty));if(!runs.length)return res.status(409).json({error:'No hay invasion activa'});for(const c of runs)invasionFinish(c,'cancelled');return res.json({ok:true});}if(action!=='start')throw Error('Accion invalida');if([...invasionRuns.values()].some(c=>tiers.includes(c.event.difficulty)))return res.status(409).json({error:'Ya hay una invasion activa'});const events=tiers.map(openInvasion);notifyInvasion();io.emit('notice','Portal de invasion abierto en el centro de las bases');return res.json({ok:true,id:events[0].id,entryUntil:events[0].entryUntil});}catch(e){return res.status(400).json({error:e.message});}};
  app.post('/api/admin/invasion',admin,invasionAction);
  const calendarActions={ice:iceAction,hitac:hitacAction,spaceball:spaceballAction,invasion:invasionAction,'hitac-lottery':lotteryAction};
  async function dispatchScheduled(kind,body){const handler=calendarActions[kind];if(!handler)return {ok:false,detail:'Evento inválido'};let code=200,data;const response={status(n){code=n;return this;},json(v){data=v;return this;}};await handler({body},response);return {ok:code>=200&&code<300,detail:code>=200&&code<300?'Evento iniciado':data?.error||'Inicio rechazado'};}
@@ -806,7 +942,30 @@ function createGame({savedEvents=null,password=process.env.ADMIN_PASSWORD||'',np
  });
  app.post('/api/admin/credits',admin,async(req,res)=>{const{playerId,amount}=req.body||{},p=players.get(playerId);if(!p||!Number.isSafeInteger(amount)||amount<1||amount>1000000||!Number.isSafeInteger(p.credits+amount))return res.status(400).json({error:'Jugador o monto inválido'});try{const credits=await award(p,amount,0,`Administración: +${amount} créditos`);res.json({ok:true,credits});}catch{res.status(503).json({error:'No se pudo confirmar el guardado'});}});
  app.get('/api/admin/performance',admin,(req,res)=>res.json({tick:tickMetrics.stats(),stateDelivery:{...stateDelivery},players:players.size,npcs:npcs.size,memory:process.memoryUsage()}));
- app.post('/api/admin/boss',admin,(req,res)=>{if(req.body?.action==='deactivate'){const n=npcs.get(req.body.id);if(!isAdminTitan(n))return res.status(404).json({error:'TITAN no encontrado'});removeTitanEscorts(n.id);npcs.delete(n.id);for(const p of players.values())if(p.target===n.id){p.target=null;p.attack=false;}io.to(zoneOf(n)).emit('notice','El TITAN ha sido retirado del sector.');return res.json({ok:true,titans:activeTitans()});}if(req.body?.action&&req.body.action!=='activate')return res.status(400).json({error:'Acción inválida'});if(npcs.size>=100||[...npcs.values()].filter(n=>n.type==='boss').length>=5)return res.status(409).json({error:'Límite de enemigos o jefes alcanzado'});const p=players.get(req.body?.playerId);if(req.body?.playerId&&(!p||!MAPS[zoneOf(p)]||p.gate||p.ubaReturn||p.invasionReturn))return res.status(400).json({error:'Selecciona un piloto en un mapa normal'});const pos=p?{x:clamp(p.x+650,80,WORLD.w-80),y:p.y}:{x:WORLD.w/2+700,y:WORLD.h/2};const n=spawnNPC(true,pos);n.zone=p?zoneOf(p):'1-1';initMap(n.zone);io.to(n.zone).emit('notice','¡Un TITAN ha aparecido en el sector!');res.json({ok:true,id:n.id,x:n.x,y:n.y,map:zoneOf(n),titans:activeTitans()});});app.use(express.static(path.join(__dirname,'public'),{setHeaders(res,file){if(/(?:index\.html|game\.js|projectiles-v238\.js)$/.test(file))res.setHeader('Cache-Control','no-store');}}));
+ app.post('/api/admin/boss',admin,(req,res)=>{
+  const isTitan=n=>n?.type==='boss'&&n.name==='BOSS · TITAN'&&n.titanDamage instanceof Map;
+  const state=()=>[...npcs.values()].filter(n=>isTitan(n)&&n.hp>0).map(n=>({id:n.id,map:zoneOf(n),hp:n.hp,maxHp:n.maxHp,shield:n.shield,maxShield:n.maxShield}));
+  const action=req.body?.action||'activate';
+  if(action==='deactivate'){
+   const n=npcs.get(req.body?.id);
+   if(!isTitan(n))return res.status(404).json({error:'TITAN no encontrado'});
+   const removed=new Set([n.id]);
+   for(const [id,escort] of npcs)if(escort.titanEscortOf===n.id)removed.add(id);
+   for(const id of removed)npcs.delete(id);
+   for(const p of players.values())if(removed.has(p.target)){p.target=null;p.attack=false;}
+   io.to(zoneOf(n)).emit('notice','El TITAN ha sido retirado del sector.');
+   return res.json({ok:true,titans:state()});
+  }
+  if(action!=='activate')return res.status(400).json({error:'Acción inválida'});
+  if(state().length>=5)return res.status(409).json({error:'Límite de 5 TITAN activos alcanzado'});
+  const p=players.get(req.body?.playerId);
+  if(req.body?.playerId&&(!p||!MAPS[zoneOf(p)]||p.gate||p.ubaReturn||p.invasionReturn||p.adminGateVisit))return res.status(400).json({error:'Selecciona un piloto en un mapa normal'});
+  const pos=p?{x:clamp(p.x+650,80,WORLD.w-80),y:p.y}:{x:WORLD.w/2+700,y:WORLD.h/2};
+  const n=spawnNPC(true,pos);n.zone=p?zoneOf(p):'1-1';initMap(n.zone);
+  io.to(n.zone).emit('notice','¡Un TITAN ha aparecido en el sector!');
+  return res.json({ok:true,id:n.id,x:n.x,y:n.y,map:zoneOf(n),titans:state()});
+ });
+ app.use(express.static(path.join(__dirname,'public'),{setHeaders(res,file){if(/(?:index\.html|game\.js|projectiles-v238\.js)$/.test(file))res.setHeader('Cache-Control','no-store');}}));
  const manualCombat=require('./combat-queue-rc146').createCombatQueue({
   valid:p=>!closing&&players.get(p.id)===p&&!p.deadUntil&&p.hp>0&&!combatGateBlocked(p)&&!p.gateWaiting&&!p.logoutSaving&&!p.reloadRequested&&(!p.ubaReturn||ubaFighting(p))&&!p.invasionReturn,
   busy:p=>p.shotPending||p.upgradePending||p.reloadPending
@@ -844,16 +1003,17 @@ function createGame({savedEvents=null,password=process.env.ADMIN_PASSWORD||'',np
   const job=p.writes.catch(()=>{}).then(()=>accounts.consumeOrdnance(p.accountId,code,count));p.writes=job;pending.add(job);
   job.then(stock=>{
    if(stock===null)return ack({ok:false,error:'Necesitas '+count+' '+code});
-   p.ordnanceUntil[key]=Date.now()+cooldown;breakCloak(p);
+   p.ordnanceUntil[key]=Date.now()+cooldown;endRespawnProtection(p);breakCloak(p);
    io.to(p.id).emit('v13:ammoStock',{code,quantity:stock});
    if(ball){const amount=Math.round(shell.damage*count*(p.boost?.damage||1)*combatFactor(p,false));return ack({ok:true,damage:hitOrdnanceBall(p,ball,code,count,true,amount),stock,cooldown,count,key});}
    if(players.get(p.id)!==p||p.deadUntil||combatGateBlocked(p)||p.zone!==zone||portalProtected(p)||!sameZone(p,n)||distance(p,n)>600||n.gateShielded||(pvp?players.get(n.id)!==n||!canPvp(p,n):npcs.get(n.id)!==n))return ack({ok:true,damage:0,stock,cooldown,count,key});
    io.to(zone).emit('laser',{x:p.x,y:p.y,tx:n.x,ty:n.y,kind:'rocket',ammo:code,count,launcher:!!shell,sourceId:p.id,targetId:n.id,ship:p.ship});
    let amount=0;
    if(!immune(n)){
-    if(special){const field={accuracy:'accuracyUntil',slow:'slowUntil',freeze:'freezeUntil'}[special.effect];n[field]=Math.max(n[field]||0,Date.now()+special.duration);if(!pvp)npcProvoked(n,p);}
-    else{const before={hp:n.hp,shield:n.shield};const scale=(p.boost?.damage||1)*(pvp?damageFactor(p.honor):1)*markFactor(p,n,Date.now())*combatFactor(p,pvp);const drain=Math.min(n.shield,Math.round((shell.drain||0)*count*scale));n.shield-=drain;p.shield=Math.min(p.maxShield,p.shield+drain);amount=Math.round((shell.damage||0)*count*scale);if(amount)damage(n,amount);laserDamage(p,n,actualLaserDamage(before,n),n.type==='boss'?100:64,'launcher');technologyLeech(p,n,before);if(drain||amount)finishCombat(p,n,pvp);}
+    if(special){const field={accuracy:'accuracyUntil',slow:'slowUntil',freeze:'freezeUntil'}[special.effect];n[field]=Math.max(n[field]||0,Date.now()+(code==='R-IC3'?3000:special.duration));if(code==='R-IC3'&&field==='freezeUntil')io.to(n.cloaked?n.id:zone).emit('gg8500:freeze',{id:n.id,player:pvp,until:n[field],map:p.ubaReturn?'UBA':MAPS[zone]?zone:null});combatEffectRC04(n,code,true,n[field],p);if(!pvp)npcProvoked(n,p);}
+    else{const before={hp:n.hp,shield:n.shield};const scale=(p.boost?.damage||1)*(pvp?damageFactor(p.honor):1)*markFactor(p,n,Date.now())*combatFactor(p,pvp);const drain=Math.min(n.shield,Math.round((shell.drain||0)*count*scale));n.shield-=drain;applyShieldRecovery8497(p,Math.min(p.maxShield,p.shield+drain));amount=Math.round((shell.damage||0)*count*scale);if(amount)damage(n,amount);laserDamage(p,n,actualLaserDamage(before,n),n.type==='boss'?100:64,'launcher',before);technologyLeech(p,n,before);if(drain||amount)finishCombat(p,n,pvp);}
    }
+   if(special&&immune(n))combatEffectRC04(n,code,false,Date.now()+2000,p);
    ack({ok:true,damage:amount,stock,cooldown,count,key,effect:immune(n)?null:special?.effect||null});
   }).catch(()=>ack({ok:false,error:'No se pudo confirmar el disparo'})).finally(()=>{p.upgradePending=false;pending.delete(job);});
  }
@@ -870,19 +1030,47 @@ function createGame({savedEvents=null,password=process.env.ADMIN_PASSWORD||'',np
   p.writes=job;pending.add(job);
   job.then(shot=>{
    if(!shot)return ack({ok:false,error:'No tienes '+code});
-   const cd=rocketCooldown(cpuEnabled(p,'R0K-T01'),formationBonus(p.formation).rocketCooldown||1,shot.premium===true);p.rocketUntil=Date.now()+cd;breakCloak(p);applyMineralStats(p,shot.upgrades);for(const [code,quantity] of Object.entries(shot.resources||{}))io.to(p.id).emit('v13:ammoStock',{code,quantity});
+   const cd=rocketCooldown(cpuEnabled(p,'R0K-T01'),formationBonus(p.formation).rocketCooldown||1,shot.premium===true);p.rocketUntil=Date.now()+cd;endRespawnProtection(p);breakCloak(p);applyMineralStats(p,shot.upgrades);for(const [code,quantity] of Object.entries(shot.resources||{}))io.to(p.id).emit('v13:ammoStock',{code,quantity});
    io.to(p.id).emit('v13:ammoStock',{code,quantity:shot.stock});
    if(ball){const amount=Math.random()<rocket.miss?0:Math.round(rocket.damage*(p.boost?.damage||1)*shot.factor*(p.pilotBonus?.rocket||1)*(formationBonus(p.formation).rocket||1)*combatFactor(p,false));return ack({ok:true,damage:hitOrdnanceBall(p,ball,code,1,false,amount),stock:shot.stock,cooldown:cd});}
    if(players.get(p.id)!==p||p.deadUntil||combatGateBlocked(p)||p.zone!==zone||portalProtected(p)||!sameZone(p,n)||distance(p,n)>600||n.gateShielded||(pvp?!canPvp(p,n):npcs.get(n.id)!==n))return ack({ok:true,damage:0,stock:shot.stock,cooldown:cd});
    const amount=Math.random()<1-(1-rocket.miss)*(p.accuracyUntil>Date.now()?.6:1)*(1-(formationBonus(n.formation).evasion||0))*(1-(n.pilotBonus?.evasion||0))*(1+(p.pilotBonus?.rocketAccuracy||0))?0:Math.round(rocket.damage*(p.boost?.damage||1)*shot.factor*(p.pilotBonus?.rocket||1)*(formationBonus(p.formation).rocket||1)*combatFactor(p,pvp)*markFactor(p,n,Date.now())*(pvp?damageFactor(p.honor):1));
    io.to(zone).emit('laser',{x:p.x,y:p.y,tx:n.x,ty:n.y,kind:'rocket',ammo:code,count:1,launcher:false,fusion:p.pilotBonus?.rocketFusion===true,sourceId:p.id,targetId:n.id,ship:p.ship});
-   if(amount&&!immune(n)){const before={hp:n.hp,shield:n.shield};damage(n,amount);laserDamage(p,n,actualLaserDamage(before,n),n.type==='boss'?100:64,'rocket');technologyLeech(p,n,before);finishCombat(p,n,pvp);}
+   if(amount&&!immune(n)){const before={hp:n.hp,shield:n.shield};damage(n,amount);laserDamage(p,n,actualLaserDamage(before,n),n.type==='boss'?100:64,'rocket',before);technologyLeech(p,n,before);finishCombat(p,n,pvp);}
    ack({ok:true,damage:immune(n)?0:amount,stock:shot.stock,cooldown:cd});
   }).catch(()=>ack({ok:false,error:'No se pudo confirmar el disparo'})).finally(()=>{p.upgradePending=false;pending.delete(job);});
  }
 
- io.on('connection',socket=>{socket.use((packet,next)=>{const p=players.get(socket.id);if(p?.recoveredRespawnId&&!['v223:respawnAck','gg:latency','join'].includes(packet[0])){const ack=packet.at(-1);if(typeof ack==='function')ack({ok:false,error:'Confirmando reaparición; reintenta'});return;}next();});socket.use((packet,next)=>{if(players.get(socket.id)?.invasionReturn&&!['v136:invasionCommand','v135:invasion','gg:latency'].includes(packet[0])){const ack=packet.at(-1);if(typeof ack==='function')ack({ok:false,error:'Acción no disponible durante Invasión'});return;}const pilot=players.get(socket.id);if(pilot?.adminGateVisit&&!['admin:gateVisit','gg:latency','move','select','attack','v13:ammo','v14:pet','v16:kamikaze','v13:reload'].includes(packet[0])){const ack=packet.at(-1);if(typeof ack==='function')ack({ok:false,error:'Accion no disponible durante una visita administrativa'});return;}if(pilot?.ubaReturn&&!['v127:uba','v13:reload','gg:latency'].includes(packet[0])&&!(ubaFighting(pilot)&&['move','select','attack','v13:ammo','v18:ability','v18:cpu','v235:cpuToggle','v18:mine','v18:ordnance','v18:rocket','v110:emp','v19:formation','v19:technology','v14:pet','v16:kamikaze'].includes(packet[0]))){const ack=packet.at(-1);if(typeof ack==='function')ack({ok:false,error:'Acción no disponible durante UBA'});return;}next();});let budget=50,windowStart=Date.now(),joining=false;const allowed=()=>{const now=Date.now();if(now-windowStart>=1000){budget=50;windowStart=now;}return --budget>=0;};let lastLatencyProbe=0;socket.on('gg:latency',ack=>{const now=Date.now();if(typeof ack!=='function'||!players.has(socket.id)||now-lastLatencyProbe<2500||!allowed())return;lastLatencyProbe=now;ack({ok:true});});
- socket.on('join',(data,ack)=>{trackPending(pending,async()=>{if(typeof ack!=='function'||!allowed()||!socket.connected)return;if(closing)return ack({ok:false,code:'SERVER_UNAVAILABLE',error:'Servidor no disponible'});if(joining)return ack({ok:false,code:'ACCOUNT_BUSY',error:'Cuenta cargando. Reintenta.'});if(players.has(socket.id))return ack({ok:true,id:socket.id,world:WORLD,selection:players.get(socket.id).flightSelection,map:players.get(socket.id).zone});if(players.size>=40)return ack({ok:false,code:'SERVER_FULL',error:'Servidor lleno (40 pilotos)'});joining=true;let lease;try{const a=await accounts.authenticate(socket.handshake.headers);if(!socket.connected)return;if(!a)return ack({ok:false,code:'AUTH_REQUIRED',error:'Inicia sesión o regístrate primero'});if(closing)return ack({ok:false,code:'SERVER_UNAVAILABLE',error:'Servidor no disponible'});const reservation=joinReservations.acquire(a.id,socket.id,active,players.size);if(!reservation.ok)return ack(reservation.code==='ACCOUNT_BUSY'?{ok:false,code:'ACCOUNT_BUSY',error:'Cuenta conectada, cargando o guardando. Reintenta.'}:{ok:false,code:'SERVER_FULL',error:'Servidor lleno (40 pilotos)'});lease=reservation.lease;await flushDeath(a.id);const ship=Object.hasOwn(SHIPS,a.ship)?a.ship:'scout',s=SHIPS[ship];const p={id:socket.id,accountId:a.id,goldNumber:a.gold_number,name:a.username,godAllowed:a.id==='d5930450-f8f9-4fbf-a8ab-d3c1dc71a460',godMode:false,oneShot:false,ship,maxHp:s.hp,maxShield:s.shield,speed:s.speed,damage:s.damage,credits:Number(a.credits),experience:Number(a.experience),level:Number(a.level),honor:Number(a.honor),lastShot:0,writes:Promise.resolve()};p.rawBoosters=await accounts.boosterRead(a.id);p.boost=boosterFactors(p.rawBoosters);const loadout=await accounts.combatLoadout?.(a.id);p.mineralUpgrades=(await accounts.upgradeStatus(a.id)).upgrades;p.technologies=(await accounts.assemblyStatus(a.id)).active;p.baseSpeed=s.speed;p.baseShield=s.shield;const loc=await accounts.location(a.id);if(!socket.connected||closing)return;const daily=await accounts.dailyClaim(a.id);p.credits=Number(daily.balance.credits);p.company=loc.company;p.companyChosen=loc.company_chosen;p.zone=loc.map;initMap(p.zone);if(!socket.connected||closing||active.has(a.id)||players.size>=40)return ack({ok:false,code:'SERVER_UNAVAILABLE',error:'Cuenta o servidor no disponible'});applyLoadout(p,loadout);if(!loadout){p.maxHp=Math.round(s.hp*p.boost.hp);p.baseShield=s.shield*p.boost.shield;applyMineralStats(p,p.mineralUpgrades);}spawnPlayer(p);const restoredPosition=restorePosition(p,loc,WORLD);const recovered=accounts.respawnRecovery?await accounts.respawnRecovery(a.id):null;if(recovered&&Object.hasOwn(MAPS,recovered.destination.zone)){p.zone=recovered.destination.zone;p.x=recovered.destination.x;p.y=recovered.destination.y;p.dest=null;initMap(p.zone);p.recoveredRespawnId=recovered.deathId;}else if(accounts.respawnDeathState){const death=await accounts.respawnDeathState(a.id);if(death&&Object.hasOwn(MAPS,death.destination.zone)){p.deathPersistence=death;p.deathRequestId=death.deathId;p.deathRecorded=true;p.zone=death.destination.zone;p.x=death.destination.x;p.y=death.destination.y;p.dest=null;p.hp=0;p.shield=0;p.deadUntil=Math.max(1,death.readyAt);initMap(p.zone);}}p.petTradeUntil=accounts.petTradeStatus?(await accounts.petTradeStatus(a.id)).until:0;const cooldowns=accounts.petCooldowns?await accounts.petCooldowns(a.id):{};p.kamiUntil=p.godAllowed?0:cooldowns.kamiReadyAt||0;if(!socket.connected||closing||active.has(a.id)||players.size>=40)return ack({ok:false,code:'SERVER_UNAVAILABLE',error:'Cuenta o servidor no disponible'});p.protectedUntil=Date.now()+3000;console.info('RC119 session position:',p.zone,Math.round(p.x),Math.round(p.y),p.deadUntil?'death':p.recoveredRespawnId?'respawn receipt':restoredPosition?'restored':'no checkpoint');active.set(a.id,p);joinReservations.release(lease);lease=null;players.set(socket.id,p);socket.join(p.zone);
+ io.on('connection',socket=>{socket.use((packet,next)=>{const p=players.get(socket.id);if(p?.recoveredRespawnId&&!['v223:respawnAck','gg:latency','join'].includes(packet[0])){const ack=packet.at(-1);if(typeof ack==='function')ack({ok:false,error:'Confirmando reaparición; reintenta'});return;}next();});socket.use((packet,next)=>{if(players.get(socket.id)?.invasionReturn&&!['v136:invasionCommand','v135:invasion','gg:latency'].includes(packet[0])){const ack=packet.at(-1);if(typeof ack==='function')ack({ok:false,error:'Acción no disponible durante Invasión'});return;}const pilot=players.get(socket.id);if(pilot?.adminGateVisit&&!['admin:gateVisit','gg:latency','move','select','attack','v13:ammo','v14:pet','v16:kamikaze','v13:reload'].includes(packet[0])){const ack=packet.at(-1);if(typeof ack==='function')ack({ok:false,error:'Accion no disponible durante una visita administrativa'});return;}if(pilot?.ubaReturn&&!['v127:uba','v13:reload','gg:latency'].includes(packet[0])&&!(pilot.ubaReturn&&pilot.hp<=0&&ubaLobby.get(pilot.id)?.phase==='fight'&&packet[0]==='move')&&!(ubaPreparing(pilot)&&['move','select','v13:ammo','v19:formation','v235:cpuToggle'].includes(packet[0]))&&!(ubaFighting(pilot)&&['move','select','attack','v13:ammo','v18:ability','v18:cpu','v235:cpuToggle','v18:mine','v18:ordnance','v18:rocket','v110:emp','v19:formation','v19:technology','v14:pet','v16:kamikaze'].includes(packet[0]))){const ack=packet.at(-1);if(typeof ack==='function')ack({ok:false,error:'Acción no disponible durante UBA'});return;}next();});let budget=50,windowStart=Date.now(),joining=false;const allowed=()=>{const now=Date.now();if(now-windowStart>=1000){budget=50;windowStart=now;}return --budget>=0;};let lastLatencyProbe=0;socket.on('gg:latency',ack=>{const now=Date.now();if(typeof ack!=='function'||!players.has(socket.id)||now-lastLatencyProbe<2500||!allowed())return;lastLatencyProbe=now;ack({ok:true});});
+ socket.on('join',(data,ack)=>{trackPending(pending,async()=>{if(typeof ack!=='function'||!allowed()||!socket.connected)return;if(closing)return ack({ok:false,code:'SERVER_UNAVAILABLE',error:'Servidor no disponible'});if(joining)return ack({ok:false,code:'ACCOUNT_BUSY',error:'Cuenta cargando. Reintenta.'});if(players.has(socket.id))return ack({ok:true,id:socket.id,world:WORLD,selection:players.get(socket.id).flightSelection,map:players.get(socket.id).zone});if(players.size>=40)return ack({ok:false,code:'SERVER_FULL',error:'Servidor lleno (40 pilotos)'});joining=true;let lease;try{const a=await accounts.authenticate(socket.handshake.headers);if(!socket.connected)return;if(!a)return ack({ok:false,code:'AUTH_REQUIRED',error:'Inicia sesión o regístrate primero'});if(closing)return ack({ok:false,code:'SERVER_UNAVAILABLE',error:'Servidor no disponible'});const previousRC09=active.get(a.id);
+if(previousRC09&&previousRC09.id!==socket.id){
+ const previousSocket=io.sockets.sockets.get(previousRC09.id);
+ if(previousSocket?.connected){
+  previousSocket.emit('gg:sessionReplaced');
+  previousSocket.disconnect(true);
+ }
+ return ack({ok:false,code:'ACCOUNT_BUSY',error:'Guardando la sesion anterior'});
+}
+const reservation=joinReservations.acquire(a.id,socket.id,active,players.size);if(!reservation.ok)return ack(reservation.code==='ACCOUNT_BUSY'?{ok:false,code:'ACCOUNT_BUSY',error:'Cuenta conectada, cargando o guardando. Reintenta.'}:{ok:false,code:'SERVER_FULL',error:'Servidor lleno (40 pilotos)'});lease=reservation.lease;await flushDeath(a.id);const ship=Object.hasOwn(SHIPS,a.ship)?a.ship:'scout',s=SHIPS[ship];const p={id:socket.id,accountId:a.id,goldNumber:a.gold_number,name:a.username,godAllowed:a.id==="d5930450-f8f9-4fbf-a8ab-d3c1dc71a460",godMode:false,oneShot:false,ship,maxHp:s.hp,maxShield:s.shield,speed:s.speed,damage:s.damage,credits:Number(a.credits),experience:Number(a.experience),level:Number(a.level),honor:Number(a.honor),lastShot:0,writes:Promise.resolve()};p.rawBoosters=await accounts.boosterRead(a.id);p.boost=boosterFactors(p.rawBoosters);const loadout=await accounts.combatLoadout?.(a.id);p.mineralUpgrades=(await accounts.upgradeStatus(a.id)).upgrades;p.technologies=(await accounts.assemblyStatus(a.id)).active;p.baseSpeed=s.speed;p.baseShield=s.shield;const loc=await accounts.location(a.id);if(!socket.connected||closing)return;const daily=await accounts.dailyClaim(a.id);p.credits=Number(daily.balance.credits);p.company=loc.company;p.companyChosen=loc.company_chosen;
+ p.zone=Object.hasOwn(MAPS,loc.map)?loc.map:p.company+'-1';
+ initMap(p.zone);
+ if(!socket.connected||closing||active.has(a.id)||players.size>=40)return ack({ok:false,code:'SERVER_UNAVAILABLE',error:'Cuenta o servidor no disponible'});applyLoadout(p,loadout);if(!loadout){p.maxHp=Math.round(s.hp*p.boost.hp);p.baseShield=s.shield*p.boost.shield;applyMineralStats(p,p.mineralUpgrades);}spawnPlayer(p);const base=respawnDestination(p,'base');p.x=base.x;p.y=base.y;const recovered=accounts.respawnRecovery?await accounts.respawnRecovery(a.id):null;if(recovered&&Object.hasOwn(MAPS,recovered.destination.zone)){p.dest=null;applyRespawnVitals(p,recovered.response?.mode||'base');p.recoveredRespawnId=recovered.deathId;}else if(accounts.respawnDeathState){const death=await accounts.respawnDeathState(a.id);if(death&&Object.hasOwn(MAPS,death.destination.zone)){p.deathPersistence=death;p.deathRequestId=death.deathId;p.deathRecorded=true;p.zone=death.destination.zone;p.x=death.destination.x;p.y=death.destination.y;p.dest=null;p.hp=0;p.shield=0;p.deadUntil=Math.max(1,death.readyAt);initMap(p.zone);}}p.petTradeUntil=accounts.petTradeStatus?(await accounts.petTradeStatus(a.id)).until:0;const cooldowns=accounts.petCooldowns?await accounts.petCooldowns(a.id):{};p.kamiUntil=p.godAllowed?0:cooldowns.kamiReadyAt||0;if(!socket.connected||closing||active.has(a.id)||players.size>=40)return ack({ok:false,code:'SERVER_UNAVAILABLE',error:'Cuenta o servidor no disponible'});
+ /* RC05.6 - RECUPERAR POSICION */
+ if(!p.deadUntil&&!p.recoveredRespawnId){
+  if(restorePosition(p,loc,WORLD)){
+   p.dest=null;
+   console.info('[RC05.6] Posicion recuperada:',p.zone,Math.round(p.x),Math.round(p.y));
+  }else{
+   p.zone=p.company+'-1';
+   initMap(p.zone);
+   const home=homeBase(p.zone,WORLD.w,WORLD.h);
+   p.x=home?.x??WORLD.w/2;
+   p.y=home?.y??WORLD.h/2;
+   p.dest=null;
+  }
+ }
+ if(!p.deadUntil)startRespawnProtection(p);
+ console.info('RC8485 session position:',p.zone,Math.round(p.x),Math.round(p.y),p.deadUntil?'pending death':p.recoveredRespawnId?'respawn receipt at base':'company base');active.set(a.id,p);joinReservations.release(lease);lease=null;players.set(socket.id,p);socket.join(p.zone);
  p.flightSelection={...a.flight_selection};
  p.ammo=p.flightSelection.ammo||p.ammo;
  p.autoRocket=p.flightSelection.rocket||p.autoRocket;
@@ -961,7 +1149,7 @@ function createGame({savedEvents=null,password=process.env.ADMIN_PASSWORD||'',np
   p.dest={x:clamp(b.x,25,WORLD.w-25),y:clamp(b.y,25,WORLD.h-25)};
   reply({ok:true});
  });
- socket.on('move',data=>{const p=players.get(socket.id);if(!allowed()||!p||p.deadUntil||p.logoutSaving||(p.gatePending&&!p.portalJump239)||!validPoint(data))return;p.spaceballBox=null;p.moveSequence=Number.isSafeInteger(data.moveSequence)?data.moveSequence:undefined;p.npcFollowManualUntil=Date.now()+1500;p.npcFollowTracking=false;const scale=p.ubaReturn?.5:1;p.dest={x:clamp(data.x,25,WORLD.w*scale-25),y:clamp(data.y,25,WORLD.h*scale-25)};});socket.on('select',(target,ack)=>{const p=players.get(socket.id);try{if(!allowed()||!p||p.deadUntil||combatGateBlocked(p))return;if(iceTarget(target)){const u=iceUnit(target);p.target=iceEnabled()&&iceRun?.phase==='active'&&p.zone===iceRun.map&&u&&u.hp>0&&distance(p,u)<1800?target:null;p.attack=false;return;}if(hitacTarget(target)){const u=hitacUnit(target);p.target=hitacEnabled()&&hitacRun?.phase==='active'&&p.zone===hitacRun.map&&u&&u.hp>0&&distance(p,u)<1800?target:null;p.attack=false;return;}if(target===ballTarget){p.target=canShootBall(p)&&!spaceballGame.resetAt&&distance(p,spaceballGame.ball)<1800?ballTarget:null;p.attack=false;return;}if(isPetTarget(target)){p.target=enemyPet(p,target)?target:null;p.attack=false;return;}const n=npcs.get(target)||players.get(target);p.target=inspectTarget239(p,n)?n.id:null;p.attack=false;}finally{if(typeof ack==='function')ack({target:p?.target??null,attack:!!p?.attack});}});socket.on('attack',(on,ack)=>{const p=players.get(socket.id);try{if(!allowed()||!p||p.deadUntil||p.logoutSaving||combatGateBlocked(p)||typeof on!=='boolean')return;if(p.attack)p.lastAttackModeAt=Date.now();if(on&&portalProtected(p)){p.attack=false;io.to(p.id).emit('notice','Zona de no ataque');return;}if(iceTarget(p.target)){p.attack=on&&icePilot(p)&&!!iceUnit(p.target);if(p.attack){p.protectedUntil=0;breakCloak(p);}return;}if(hitacTarget(p.target)){p.attack=on&&hitacPilot(p)&&!!hitacUnit(p.target);if(p.attack){p.protectedUntil=0;breakCloak(p);}return;}if(p.target===ballTarget){p.attack=on&&canShootBall(p)&&!spaceballGame.resetAt;if(p.attack){p.protectedUntil=0;breakCloak(p);}return;}if(isPetTarget(p.target)){p.attack=on&&!!enemyPet(p,p.target);if(p.attack){p.protectedUntil=0;breakCloak(p);}return;}const n=npcs.get(p.target)||players.get(p.target);p.attack=on&&!!n&&sameZone(p,n)&&!combatGateBlocked(p)&&(npcs.has(p.target)||canPvp(p,n));if(p.attack){p.protectedUntil=0;breakCloak(p);}}finally{if(typeof ack==='function')ack({target:p?.target??null,attack:!!p?.attack});}});
+ socket.on('move',data=>{const p=players.get(socket.id);if(!allowed()||!p||p.deadUntil||p.logoutSaving||(p.gatePending&&!p.portalJump239)||!validPoint(data))return;p.spaceballBox=null;p.moveSequence=Number.isSafeInteger(data.moveSequence)?data.moveSequence:undefined;p.npcFollowManualUntil=Date.now()+1500;p.npcFollowTracking=false;const scale=p.ubaReturn?.5:1;p.dest={x:clamp(data.x,25,WORLD.w*scale-25),y:clamp(data.y,25,WORLD.h*scale-25)};});socket.on('select',(target,ack)=>{const p=players.get(socket.id);try{if(!allowed()||!p||p.deadUntil||combatGateBlocked(p))return;if(iceTarget(target)){const u=iceUnit(target);p.target=iceEnabled()&&iceRun?.phase==='active'&&p.zone===iceRun.map&&u&&u.hp>0&&distance(p,u)<1800?target:null;p.attack=false;return;}if(hitacTarget(target)){const u=hitacUnit(target);p.target=hitacEnabled()&&hitacRun?.phase==='active'&&p.zone===hitacRun.map&&u&&u.hp>0&&distance(p,u)<1800?target:null;p.attack=false;return;}if(target===ballTarget){p.target=canShootBall(p)&&!spaceballGame.resetAt&&distance(p,spaceballGame.ball)<1800?ballTarget:null;p.attack=false;return;}if(isPetTarget(target)){p.target=enemyPet(p,target)?target:null;p.attack=false;return;}const n=npcs.get(target)||players.get(target);p.target=inspectTarget239(p,n)?n.id:null;p.attack=false;}finally{if(typeof ack==='function')ack({target:p?.target??null,attack:!!p?.attack});}});socket.on('attack',(on,ack)=>{const p=players.get(socket.id);try{if(!allowed()||!p||p.deadUntil||p.logoutSaving||combatGateBlocked(p)||typeof on!=='boolean')return;if(p.attack)p.lastAttackModeAt=Date.now();if(on)endRespawnProtection(p);if(on&&portalProtected(p)){p.attack=false;io.to(p.id).emit('notice','Zona de no ataque');return;}if(iceTarget(p.target)){p.attack=on&&icePilot(p)&&!!iceUnit(p.target);if(p.attack){p.protectedUntil=0;endRespawnProtection(p);breakCloak(p);}return;}if(hitacTarget(p.target)){p.attack=on&&hitacPilot(p)&&!!hitacUnit(p.target);if(p.attack){p.protectedUntil=0;endRespawnProtection(p);breakCloak(p);}return;}if(p.target===ballTarget){p.attack=on&&canShootBall(p)&&!spaceballGame.resetAt;if(p.attack){p.protectedUntil=0;endRespawnProtection(p);breakCloak(p);}return;}if(isPetTarget(p.target)){p.attack=on&&!!enemyPet(p,p.target);if(p.attack){p.protectedUntil=0;endRespawnProtection(p);breakCloak(p);}return;}const n=npcs.get(p.target)||players.get(p.target);p.attack=on&&!!n&&sameZone(p,n)&&!combatGateBlocked(p)&&(npcs.has(p.target)||canPvp(p,n));if(p.attack){p.protectedUntil=0;endRespawnProtection(p);breakCloak(p);}}finally{if(typeof ack==='function')ack({target:p?.target??null,attack:!!p?.attack});}});
  socket.on('gg149:follow',(enabled,ack)=>{if(typeof ack!=='function'||!allowed())return;const p=players.get(socket.id);if(!p?.godAllowed||typeof enabled!=='boolean')return ack({ok:false,error:'Seguimiento reservado a pruebas'});p.npcFollow=enabled;p.npcFollowTracking=false;ack({ok:true,enabled:p.npcFollow});});
  socket.on('gg148:trace',(action,ack)=>{if(typeof ack!=='function'||!allowed())return;const p=players.get(socket.id);if(!p?.godAllowed)return ack({ok:false,error:'Reservado a pruebas'});const now=Date.now();if(action==='start'){if(p.combatTrace&&now<p.combatTrace.end)return ack({ok:false,error:'Ya hay una prueba activa'});p.combatTrace=combatTrace148.start(now);return ack({ok:true});}if(action==='report'){const report=combatTrace148.report(p.combatTrace,now);return ack({ok:!!report,report});}ack({ok:false});});
  socket.on('gg164:rsbStatus',ack=>{if(typeof ack!=='function'||!allowed())return;const p=players.get(socket.id);ack({remaining:Math.max(0,(p?.rsbReadyAt||0)-Date.now())});});
@@ -1021,7 +1209,7 @@ function createGame({savedEvents=null,password=process.env.ADMIN_PASSWORD||'',np
   if(!p||closing||!p.cpus?.includes('AJP-01')||p.gate||p.gatePending||p.deadUntil||p.logoutSaving||p.ubaReturn||p.invasionReturn||p.upgradePending||p.shotPending||p.reloadPending||!outOfCombat161(p,now,5000))return ack({ok:false,error:'Equipa AJP-01 y espera a estar fuera de combate'});
   if(p.ajpPreparing)return ack({ok:false,error:'Ya hay un salto en preparación'});
   const readyAt=ajpCooldowns.get(p.accountId)||0;if(readyAt>now)return ack({ok:false,error:'AJP-01 en enfriamiento: '+Math.ceil((readyAt-now)/1000)+' s'});
-  if(typeof destination!=='string'||!Object.hasOwn(MAPS,destination)||destination===p.zone||/^5-|^B-L/.test(destination)||/^5-|^B-L/.test(p.zone))return ack({ok:false,error:'Mapa no permitido para AJP'});
+  if(invasionZone(destination)||invasionZone(p.zone)||typeof destination!=='string'||!Object.hasOwn(MAPS,destination)||destination===p.zone||/^5-|^B-L/.test(destination)||/^5-|^B-L/.test(p.zone))return ack({ok:false,error:'Mapa no permitido para AJP'});
   const incomingRoutes=Object.keys(MAPS).flatMap(map=>portals(map,WORLD.w,WORLD.h)).filter(r=>r.to===destination);
   const level=incomingRoutes.length?Math.min(...incomingRoutes.map(r=>requiredLevel(r,p.company))):1;
   if(p.level<level)return ack({ok:false,error:'Necesitas nivel '+level});
@@ -1064,7 +1252,7 @@ function createGame({savedEvents=null,password=process.env.ADMIN_PASSWORD||'',np
    if(mineBased)(p.specialReady??={})[code]=Date.now()+(cpuEnabled(p,'MIN-T02')?30000:60000);
    if(players.get(p.id)!==p||p.deadUntil||p.zone!==zone||(code==='SMB-01'&&portalProtected(p)))return ack({ok:true,remaining});
    if(code==='ISH-01'){p.ishUntil=Date.now()+3000;io.to(zone).emit('gg143:shieldStart',{id:p.id,x:p.x,y:p.y});}
-   else if(code==='SMB-01'){breakCloak(p);const spec=MINES.find(x=>x.id==='ACM-01');for(const n of [...npcs.values(),...players.values()])if(n!==p&&sameZone(p,n)&&distance(p,n)<=250&&n.hp>0&&!n.deadUntil&&!immune(n)&&!n.gateShielded&&(npcs.has(n.id)||canPvp(p,n,true))){const before={hp:n.hp,shield:n.shield};Object.assign(n,mineImpact(n,spec,Date.now()));recordTitanDamage(p,n,actualLaserDamage(before,n));n.lastHit=Date.now();if(n.hp<=0)finishCombat(p,n,players.get(n.id)===n);}io.to(zone).emit('v18:mineBlast',{x:p.x,y:p.y,radius:250,code});}
+   else if(code==='SMB-01'){endRespawnProtection(p);breakCloak(p);const spec=MINES.find(x=>x.id==='ACM-01');for(const n of [...npcs.values(),...players.values()])if(n!==p&&sameZone(p,n)&&distance(p,n)<=250&&n.hp>0&&!n.deadUntil&&!immune(n)&&!n.gateShielded&&(npcs.has(n.id)||canPvp(p,n,true))){const before={hp:n.hp,shield:n.shield};Object.assign(n,mineImpact(n,spec,Date.now()));recordTitanDamage(p,n,actualLaserDamage(before,n));combatHit8497(n,actualLaserDamage(before,n),Math.max(0,before.shield-n.shield));n.lastHit=Date.now();if(n.hp<=0)finishCombat(p,n,players.get(n.id)===n);}io.to(zone).emit('v18:mineBlast',{x:p.x,y:p.y,radius:250,code});}
    else{p.cloaked=true;p.cloakReadyAt=Date.now()+20000;p.attack=false;}
    for(const [code,quantity] of Object.entries(remaining))io.to(p.id).emit('v13:ammoStock',{code,quantity});
    ack({ok:true,remaining,readyAt:mineBased?p.specialReady?.[code]||0:p.cloakReadyAt});io.to(p.id).emit('notice',code+' activado');
@@ -1101,7 +1289,7 @@ function createGame({savedEvents=null,password=process.env.ADMIN_PASSWORD||'',np
   p.upgradePending=true;const job=p.writes.catch(()=>{}).then(()=>accounts.consumeOrdnance(p.accountId,code,1));p.writes=job;pending.add(job);
   job.then(stock=>{
    if(stock===null)return ack({ok:false,error:'No tienes '+code});
-   const cd=cpuEnabled(p,'MIN-T02')?MR.cooldownMs/2:MR.cooldownMs;p.mineUntil=Date.now()+cd;breakCloak(p);io.to(p.id).emit('v13:ammoStock',{code,quantity:stock});
+   const cd=cpuEnabled(p,'MIN-T02')?MR.cooldownMs/2:MR.cooldownMs;p.mineUntil=Date.now()+cd;endRespawnProtection(p);breakCloak(p);io.to(p.id).emit('v13:ammoStock',{code,quantity:stock});
    if(players.get(p.id)===p&&!p.deadUntil&&!p.gatePending&&p.zone===zone){const m=spawnMine(zone,pos,code,p.id);m.multiplier=(formationBonus(p.formation).mine||1)*(p.pilotBonus?.mine||1);m.radius=MR.blastRadius*(p.pilotBonus?.mineRadius||1);}
    ack({ok:true,stock,cooldown:cd});
   }).catch(()=>ack({ok:false,error:'No se pudo colocar la mina'})).finally(()=>{p.upgradePending=false;pending.delete(job);});
@@ -1116,8 +1304,8 @@ function createGame({savedEvents=null,password=process.env.ADMIN_PASSWORD||'',np
   });p.writes=job;pending.add(job);
   job.then(r=>{p.credits=Number(r.balance.credits);ack({ok:true,...r});}).catch(e=>ack({ok:false,error:e.status?e.message:'No se pudo vender el mineral'})).finally(()=>{p.cbsBusy=false;pending.delete(job);});
  });
- socket.on('v136:invasionCommand',(data,ack)=>{if(typeof ack!=='function'||!allowed())return;try{const p=players.get(socket.id),c=invasionRuns.get(p?.invasionReturn?.eventId);if(!c)throw Error('Invasión no disponible');invasionCombat.command(c,p.id,data);ack({ok:true});}catch(e){ack({ok:false,error:e.message});}});
- socket.on('v135:invasion',(data,ack)=>{if(typeof ack!=='function'||!allowed())return;const p=players.get(socket.id);if(!p||!invasionEnabled())return ack({ok:false,error:'Invasión no disponible'});try{if(data?.action==='join'){invasionLobby.join(p);notifyInvasion();}else if(data?.action==='leave'){leaveInvasion(p);invasionLobby.leave(p.id);notifyInvasion();}else if(data?.action!=='status')throw Error('Acción inválida');ack({ok:true,...invasionView(p)});}catch(e){ack({ok:false,error:e.message});}});
+  socket.on('v136:invasionCommand',(data,ack)=>{if(typeof ack==='function')ack({ok:false,error:'Usa los controles normales del juego'});});
+  socket.on('v135:invasion',(data,ack)=>{if(typeof ack!=='function'||!allowed())return;const p=players.get(socket.id);if(!p)return ack({ok:false,error:'Conectate primero'});if(data?.action==='join')return invasionJump(p,ack);if(data?.action==='leave')leaveInvasion(p);else if(data?.action!=='status')return ack({ok:false,error:'Accion invalida'});ack({ok:true,...invasionView(p)});});
  socket.on('v127:uba',(data,ack)=>{
   if(typeof ack!=='function'||!allowed())return;const p=players.get(socket.id);
   if(!p)return ack({ok:false,error:'Conéctate primero'});
@@ -1125,8 +1313,8 @@ function createGame({savedEvents=null,password=process.env.ADMIN_PASSWORD||'',np
   try{if(data?.action==='leave'){leaveUBA(p.id,true);return ack({ok:true,...ubaView(p.id)});}
    if(data?.action==='status')return ack({ok:true,...ubaView(p.id)});
    if(!ubaEligible(p))throw Error('Nivel '+ubaRules.minLevel+' y nave disponible requeridos');
-   if(data?.action==='join'){if(liveUBA()&&!p.ubaReturn&&(!baseSafeZone(p)||p.attack))throw Error('Entra desde una base segura');const m=ubaLobby.enqueue(p);notifyUBA(m);return ack({ok:true,...ubaView(p.id)});}
-   if(data?.action==='accept'){const m=ubaLobby.get(p.id);if(!m||m.id!==data.matchId||m.players.some(id=>!ubaEligible(players.get(id))))throw Error('Oferta no disponible');if(liveUBA()&&m.players.some(id=>{const q=players.get(id);return !q.ubaReturn&&(!MAPS[q.zone]||!baseSafeZone(q)||q.attack);}))throw Error('Ambos pilotos deben estar en una base segura y sin atacar');acceptUBA(m,p.id);if(liveUBA()&&m.phase==='countdown'){try{enterUBA(m);}catch(error){leaveUBA(p.id);throw error;}}notifyUBA(m);return ack({ok:true,...ubaView(p.id)});}
+   if(data?.action==='join'){if(liveUBA()&&!p.ubaReturn&&(!MAPS[p.zone]||!safeZone(p)||p.attack))throw Error('Entra desde cualquier zona segura, sin atacar');const m=ubaLobby.enqueue(p,Date.now(),data.mode??1);notifyUBA(m);notifyUBAQueue();return ack({ok:true,...ubaView(p.id)});}
+   if(data?.action==='accept'){const m=ubaLobby.get(p.id);if(!m||m.id!==data.matchId||m.players.some(id=>!ubaEligible(players.get(id))))throw Error('Oferta no disponible');if(liveUBA()&&m.players.some(id=>{const q=players.get(id);return !q.ubaReturn&&(!MAPS[q.zone]||!safeZone(q)||q.attack);}))throw Error('Ambos pilotos deben estar en una zona segura y sin atacar');acceptUBA(m,p.id);if(liveUBA()&&m.phase==='countdown'){try{enterUBA(m);}catch(error){leaveUBA(p.id);throw error;}}notifyUBA(m);return ack({ok:true,...ubaView(p.id)});}
    throw Error('Acción inválida');
   }catch(e){ack({ok:false,error:e.message});}
  });
@@ -1142,7 +1330,7 @@ function createGame({savedEvents=null,password=process.env.ADMIN_PASSWORD||'',np
   if(!a||p.zone!==a.map||distance(p,a)>600)return ack({ok:false,error:'Acércate a la estación'});
   const count=p.lasers,code=ammo.id,damage=Math.max(1,Math.round(p.damage*(p.boost?.damage||1)*combatFactor(p,true)*ammo.multiplier));
   const requestId=crypto.randomUUID();
-  markLaser164(p,now,ammo.id);p.shotPending=true;p.cbsBusy=true;p.attack=false;p.target=null;p.protectedUntil=0;breakCloak(p);
+  markLaser164(p,now,ammo.id);p.shotPending=true;p.cbsBusy=true;p.attack=false;p.target=null;p.protectedUntil=0;endRespawnProtection(p);breakCloak(p);
   const job=p.writes.catch(()=>{}).then(()=>{
    if(players.get(p.id)!==p||p.deadUntil||portalProtected(p)||p.zone!==a.map||distance(p,a)>600)throw Object.assign(Error('Fuera de alcance'),{status:400});
    return accounts.stationHit(p.accountId,{asteroidId,slot,damage,requestId},{x:p.x,y:p.y,zone:p.zone},{code,count});
@@ -1182,8 +1370,9 @@ function createGame({savedEvents=null,password=process.env.ADMIN_PASSWORD||'',np
    if(stock===null)return ack({ok:false,error:'Necesitas un EMP-01'});
    p.empUntil=Date.now()+35000;
    if(players.get(p.id)===p&&!p.deadUntil&&!p.gatePending&&p.zone===zone&&!portalProtected(p)){
-    p.slowUntil=p.freezeUntil=p.accuracyUntil=p.mineSlowUntil=0;
-    const t=Date.now(),arcs=[];p.empLockUntil=t+5000;p.empBlockedIds=new Set();for(const q of players.values()){if(q===p||q.deadUntil||!sameZone(p,q))continue;const inRange=distance(p,q)<=500;if(inRange&&(q.cloaked||abilityActive(q,'ultimate-cloak',t)))breakCloak(q);if(!canPvp(q,p,true))continue;if(q.target!==p.id&&p.target!==q.id&&!inRange)continue;p.empBlockedIds.add(q.id);if(q.target===p.id){q.target=null;q.attack=false;io.to(q.id).emit('gg143:empUnlock',{id:p.id});}if(arcs.length<12)arcs.push({x:q.x,y:q.y,id:q.id});}for(const n of npcs.values())if(sameZone(p,n)&&distance(p,n)<=500){n.target=null;n.empUntil=t+5000;if(arcs.length<12)arcs.push({x:n.x,y:n.y,id:n.id});}
+    if(p.freezeUntil>Date.now())io.to(zoneOf(p)).emit('gg8500:freeze',{id:p.id,player:true,until:0,map:p.ubaReturn?'UBA':MAPS[zoneOf(p)]?zoneOf(p):null});p.slowUntil=p.freezeUntil=p.accuracyUntil=p.mineSlowUntil=0;
+        combatEffectRC04(p,'CLEAR',true,Date.now(),p);
+    const t=Date.now(),arcs=[];p.empLockUntil=t+5000;p.empBlockedIds=new Set();for(const q of players.values()){if(q===p||q.deadUntil||!sameZone(p,q)||p.ubaReturn&&!ubaOpponents(p,q))continue;const inRange=distance(p,q)<=500;if(inRange&&(q.cloaked||abilityActive(q,'ultimate-cloak',t)))breakCloak(q);if(!canPvp(q,p,true))continue;if(q.target!==p.id&&p.target!==q.id&&!inRange)continue;p.empBlockedIds.add(q.id);if(q.target===p.id){q.target=null;q.attack=false;io.to(q.id).emit('gg143:empUnlock',{id:p.id});}if(arcs.length<12)arcs.push({x:q.x,y:q.y,id:q.id});}for(const n of npcs.values())if(sameZone(p,n)&&distance(p,n)<=500){n.target=null;n.empUntil=t+5000;if(arcs.length<12)arcs.push({x:n.x,y:n.y,id:n.id});}
     io.to(zone).emit('v18:mineBlast',{x:p.x,y:p.y,radius:500,code:'EMP-01',arcs});
     io.to(p.id).emit('v13:ammoStock',{code:'EMP',quantity:stock});
     io.to(p.id).emit('notice','EMP-01 activado · 35 s de recarga');
@@ -1194,7 +1383,7 @@ function createGame({savedEvents=null,password=process.env.ADMIN_PASSWORD||'',np
  });
  socket.on('v222:logout',(action,ack)=>{if(typeof ack!=='function'||!allowed())return;const p=players.get(socket.id),now=Date.now();if(!p)return ack({ok:false,error:'Piloto no disponible'});if(action==='cancel'){p.logoutRequest=null;return ack({ok:true,cancelled:true});}if(action!=='start'||logoutBlocked(p,now))return ack({ok:false,error:'Detén el movimiento y combate; no puedes salir desde este sector'});if(!p.logoutRequest)p.logoutRequest={until:now+logoutDelay(Number(p.rawBoosters?.PREMIUM||0)>now),zone:p.zone,x:p.x,y:p.y,lastHit:p.lastHit};ack({ok:true,until:p.logoutRequest.until});});
  socket.on('v223:respawnAck',deathId=>{const p=players.get(socket.id);if(!allowed()||!p||!accounts.respawnAcknowledge||p.recoveredRespawnId!==deathId||p.respawnAckPending)return;p.respawnAckPending=true;const job=p.writes.catch(()=>{}).then(()=>accounts.respawnAcknowledge(p.accountId,deathId));p.writes=job;pending.add(job);job.then(()=>{if(p.recoveredRespawnId===deathId){p.recoveredRespawnId=null;io.to(p.id).emit('v223:respawnAcknowledged',{deathId});}},()=>{}).finally(()=>{p.respawnAckPending=false;pending.delete(job);});});
- socket.on('v222:respawn',(data,ack)=>{if(typeof ack!=='function'||!allowed())return;const p=players.get(socket.id),mode=data?.mode;if(!p||!p.deadUntil||p.gate||p.gatePending||p.ubaReturn||p.invasionReturn||!p.respawnChoiceUntil||Date.now()<p.deadUntil||data?.deathId!==p.deathRequestId||!['base','portal','position'].includes(mode))return ack({ok:false,error:'Reaparición no disponible'});if(p.respawnPending)return ack({ok:false,retrySame:true,error:'Reaparición en proceso'});if(mode==='portal'&&!portals(p.zone,WORLD.w,WORLD.h).length)return ack({ok:false,error:'No hay portales disponibles'});if(p.respawnAttempt&&p.respawnAttempt!==mode)return ack({ok:false,error:'Confirma primero la opción anterior'});if(mode==='base'&&!p.respawnAttempt&&!p.deathPersistence){finishRespawn(p,mode);return ack({ok:true});}requestRepair(p,mode,ack);});
+ socket.on('v222:respawn',(data,ack)=>{if(typeof ack!=='function'||!allowed())return;const p=players.get(socket.id),mode=data?.mode;if(!p||invasionZone(p.zone)||!p.deadUntil||p.gate||p.gatePending||p.ubaReturn||p.invasionReturn||!p.respawnChoiceUntil||Date.now()<p.deadUntil||data?.deathId!==p.deathRequestId||!['base','portal','position'].includes(mode))return ack({ok:false,error:'Reaparición no disponible'});if(p.respawnPending)return ack({ok:false,retrySame:true,error:'Reaparición en proceso'});if(mode==='portal'&&!portals(p.zone,WORLD.w,WORLD.h).length)return ack({ok:false,error:'No hay portales disponibles'});if(p.respawnAttempt&&p.respawnAttempt!==mode)return ack({ok:false,error:'Confirma primero la opción anterior'});if(mode==='base'&&!p.respawnAttempt&&!p.deathPersistence){finishRespawn(p,mode);return ack({ok:true});}requestRepair(p,mode,ack);});
  function rememberSelection(p,key,code){
   p.flightSelection??={};
   if(p.flightSelection[key]===code)return;
@@ -1241,7 +1430,7 @@ function createGame({savedEvents=null,password=process.env.ADMIN_PASSWORD||'',np
    return ack({ok:false,error:'Vuelve a un mapa normal antes de visitar la puerta.'});
   }
   p.adminGateVisit={origin:{zone:p.zone,x:p.x,y:p.y},hostId:host.id,gateCode:host.gate.gate};
-  breakCloak(p);
+  endRespawnProtection(p);breakCloak(p);
   changeMap(p,host.zone,host);
   ack({ok:true,gate:host.gate.gate});
  });
@@ -1252,7 +1441,7 @@ function createGame({savedEvents=null,password=process.env.ADMIN_PASSWORD||'',np
  });
  socket.on('admin:mapJump',(destination,ack)=>{
   if(typeof ack!=='function'||!allowed())return;
-  const p=players.get(socket.id),error=require('./admin-map-jump').validateAdminJump(p,destination);
+  const p=players.get(socket.id),error=invasionZone(destination)||invasionZone(p?.zone)?'Mapa de invasion reservado':require('./admin-map-jump').validateAdminJump(p,destination);
   if(error||closing)return ack({ok:false,error:error||'Servidor cerrando'});
   const arrival=mapJumpArrival(p.zone,destination,p,WORLD.w,WORLD.h);if(!arrival)return ack({ok:false,error:'Destino no disponible'});
   p.gatePending=true;p.attack=false;p.dest=null;p.target=null;
@@ -1271,19 +1460,19 @@ function createGame({savedEvents=null,password=process.env.ADMIN_PASSWORD||'',np
   const p=players.get(socket.id);
   if(!p||!p.godAllowed||typeof enabled!=='boolean')return ack({ok:false,error:'Habilidad reservada a la cuenta de pruebas'});
   if(p.deadUntil)return ack({ok:false,error:'Espera a reaparecer'});
-  p.godMode=enabled;
+  if(enabled&&invasionZone(p.zone))return ack({ok:false,error:'Modo Dios no disponible en invasion'});p.godMode=enabled;
   ack({ok:true,enabled:p.godMode});io.to(p.id).emit('notice',enabled?'DIOS ACTIVADO · Inmune a todo daño':'DIOS DESACTIVADO');
  });
  socket.on('v16:kamikaze',request=>{
   const p=players.get(socket.id);if(!allowed()||!p||p.deadUntil||p.gatePending||p.gateWaiting||p.petPending||p.kamiPending||p.kamiFlight||p.petTradePending||portalProtected(p))return;
   const npcTarget=npcs.get(p.target),pilotTarget=npcTarget||p.gate||p.adminGateVisit?null:players.get(p.target);
   const now=Date.now();
-  const test=p.godAllowed&&!!npcTarget;
+  const test=request?.test===true&&p.godAllowed&&!!npcTarget;
   if(request?.test===true&&!test)return;
   if(!test&&p.kamiUntil>now){io.to(p.id).emit('notice','Kamikaze en recarga');return;}
   if(p.petMode==='off'||p.petUntil<=now||!Number.isFinite(p.petX)||!Number.isFinite(p.petY)){io.to(p.id).emit('notice','Activa tu P.E.T. primero');return;}
   const target=npcTarget||pilotTarget;
-  const eligiblePilot=n=>!p.gate&&!p.adminGateVisit&&!n.gate&&!n.adminGateVisit&&n.id!==p.id&&n.company!==p.company&&n.hp>0&&!n.deadUntil&&
+  const eligiblePilot=n=>!p.gate&&!p.adminGateVisit&&!n.gate&&!n.adminGateVisit&&n.id!==p.id&&(p.ubaReturn||n.company!==p.company||n===pilotTarget)&&n.hp>0&&!n.deadUntil&&
    sameZone(p,n)&&canPvp(p,n,true)&&!n.cloaked&&!immune(n);
   const targetAvailable=()=>target&&(!p.adminGateVisit||!!adminGateHost(p)&&!adminGateHost(p).gatePending)&&(pilotTarget?players.get(target.id)===target&&eligiblePilot(target):
    npcs.get(target.id)===target&&target.hp>0&&!target.gateShielded&&sameZone(p,target));
@@ -1294,7 +1483,7 @@ function createGame({savedEvents=null,password=process.env.ADMIN_PASSWORD||'',np
    if(!r)return;if(!test)p.kamiUntil=r.readyAt;p.petFuel=r.fuel;
    if(!valid())return;
    if(!targetAvailable())return;
-   breakCloak(p);
+   endRespawnProtection(p);breakCloak(p);
    const kami=test?{damage:10000000,radius:5000,cooldown:0}:r.kamikaze||KAMIKAZE;p.kamiFlight=(dt)=>{
     if(!valid(true)||!targetAvailable()){
      p.kamiFlight=null;io.to(p.id).emit('v184:petKami',{pending:false,readyAt:p.kamiUntil});return;
@@ -1309,20 +1498,20 @@ function createGame({savedEvents=null,password=process.env.ADMIN_PASSWORD||'',np
      io.to(p.id).emit('v184:petKami',{pending:false,readyAt:0});
     }else setPetMode(p,'off');
    const targets=[...npcs.values()].filter(n=>sameZone(p,n)&&(!p.adminGateVisit||n.gateNPC)&&!n.gateShielded&&distance(center,n)<=kami.radius);
-   let kills=0;for(const n of targets){const before={hp:n.hp,shield:n.shield};damage(n,kami.damage);laserDamage(p,n,actualLaserDamage(before,n),n.type==='boss'?100:64);if(n.hp<=0)kills++;finishNPC(p,n,true,true);}
+   let kills=0;for(const n of targets){const before={hp:n.hp,shield:n.shield};damage(n,kami.damage);laserDamage(p,n,actualLaserDamage(before,n),n.type==='boss'?100:64,'laser',before);if(n.hp<=0)kills++;finishNPC(p,n,true,true);}
    let pilotsHit=0;
-   if(pilotTarget){
+   if(!test&&!p.gate&&!p.adminGateVisit){
     for(const n of players.values()){
      if(!eligiblePilot(n)||distance(center,n)>kami.radius)continue;
      const before={hp:n.hp,shield:n.shield};
      damage(n,kami.damage*damageFactor(p.honor));
      const amount=actualLaserDamage(before,n);
      if(amount<=0)continue;
-     pilotsHit++;laserDamage(p,n,amount,64,'kamikaze');finishCombat(p,n,true,true);
+     pilotsHit++;laserDamage(p,n,amount,64,'kamikaze',before);finishCombat(p,n,true,true);
     }
    }
    io.to(zone).emit('v16:kamikazeEffect',{...center,radius:kami.radius});
-   if(pilotTarget)io.to(p.id).emit('notice','Kamikaze: '+pilotsHit+' naves enemigas afectadas');
+   if(pilotTarget||pilotsHit)io.to(p.id).emit('notice','Kamikaze: '+pilotsHit+' naves enemigas afectadas');
    io.to(p.id).emit('notice','Kamikaze · '+targets.length+' NPC afectados · '+kills+' eliminados · recarga '+(kami.cooldown/1000)+' s');
    const gatePilot=p.adminGateVisit?adminGateHost(p):p;
    if(targets.length&&gatePilot?.gate&&!gatePilot.gatePending&&![...npcs.values()].some(n=>sameZone(p,n)&&!n.gateShielded))nextGateGroup(gatePilot);
@@ -1450,7 +1639,7 @@ function createGame({savedEvents=null,password=process.env.ADMIN_PASSWORD||'',np
  });
 
  socket.on('v14:jump',(portalId,ack)=>{
-  if(typeof ack!=='function'||!allowed())return;const p=players.get(socket.id);
+  if(typeof ack!=='function'||!allowed())return;const p=players.get(socket.id);if(portalId==='invasion:jump')return invasionJump(p,ack);
   if(closing||!p||p.gate||p.gatePending||p.logoutSaving||p.logoutRequest||p.deadUntil||p.shotPending||p.reloadPending||p.ubaReturn||p.invasionReturn)return ack({ok:false,error:'Salto no disponible'});
   const portal=portals(p.zone,WORLD.w,WORLD.h).find(x=>x.id===portalId);
   if(!portal||distance(p,portal)>180)return ack({ok:false,error:'Acércate al portal'});
@@ -1480,7 +1669,7 @@ function createGame({savedEvents=null,password=process.env.ADMIN_PASSWORD||'',np
  });
  socket.on('v14:gateNext',()=>{const p=players.get(socket.id);if(allowed()&&p?.gateWaiting)io.to(p.id).emit('notice','La siguiente ronda comienza automáticamente');});
  socket.on('v14:gateLeave',()=>{const p=players.get(socket.id);if(allowed()&&p?.gate&&p.gateWaiting&&!p.gatePending&&!p.shotPending&&!p.deadUntil&&p.gate.exitPortal&&Date.now()<p.gate.intermissionUntil){if(distance(p,p.gate.exitPortal)>125){io.to(p.id).emit('notice','Acércate al portal de salida');return;}if(p.gate.gate==='hades'){if(p.gate.leader===p.id)endHades(p.gate,'El grupo regresó a la base');}else{returnFromGate(p);refreshGalaxy(p).catch(()=>{});socket.emit('v14:gateState',{inside:false});}}});
- socket.on('disconnect',()=>{leaveInvasion(players.get(socket.id));if(invasionLobby.leave(socket.id))notifyInvasion();leaveUBA(socket.id,true);const p=players.get(socket.id);if(p?.gate?.gate==='hades')endHades(p.gate,'Hades en pausa: un piloto se desconectó');else if(p?.gate)clearGateNPCs(p);broadcastHades(hadesLobbies.leave(socket.id));const oldGroup=[...(groups.status(socket.id)?.members||[]),...groups.invitees(socket.id)];groups.leave(socket.id);if(p){checkpointPosition(p,true);flushFlight(p);}players.delete(socket.id);notifyGroup(oldGroup);if(p)p.writes.catch(()=>{}).finally(()=>{if(active.get(p.accountId)===p)active.delete(p.accountId);});});});
+ socket.on('disconnect',()=>{if(invasionLobby.leave(socket.id))notifyInvasion();leaveUBA(socket.id,true);const p=players.get(socket.id);if(p?.gate?.gate==='hades')endHades(p.gate,'Hades en pausa: un piloto se desconectó');else if(p?.gate)clearGateNPCs(p);broadcastHades(hadesLobbies.leave(socket.id));const oldGroup=[...(groups.status(socket.id)?.members||[]),...groups.invitees(socket.id)];groups.leave(socket.id);if(p){checkpointPosition(p,true);flushFlight(p);}players.delete(socket.id);notifyGroup(oldGroup);if(p)p.writes.catch(()=>{}).finally(()=>{if(active.get(p.accountId)===p)active.delete(p.accountId);});});});
  // Run independently of simulation; never overlap or block a simulation tick.
  let calendarBusy=false;const calendarTimer=setInterval(()=>{if(closing||calendarBusy||!accounts.eventCalendar)return;calendarBusy=true;const job=runDue(accounts.eventCalendar,dispatchScheduled).catch(e=>console.error('Calendar:',e.code||e.message)).finally(()=>{calendarBusy=false;pending.delete(job);});pending.add(job);},5000);
  let boosterSyncBusy=false;
@@ -1539,16 +1728,16 @@ function createGame({savedEvents=null,password=process.env.ADMIN_PASSWORD||'',np
   for(const station of defenseSnapshot.stations)for(const shot of cbsDefense(station,candidates,defenseCooldowns,now)){
    const p=players.get(shot.targetId);if(!p||p.deadUntil||p.zone!==shot.zone||safeZone(p)||p.cloaked||p.godMode||p.protectedUntil>now)continue;
    io.to(shot.zone).emit('laser',{x:shot.x,y:shot.y,tx:p.x,ty:p.y,kind:shot.kind});
-   if(shot.damage)damage(p,shot.damage);
-   if(p.hp<=0){recordRankDeath(p);p.deadUntil=now+4000;p.attack=false;p.target=null;p.dest=null;setPetMode(p,'off');io.to(p.id).emit('notice','Nave destruida por estación CBS. Reaparición en 4 segundos.');}
+   if(shot.damage)damage(p,shot.damage,true);
+   if(p.hp<=0){recordRankDeath(p);p.deadUntil=now+3000;p.attack=false;p.target=null;p.dest=null;setPetMode(p,'off');io.to(p.id).emit('notice','Nave destruida por estación CBS. Reaparición en 3 segundos.');}
   }
  }
  let last=Date.now();const loop=setInterval(()=>{if(closing)return;const now=Date.now(),dt=Math.min((now-last)/1000,.1);last=now;const tickStarted=performance.now();let snapshotStarted=null;const petCandidates=createTickCandidates(npcs,players);
- for(const p of players.values()){if(p.attack)p.lastAttackModeAt=now;if(p.combatTrace&&now<=p.combatTrace.end){const target=npcs.get(p.target)||players.get(p.target);combatTrace148.sample(p,target,now,laserInterval(p,catalogV13.ammo),manualCombat.has(p),target?distance(p,target):0);}if(p.logoutRequest){const result=logoutState(p,now);if(result==='cancel'){p.logoutRequest=null;io.to(p.id).emit('v222:logoutCancelled');}else if(result==='done'){p.logoutRequest=null;p.logoutSaving=true;const save=checkpointPosition(p,true,now);Promise.resolve(save).then(()=>{if(players.get(p.id)!==p)return;if(p.deadUntil||p.hp<=0){io.to(p.id).emit('v222:logoutCancelled');return;}const sock=io.sockets.sockets.get(p.id);console.info('RC119 logout saved:',p.zone,Math.round(p.x),Math.round(p.y));sock?.emit('v222:logoutDone');sock?.disconnect(true);}).catch(()=>{if(players.get(p.id)===p){io.to(p.id).emit('v222:logoutCancelled');io.to(p.id).emit('notice','No se pudo guardar la posición. Intenta salir nuevamente.');}}).finally(()=>{p.logoutSaving=false;});continue;}}if(p.logoutSaving)continue;if(p.adminGateVisit){
+ for(const p of players.values()){flushRecovery8497(p,now);if(p.attack)p.lastAttackModeAt=now;if(p.combatTrace&&now<=p.combatTrace.end){const target=npcs.get(p.target)||players.get(p.target);combatTrace148.sample(p,target,now,laserInterval(p,catalogV13.ammo),manualCombat.has(p),target?distance(p,target):0);}if(p.logoutRequest){const result=logoutState(p,now);if(result==='cancel'){p.logoutRequest=null;io.to(p.id).emit('v222:logoutCancelled');}else if(result==='done'){p.logoutRequest=null;p.logoutSaving=true;const save=checkpointPosition(p,true,now);Promise.resolve(save).then(()=>{if(players.get(p.id)!==p)return;if(p.deadUntil||p.hp<=0){io.to(p.id).emit('v222:logoutCancelled');return;}const sock=io.sockets.sockets.get(p.id);console.info('RC119 logout saved:',p.zone,Math.round(p.x),Math.round(p.y));sock?.emit('v222:logoutDone');sock?.disconnect(true);}).catch(()=>{if(players.get(p.id)===p){io.to(p.id).emit('v222:logoutCancelled');io.to(p.id).emit('notice','No se pudo guardar la posición. Intenta salir nuevamente.');}}).finally(()=>{p.logoutSaving=false;});continue;}}if(p.logoutSaving)continue;if(p.adminGateVisit){
    const host=adminGateHost(p);
    if(!host){leaveAdminGate(p);io.to(p.id).emit('notice','La visita termino: el piloto salio de la puerta');continue;}
    if(host.gatePending||host.deadUntil){p.attack=false;move(p,p.dest,dt);continue;}
-  }if(p.invasionReturn)continue;if(p.ubaReturn&&!ubaFighting(p)){if(p.reloadRequested&&p.hp>0)reloadPilotLoadout(p,now);continue;}if(now>=(p.nextBoosterCheck||0)){p.nextBoosterCheck=now+1000;updateBoosters(p,now);io.to(p.id).volatile.emit('gg:shipStats',{damage:p.damage*(p.boost?.damage||1),speed:p.speed,config:(p.activeConfig||0)+1});}if(p.portalJump239){
+  }if(p.invasionReturn)continue;if(p.ubaReturn&&!ubaFighting(p)){if(p.hp<=0&&ubaLobby.get(p.id)?.phase==='fight'){if(!p.ubaSpectator){p.ubaSpectator=true;p.attack=false;p.dest=null;p.target=null;p.shield=0;p.repairOn=false;setPetMode(p,'off');const spawn=arenas.get(ubaLobby.get(p.id).id)?.fighters.find(f=>f.id===p.id);if(spawn){p.x=spawn.x;p.y=spawn.y;}io.to(p.id).emit('notice','UBA: modo espectador invisible hasta la siguiente ronda');notifyGroup(groups.status(p.id)?.members||[]);}move(p,p.dest,dt);if(p.dest&&distance(p,p.dest)<2)p.dest=null;continue;}if(p.hp>0&&p.reloadRequested)reloadPilotLoadout(p,now);if(ubaPreparing(p)){p.hp=p.maxHp;p.shield=p.maxShield;move(p,p.dest,dt);if(p.dest&&distance(p,p.dest)<2)p.dest=null;if(now>=(p.nextBoosterCheck||0)){p.nextBoosterCheck=now+1000;io.to(p.id).volatile.emit('gg:shipStats',{damage:p.damage*(p.boost?.damage||1),speed:p.speed,config:(p.activeConfig||0)+1});}}continue;}if(now>=(p.nextBoosterCheck||0)){p.nextBoosterCheck=now+1000;updateBoosters(p,now);io.to(p.id).volatile.emit('gg:shipStats',{damage:p.damage*(p.boost?.damage||1),speed:p.speed,config:(p.activeConfig||0)+1});}if(p.portalJump239){
       if(!p.deadUntil&&p.hp>0){
         move(p,p.dest,dt);
         portalSafety.update(p,physicalPortals239(
@@ -1557,7 +1746,7 @@ function createGame({savedEvents=null,password=process.env.ADMIN_PASSWORD||'',np
       }
       if(p.deadUntil||p.hp<=0||p.portalJump239.transferring)continue;
     }else{
-    if(p.gatePending)continue;if(p.deadUntil){if(now>=p.deadUntil&&!p.gatePending){if(p.gate||!accounts.respawnOptions||!accounts.respawnCharge)finishRespawn(p,'base');else if(!p.respawnChoiceUntil)offerRespawn(p,now);else if(now>=p.respawnChoiceUntil&&!p.respawnPending&&!p.respawnAttempt){if(p.deathPersistence)requestRepair(p,'base');else finishRespawn(p,'base');}}if(p.deadUntil)continue;}reloadPilotLoadout(p,now);generatorTick(p,now);let pursuitGoal=null;if(p.npcFollow){const target=npcs.get(p.target);pursuitGoal=followGoal(p,target,now,{sameZone:!!target&&sameZone(p,target),protectedZone:safeZone(p)});}p.npcFollowTracking=!!pursuitGoal;move(p,p.dest||pursuitGoal,dt);const shelter=portalSafety.update(p,MAPS[p.zone]?[...physicalPortals239(p.zone,WORLD.w,WORLD.h),...personalPortals(p)]:[],now);if(shelter?.active){p.attack=false;}abilityTick(p,now,dt);if(p.dest&&distance(p,p.dest)<2)p.dest=null;checkpointPosition(p,false,now);p.shield=clamp(p.shield+shieldDelta(p,dt)+naturalShield161(p,now,dt),0,p.maxShield);
+    if(p.gatePending)continue;if(p.deadUntil){if(now>=p.deadUntil&&!p.gatePending){if(invasionZone(p.zone)){finishRespawn(p,'base');p.hp=Math.max(1,Math.round(p.maxHp*.1));p.shield=Math.round(p.maxShield*.1);p.shieldByConfig={[p.activeConfig??0]:p.shield};p.respawnShieldFraction=.1;p.respawnProtectionUntil=Date.now()+5000;p.protectedUntil=p.respawnProtectionUntil;io.to(p.id).emit('notice','Vuelve al portal de invasion: conservas tus puntos');}else if(p.gate||!accounts.respawnOptions||!accounts.respawnCharge)finishRespawn(p,'base');else if(!p.respawnChoiceUntil)offerRespawn(p,now);else if(now>=p.respawnChoiceUntil&&!p.respawnPending&&!p.respawnAttempt){if(p.deathPersistence)requestRepair(p,'base');else finishRespawn(p,'base');}}if(p.deadUntil)continue;}reloadPilotLoadout(p,now);generatorTick(p,now);let pursuitGoal=null;if(p.npcFollow){const target=npcs.get(p.target);pursuitGoal=followGoal(p,target,now,{sameZone:!!target&&sameZone(p,target),protectedZone:safeZone(p)});}p.npcFollowTracking=!!pursuitGoal;move(p,p.dest||pursuitGoal,dt);const shelter=portalSafety.update(p,MAPS[p.zone]?[...physicalPortals239(p.zone,WORLD.w,WORLD.h),...personalPortals(p)]:[],now);if(shelter?.active){p.attack=false;}abilityTick(p,now,dt);if(p.dest&&distance(p,p.dest)<2)p.dest=null;checkpointPosition(p,false,now);applyShieldRecovery8497(p,clamp(p.shield+shieldDelta(p,dt)+naturalShield161(p,now,dt),0,p.maxShield));
  if(p.petTradeUntil&&now>=p.petTradeUntil){p.petTradeUntil=0;io.to(p.id).emit('v181:petTradeState',{until:0});io.to(p.id).emit('notice','El P.E.T. ha vuelto del comercio');if(!p.deadUntil&&!p.gate&&!p.gateWaiting&&!p.gatePending&&!p.petVitals?.destroyed&&p.petMode==='off')setPetMode(p,'passive');}
  if(p.petMode&&p.petMode!=='off'&&now>=p.petUntil&&!p.petPending&&!p.petTradePending){
   const mode=p.petMode,generation=p.petGeneration;p.petPending=true;
@@ -1585,9 +1774,9 @@ function createGame({savedEvents=null,password=process.env.ADMIN_PASSWORD||'',np
    // Pursuit uses the same owner range and aggression rules as firing, but evaluates from the owner's position.
    const nearOwner={...p,petX:p.x,petY:p.y};
    const npc=selectGuardTarget(nearOwner,petCandidates.npcFor(p).filter(n=>!immune(n)),now,600);
-   const pilotEnabled=require('./pet-test-kit-v175').testKitEnabled(p.accountId)||process.env.GG_PET_GUARD_PVP_ENABLED==='1';
-   const pilot=pilotEnabled?selectPilotGuardTarget(nearOwner,petCandidates.pilotsFor(p,now),now,600,(a,b)=>canPvp(a,b)&&!immune(b)):null;
-   const target=pilot&&(!npc||distance(p,pilot)<distance(p,npc))?pilot:npc;
+   
+   const pilot=petPilotSelect8497(p,now,true);
+   const target=pilot&&(p.attack&&p.target===pilot.id||!npc||distance(p,pilot)<distance(p,npc))?pilot:npc;
    if(target)pursuit={x:target.x,y:target.y,kind:'combat'};
   }
   const goal=petNavigation.travelGoal(p,targetBox||pursuit,now,WORLD);
@@ -1626,30 +1815,52 @@ function createGame({savedEvents=null,password=process.env.ADMIN_PASSWORD||'',np
   continue;
  }
  const n=npcs.get(p.target)||players.get(p.target),pvp=!!n&&players.get(n.id)===n;if(!inspectTarget239(p,n)){p.target=null;p.attack=false;}else if(p.attack&&(portalProtected(p)||(pvp&&!canPvp(p,n)))){p.attack=false;}else if(p.attack&&(!pvp||canPvp(p,n))&&!p.reloadPending&&!p.reloadRequested&&distance(p,n)<=(p.v13?600:650)&&laserReady164(p,now,laserInterval(p,catalogV13.ammo))&&!p.shotPending&&!p.upgradePending&&!manualCombat.has(p)){
- markLaser164(p,now);breakCloak(p);
+ markLaser164(p,now);endRespawnProtection(p);breakCloak(p);
  const finish=()=>finishCombat(p,n,pvp);
  if(n.gateShielded){p.attack=false;io.to(p.id).emit('notice','El jefe está protegido: elimina los demás alienígenas');}
- else if(!p.v13){p.angle=Math.atan2(n.y-p.y,n.x-p.x);laser(p,n);const before={hp:n.hp,shield:n.shield};if(!adminTestDamage(p,n,pvp))damage(n,p.damage*(p.boost?.damage||1)*(pvp?damageFactor(p.honor):1));laserDamage(p,n,actualLaserDamage(before,n),n.type==='boss'?100:64);finish();}
+ else if(!p.v13){p.angle=Math.atan2(n.y-p.y,n.x-p.x);laser(p,n);const before={hp:n.hp,shield:n.shield};if(!adminTestDamage(p,n,pvp))damage(n,p.damage*(p.boost?.damage||1)*(pvp?damageFactor(p.honor):1));laserDamage(p,n,actualLaserDamage(before,n),n.type==='boss'?100:64,'laser',before);finish();}
  else if(!p.lasers){p.attack=false;io.to(p.id).emit('notice','Equipa un láser en el hangar');}
  else{p.shotPending=true;const ammo=p.ammo,count=p.lasers,traceStart=Date.now();if(p.combatTrace)combatTrace148.mark(p,'attempts',traceStart);const job=accounts.upgradedShot(p.accountId,ammo,count,'laser',{autoMineral:cpuEnabled(p,'NC-AWB'),aim:cpuEnabled(p,'AIM-02')}).then(shot=>{if(p.combatTrace)combatTrace148.mark(p,'dbMs',Date.now(),Date.now()-traceStart);const stock=shot?.stock??null;if(shot){applyMineralStats(p,shot.upgrades);for(const [code,quantity] of Object.entries(shot.resources||{}))io.to(p.id).emit('v13:ammoStock',{code,quantity});}
  if(stock===null){p.attack=false;io.to(p.id).emit('notice','Munición insuficiente');return;}
  io.to(p.id).emit('v13:ammoStock',{code:ammo,quantity:stock});
  if(closing||players.get(p.id)!==p||p.deadUntil||combatGateBlocked(p)||!sameZone(p,n)||portalProtected(p)||!p.attack||p.target!==n.id||distance(p,n)>600||(pvp?players.get(n.id)!==n||!canPvp(p,n):npcs.get(n.id)!==n)){if(p.combatTrace)combatTrace148.mark(p,'canceled',Date.now());return;}
- const result=salvo({...p,aimBoost:shot.aimBoost||techActive(p.technologies,'precision-targeter',Date.now()),accuracyFactor:(p.accuracyUntil>Date.now()?.6:1)*(1-(formationBonus(n.formation).evasion||0))*(1-(n.pilotBonus?.evasion||0))*(1+(p.pilotBonus?.accuracy||0)),damage:p.damage*(p.boost?.damage||1)*shot.factor*combatFactor(p,pvp)*(pvp?p.pilotBonus?.pvp||1:p.pilotBonus?.npc||1)*markFactor(p,n,Date.now())*incoming(n,Date.now())*(abilityActive(p,'prism',Date.now())?.75:1)*(abilityActive(n,'prism',Date.now())?.1:1)*(pvp?damageFactor(p.honor):1)},n,ammo,stock+count,Math.random());p.angle=Math.atan2(n.y-p.y,n.x-p.x);laser(p,n,ammo);if(!immune(n)){const before={hp:n.hp,shield:n.shield};let displayDamage=ammo==='SAB-50'?0:adminTestDamage(p,n,pvp);if(displayDamage>0){}else if(result.damage>0){displayDamage=protectDamage(n,result.damage);const resolved=hit(n,displayDamage,formationAbsorption(p,n));const shieldLoss=n.shield-resolved.shield;resolved.shield=Math.max(0,n.shield-shieldLoss*(n.weakenUntil>Date.now()?1.5:1)*(abilityActive(n,'fortress',Date.now())?.7:1));Object.assign(n,resolved);}else if(result.drained>0){const drained=protectDamage(n,result.drained);n.shield=Math.max(0,n.shield-drained);p.shield=Math.min(p.maxShield,p.shield+drained);displayDamage=actualLaserDamage(before,n);}const applied=actualLaserDamage(before,n);if(applied>0)laserDamage(p,n,applied,n.type==='boss'?100:64);else reportLaserOutcome(p,n,result.damage>0||result.drained>0?'blocked':'miss');technologyLeech(p,n,before);if(pvp||applied>0)finish();}else reportLaserOutcome(p,n,'protected');
+ const result=salvo({...p,aimBoost:shot.aimBoost||techActive(p.technologies,'precision-targeter',Date.now()),accuracyFactor:(p.accuracyUntil>Date.now()?.6:1)*(1-(formationBonus(n.formation).evasion||0))*(1-(n.pilotBonus?.evasion||0))*(1+(p.pilotBonus?.accuracy||0)),damage:p.damage*(p.boost?.damage||1)*shot.factor*combatFactor(p,pvp)*(pvp?p.pilotBonus?.pvp||1:p.pilotBonus?.npc||1)*markFactor(p,n,Date.now())*incoming(n,Date.now())*(abilityActive(p,'prism',Date.now())?.75:1)*(abilityActive(n,'prism',Date.now())?.1:1)*(pvp?damageFactor(p.honor):1)},n,ammo,stock+count,Math.random());p.angle=Math.atan2(n.y-p.y,n.x-p.x);laser(p,n,ammo);if(!immune(n)){const before={hp:n.hp,shield:n.shield};let displayDamage=ammo==='SAB-50'?0:adminTestDamage(p,n,pvp);if(displayDamage>0){}else if(result.damage>0){displayDamage=protectDamage(n,result.damage);const resolved=hit(n,displayDamage,formationAbsorption(p,n));const shieldLoss=n.shield-resolved.shield;resolved.shield=Math.max(0,n.shield-shieldLoss*(n.weakenUntil>Date.now()?1.5:1)*(abilityActive(n,'fortress',Date.now())?.7:1));Object.assign(n,resolved);}else if(result.drained>0){const drained=protectDamage(n,result.drained);n.shield=Math.max(0,n.shield-drained);applyShieldRecovery8497(p,Math.min(p.maxShield,p.shield+drained));displayDamage=actualLaserDamage(before,n);}const applied=actualLaserDamage(before,n);if(applied>0)laserDamage(p,n,applied,n.type==='boss'?100:64,'laser',before);else reportLaserOutcome(p,n,result.damage>0||result.drained>0?'blocked':'miss');technologyLeech(p,n,before);if(pvp||applied>0)finish();}else reportLaserOutcome(p,n,'protected');
  }).catch(()=>{p.attack=false;io.to(p.id).emit('notice','No se pudo confirmar el consumo de munición');}).finally(()=>{p.shotPending=false;pending.delete(job);runAutoWeapons(p);});pending.add(job);}
  }}
  const npcPilotsByZone=groupByZone(players.values(),zoneOf),npcContext={now,sameZone,safeZone,cloaked:(p,t)=>abilityActive(p,'ultimate-cloak',t)};
  for(const p of players.values())recordNpcPilotTrail(p,now,zoneOf(p));
- const normalNPCs=[...npcs.values()].filter(n=>!n.titanEscortOf);const pursuit=createNpcPursuitSlots(normalNPCs,players,npcContext,distance,n=>!!MAPS[zoneOf(n)]);
- for(const n of normalNPCs){if(n.hp<=0||n.empUntil>now){n.target=null;npcResetCombat(n);continue;}if(n.mapNPC&&!npcPilotsByZone.has(zoneOf(n))){n.target=null;npcResetCombat(n);continue;}let target=players.get(n.target);if(!npcPilotEligible(n,target,npcContext)||npcPursuitExpired(n,target,now,distance)){npcResetCombat(n);const detection=npcDetectionRange(n);target=detection>0?nearestEligible(n,npcPilotsByZone.get(zoneOf(n))||[],detection,p=>npcPilotEligible(n,p,npcContext)&&pursuit.available(n,p)):null;n.target=target?.id||null;}if(target){pursuit.claim(n,target);const nav=npcCombatNavigation(n,target,now,WORLD);const beforeX=n.x,beforeY=n.y;if(distance(n,nav.goal)>8)move(n,nav.goal,dt*nav.scale);const d=distance(n,target);if(npcCanFire(n,target)&&d>.01)n.angle=Math.atan2(target.y-n.y,target.x-n.x);n.aiSpeed=Math.round(Math.hypot(n.x-beforeX,n.y-beforeY)/Math.max(dt,.001));if(npcCanFire(n,target)&&d<npcAttackRange(n)&&now-n.lastShot>1100&&!safeZone(target)&&!(target.protectedUntil>now)){n.lastShot=now;summonTitanEscorts(n);if(target.petMode==='repair')setPetMode(target,'passive');if(hitGuardPet(n,target,now))continue;laser(n,target);if(Math.random()<(n.accuracyUntil>now?.6:1)*(1-(formationBonus(target.formation).evasion||0))*(1-(target.pilotBonus?.evasion||0)))damage(target,n.damage*(abilityActive(target,'prism',now)?.1:1));if(target.hp<=0&&!target.deadUntil){recordRankDeath(target);if(target.gate){saveGate(target,'death');continue;}target.deadUntil=now+4000;setPetMode(target,'off');target.attack=false;target.target=null;target.dest=null;io.to(target.id).emit('notice','Nave destruida. Reaparición en 4 segundos.');}}}else{npcResetCombat(n);if(!n.gateNPC){if(distance(n,n.dest)<8)n.dest=point();move(n,n.dest,dt);}}}
+ const normalNPCs=[...npcs.values()].filter(n=>!n.titanEscortOf);const pursuit=createNpcPursuitSlots(normalNPCs,players,npcContext,distance,n=>!!MAPS[zoneOf(n)]&&!n.invasionId);
+ for(const n of normalNPCs){if(n.hp<=0||n.empUntil>now){n.target=null;npcResetCombat(n);continue;}if(n.mapNPC&&!npcPilotsByZone.has(zoneOf(n))){n.target=null;npcResetCombat(n);continue;}let target=players.get(n.target);if(!npcPilotEligible(n,target,npcContext)||npcPursuitExpired(n,target,now,distance)){npcResetCombat(n);const detection=n.invasionId?15000:npcDetectionRange(n);target=detection>0?nearestEligible(n,npcPilotsByZone.get(zoneOf(n))||[],detection,p=>npcPilotEligible(n,p,npcContext)&&pursuit.available(n,p)):null;n.target=target?.id||null;}if(target){pursuit.claim(n,target);const nav=npcCombatNavigation(n,target,now,WORLD);const beforeX=n.x,beforeY=n.y;if(distance(n,nav.goal)>8)move(n,nav.goal,dt*nav.scale);const d=distance(n,target);if(npcCanFire(n,target)&&d>.01)n.angle=Math.atan2(target.y-n.y,target.x-n.x);n.aiSpeed=Math.round(Math.hypot(n.x-beforeX,n.y-beforeY)/Math.max(dt,.001));if(npcCanFire(n,target)&&d<npcAttackRange(n)&&now-n.lastShot>1100&&!safeZone(target)&&!(target.protectedUntil>now)){n.lastShot=now;summonTitanEscorts(n);if(target.petMode==='repair')setPetMode(target,'passive');if(hitGuardPet(n,target,now))continue;laser(n,target);if(Math.random()<(n.accuracyUntil>now?.6:1)*(1-(formationBonus(target.formation).evasion||0))*(1-(target.pilotBonus?.evasion||0)))damage(target,n.damage*(abilityActive(target,'prism',now)?.1:1),true);if(target.hp<=0&&!target.deadUntil){recordRankDeath(target);if(target.gate){saveGate(target,'death');continue;}target.deadUntil=now+3000;setPetMode(target,'off');target.attack=false;target.target=null;target.dest=null;io.to(target.id).emit('notice','Nave destruida. Reaparición en 3 segundos.');}}}else{npcResetCombat(n);if(!n.gateNPC){if(distance(n,n.dest)<8)n.dest=point();move(n,n.dest,dt);}}}
  separateNpcPursuers(normalNPCs,players,npcContext,WORLD,dt);
  tickTitanEscorts(now,dt,npcContext);
  for(const n of npcs.values()){const p=players.get(n.target);if(npcPilotEligible(n,p,npcContext)&&npcCanFire(n,p)&&distance(n,p)>.01)n.angle=Math.atan2(p.y-n.y,p.x-n.x);}
  updateMines(now);updateDefense(now);tickUBA(now);tickInvasion(now);tickHitac(now);tickIce(now,dt);if(spaceballGame){const wasActive=spaceballGame.active;const goal=spaceball.advance(spaceballGame,now);if(goal)io.to('4-4').emit('notice',(spaceballGame.active?'Spaceball: gol de ':'Spaceball: victoria de ')+['','MMO','EIC','VRU'][goal.scorer]);else if(wasActive&&!spaceballGame.active)io.emit('notice','Spaceball finalizado por tiempo');if(!spaceballGame.active&&!spaceballGame.boxes.size)spaceballGame=null;}
  if(tick%10===0&&players.size){const progressByGate=new Map();for(const p of players.values()){const g=p.gate;if(!g||g.closed||g.completed||p.gateWaiting||p.gatePending)continue;if(!progressByGate.has(g))progressByGate.set(g,waveProgress(WAVES[g.gate]?.[g.wave],g.kills||[],g.observedKills||[]));const progress=progressByGate.get(g);if(progress)io.to(p.id).volatile.emit('v195:gateProgress',{gate:g.gate,wave:g.wave+1,lives:g.lives,...progress});}}
- if(now>=checkpointAt){checkpointAt=now+5000;saveLiveEvents();}if(snapshotCadence.broadcast(++tick)&&players.size){snapshotStarted=performance.now();const zones=buildZoneSnapshots({players:players.values(),npcs:npcs.values(),mines:mines.values(),boxesForZone:zone=>MAPS[zone]?boxes.inZone(zone):[],zoneOf,publicPlayer,isHidden:()=>false,common:zone=>({time:now,pirateApisZeus:pirateEventsForDay(new Date(now)).apisZeus,map:zone.startsWith('uba:')?'UBA':MAPS[zone]?zone:null,spaceball:zone==='4-4'?spaceballView(now):null,hitac:hitacView(zone),ice:iceView(zone),base:homeBase(zone,WORLD.w,WORLD.h),portals:MAPS[zone]?physicalPortals239(zone,WORLD.w,WORLD.h):[]})});for(const z of zones.values())for(const viewer of z.viewers){if(!snapshotCadence.due(viewer,tick))continue;stateDelivery.opportunities++;const socket=io.sockets.sockets.get(viewer.id);if(!socket){stateDelivery.missingSocket++;continue;}const modern=socket.handshake.auth?.stateProtocol===80;
+ if(now>=checkpointAt){checkpointAt=now+5000;saveLiveEvents();}if(snapshotCadence.broadcast(++tick)&&players.size){snapshotStarted=performance.now();const zones=buildZoneSnapshots({players:players.values(),npcs:npcs.values(),mines:mines.values(),boxesForZone:zone=>MAPS[zone]?boxes.inZone(zone):[],zoneOf,publicPlayer,isHidden:p=>!!p.ubaReturn&&p.hp<=0,common:zone=>({time:now,pirateApisZeus:pirateEventsForDay(new Date(now)).apisZeus,map:zone.startsWith('uba:')?'UBA':MAPS[zone]?zone:null,spaceball:zone==='4-4'?spaceballView(now):null,hitac:hitacView(zone),ice:iceView(zone),base:homeBase(zone,WORLD.w,WORLD.h),portals:MAPS[zone]?[...physicalPortals239(zone,WORLD.w,WORLD.h),...invasionPortal(zone)]:[]})});for(const z of zones.values())for(const viewer of z.viewers){if(!snapshotCadence.due(viewer,tick))continue;stateDelivery.opportunities++;const socket=io.sockets.sockets.get(viewer.id);if(!socket){stateDelivery.missingSocket++;continue;}const modern=socket.handshake.auth?.stateProtocol===80;
  if(modern&&(!socket.conn.transport.writable||socket.conn.writeBuffer.length)){stateDelivery.backpressureSkipped++;continue;}
  const snapshot={...snapshotFor(z,viewer),extras:extraView(viewer)};
  if(modern){let enc=stateEncoders.get(viewer);if(!enc){enc=networkEncoder();stateEncoders.set(viewer,enc);}const frame=enc.encode(snapshot,zoneOf(viewer));if(frame.f){stateDelivery.keyframeAttempts++;socket.emit('state',frame);}else{stateDelivery.deltaAttempts++;socket.volatile.emit('state',frame);}}else{stateDelivery.legacyAttempts++;socket.volatile.emit('state',snapshot);}}}tickMetrics.record(tickStarted,performance.now(),snapshotStarted);},50);
- const close=onceAsync(async()=>{closing=true;clearInterval(loop);clearInterval(maintenance);clearInterval(calendarTimer);clearInterval(rankingTimer);clearInterval(boosterSync);for(const t of timers)clearTimeout(t);await new Promise(resolve=>io.close(resolve));await drainPending(pending);await saveLiveEvents();await accounts.close();});return{app,server,io,close,performanceStats:tickMetrics.stats,stateDeliveryStats:()=>({...stateDelivery})};}
+ const close=onceAsync(async()=>{closing=true;clearInterval(loop);
+
+ /* POSITION_SHUTDOWN_RC052 */
+ const positionJobsRC052=[];
+
+ for(const pilot of players.values()){
+  const job=checkpointPosition(pilot,true);
+  if(job)positionJobsRC052.push(job);
+ }
+
+ const positionResultsRC052=
+  await Promise.allSettled(positionJobsRC052);
+
+ const positionErrorsRC052=
+  positionResultsRC052.filter(r=>r.status==='rejected');
+
+ console.log(
+  '[RC05.2] Posiciones guardadas:',
+  positionResultsRC052.length-positionErrorsRC052.length,
+  'Errores:',positionErrorsRC052.length
+ );
+
+clearInterval(maintenance);clearInterval(calendarTimer);clearInterval(rankingTimer);clearInterval(boosterSync);for(const t of timers)clearTimeout(t);await new Promise(resolve=>io.close(resolve));await drainPending(pending);await saveLiveEvents();await accounts.close();});return{app,server,io,close,performanceStats:tickMetrics.stats,stateDeliveryStats:()=>({...stateDelivery})};}
  if(require.main===module){const accounts=createAccounts(process.env.DATABASE_URL);accounts.ready().then(async()=>{const savedEvents=await accounts.loadLiveEvents();const game=createGame({accounts,savedEvents}),PORT=process.env.PORT||3000;game.server.listen(PORT,'0.0.0.0',()=>console.log(`GOLD GAMING escuchando en ${PORT}`));for(const sig of ['SIGTERM','SIGINT'])process.once(sig,()=>game.close().then(()=>process.exit(0)));}).catch(async e=>{console.error('No se pudo conectar a PostgreSQL:',e.code||e.message);await accounts.close();process.exitCode=1;});}module.exports={createGame,WORLD,SHIPS};

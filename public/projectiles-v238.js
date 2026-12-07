@@ -63,6 +63,8 @@
    const len=Math.min(29,Math.max(14,d*.085),Math.max(5,d*u+5)),width=Math.max(2.5,g.width*.85),tail={x:x-dx/d*len,y:y-dy/d*len};
    if(!visible({head:{x,y},tail,impact:null},camera,w,h,70))continue;
    const p=screen(x,y);ctx.save();ctx.translate(p.x,p.y);ctx.rotate(Math.atan2(dy,dx));ctx.globalCompositeOperation='lighter';
+   const pack=typeof window!=='undefined'&&window.ggVisualTheme?.current()==='classic'?window.ggClassicPack:null;
+   if(pack){ctx.save();ctx.translate(-len/2,0);ctx.globalAlpha=1;const id=shot.ammo||'default',opts={width:len+5,height:Math.max(6,width*2.6),angle:Math.atan2(dy,dx),rotated:true,time:elapsed};const art=(shot.enhanced&&pack.draw(ctx,'projectile:laser:'+id+':wide',opts))||pack.draw(ctx,'projectile:laser:'+id,opts)||pack.draw(ctx,'projectile:laser:default',opts);ctx.restore();if(art){ctx.restore();drawn++;continue;}}
    if(q>0){capsule(3,0,len+8,width*3.3,g.color,.13*q);capsule(1,0,len+4,width*1.9,g.color,.34*q);}
    capsule(0,0,len,width,g.color,.98);capsule(-2,0,len*.74,Math.max(1.2,width*.34),'#fff8e8',.96);
    if(q>.3){ctx.globalAlpha=.78;ctx.fillStyle='#fff8ee';ctx.beginPath();ctx.arc(-3,0,Math.max(1,width*.23),0,Math.PI*2);ctx.fill();}
@@ -141,6 +143,7 @@
      for(let k=0;k<rays;k++){const a=k*6.283/rays+i*.5,reach=r*(.35+f*.65),x=Math.cos(a),y=Math.sin(a);ctx.globalAlpha=alpha*.9;ctx.strokeStyle=k%2?trail:tip;ctx.lineWidth=1.4;ctx.beginPath();ctx.moveTo(h.x,h.y);for(let j=1;j<=5;j++){const u=j/5,jitter=family==='ice'?0:Math.sin(k*43+j*17+Math.floor(now/55))*reach*.13;ctx.lineTo(h.x+x*reach*u-y*jitter,h.y+y*reach*u+x*jitter);}ctx.stroke();if(family==='drain')ring(h.x,h.y,Math.max(2,r*(1-f)*(.7+k*.04)),trail,1,alpha*.28);}
     }
    }
+   if(pack?.draw){ctx.save();ctx.translate(h.x,h.y);ctx.globalAlpha=alpha*.8;const diameter=2*r*(.4+f);pack.draw(ctx,'impact:rocket',{width:diameter,height:diameter,time:age});ctx.restore();}
    ring(h.x,h.y,5+f*r,trail,2+tier*.6,alpha*.85);
    if(tier>=2&&quality>0)ring(h.x,h.y,4+f*r*.72,tip,1.5,alpha*.85);
    if(tier===3&&quality>0)ring(h.x,h.y,7+f*r*1.22,outer,3,alpha*.65);
