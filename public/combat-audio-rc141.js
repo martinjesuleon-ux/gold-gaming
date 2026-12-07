@@ -187,7 +187,27 @@
   return unlocking;
  }
  for(const name of ['pointerdown','keydown','click'])root.addEventListener(name,()=>{if(ctx?.state!=='running'||!buffers.size)void unlock();},{passive:true});
- root.document.addEventListener('visibilitychange',()=>{if(root.document.hidden)stop();});
+ const iosAudioRC066=(/iPhone|iPad|iPod/i.test(navigator.userAgent)||
+(navigator.platform==='MacIntel'&&navigator.maxTouchPoints>1));
+
+ function recoverAudioRC066(){
+  if(!iosAudioRC066||root.document.hidden||!prefs.enabled)return;
+  if(ctx?.state!=='running'||!buffers.size)void unlock();
+ }
+
+ root.document.addEventListener('visibilitychange',()=>{
+  if(root.document.hidden)stop();
+  else recoverAudioRC066();
+ });
+
+ if(iosAudioRC066){
+  root.addEventListener('pageshow',recoverAudioRC066);
+  root.addEventListener('focus',recoverAudioRC066);
+  root.addEventListener('touchend',recoverAudioRC066,{
+   capture:true,passive:true
+  });
+ }
+
  function voice(kind,vol,pan,rate,delay=0,priority=false){
   vol*=prefs[channel(kind)]/100;
   if(!ctx||ctx.state!=='running'||!buffers.has(kind)||vol<.015||root.document.hidden||!prefs.enabled||prefs.volume===0)return false;

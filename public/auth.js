@@ -52,7 +52,23 @@
    }
    el('nick').value=r.username;
    el('password').value='';
-   await reconnect();
+
+const mobileRC061 =
+ /Android|iPhone|iPad|iPod/i.test(navigator.userAgent) ||
+ (navigator.maxTouchPoints>1 &&
+ /Macintosh/i.test(navigator.userAgent));
+
+document.documentElement.dataset.ggDevice =
+ mobileRC061?'mobile':'pc';
+
+try{
+ localStorage.setItem(
+ 'gg.device.interface',
+ mobileRC061?'mobile':'pc'
+ );
+}catch(e){}
+
+await reconnect();
    passThrough=true;
    form.dispatchEvent(new Event('submit',{
     bubbles:true,cancelable:true
@@ -82,7 +98,7 @@
  if(typeof window.ggLogoutActionRC057==='function'&&socket.connected){
   return window.ggLogoutActionRC057();
  }
- 
+
   try{
    await fetch('/api/auth/logout',{
     method:'POST',
