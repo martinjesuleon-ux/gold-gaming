@@ -18,7 +18,7 @@
   ['kami','Kamikaze','G-KK1'],['trade','Comerciante','G-TRA1']
  ].map(([action,name,art])=>['pet:'+action,name,'petAction',art]);
  const groups=[
- ['laser','Láseres','✴',[['fire','Activar / detener láser'],...['LCB-10','MCB-25','MCB-50','UCB-100','SAB-50','RSB-75'].map(x=>[x,x,'ammo'])]],
+ ['laser','Láseres','✴',[...['LCB-10','MCB-25','MCB-50','UCB-100','SAB-50','RSB-75'].map(x=>[x,x,'ammo'])]],
  ['rocket','Misiles','➤',['R-310','PLT-2026','PLT-2021','PLT-3030','PLD-8','DCR-250','R-IC3'].map(x=>[x,x,['PLD-8','DCR-250','R-IC3'].includes(x)?'specialRockets':'rockets'])],
  ['launcher','Lanzamisiles','⇶',['ECO-10','SAR-01','SAR-02','HSTRM-01','UBR-100','CBR'].map(x=>[x,x,'launcherAmmo'])],
  ['special','Objetos especiales','◎',[['EMP','EMP-01','consumables','gg110Emp'],['ISH-01','Escudo instantáneo','cpus','gg18Cpu'],['SMB-01','Bomba inteligente','cpus','gg18Cpu']]],

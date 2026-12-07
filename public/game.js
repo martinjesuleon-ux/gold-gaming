@@ -1239,9 +1239,108 @@ const timedEffectsRC06=new Set([
     'R-IC3','PLD-8','DCR-250','SLM-01'
 ]);
 
+
+const mineVisualsRC068=new Map();
+const mineFramesRC068=new Map();
+const mineCountsRC068={
+ 'ACM-01':10,'DDM-01':1,'SABM-01':9,
+ 'EMPM-01':10,'SLM-01':8
+};
+
+function loadMineEffectsRC068(){
+ for(const [code,count] of Object.entries(mineCountsRC068)){
+  if(mineFramesRC068.has(code))continue;
+  const frames=[];
+  for(let i=1;i<=count;i++){
+   const img=new Image();
+   img.decoding='async';
+   img.src='./assets/mine-effects-rc068/'+code+'/'+String(i).padStart(3,'0')+'.webp';
+   frames.push(img);
+  }
+  mineFramesRC068.set(code,frames);
+ }
+}
+
+function drawMineEffectsRC068(c,o,npc,x,y){
+ if(window.ggVisualTheme?.current()!=='classic')return;
+ const key=(npc?'n':'p')+o.id;
+ const effects=mineVisualsRC068.get(key);
+ if(!effects)return;
+ const now=performance.now();
+
+ for(const [code,e] of effects){
+  const age=now-e.start;
+  if(age>=e.duration){
+   effects.delete(code);
+   continue;
+  }
+
+  const frames=mineFramesRC068.get(code);
+  if(!frames?.length)continue;
+
+  const progress=age/e.duration;
+  const index=code==='SLM-01'
+   ?Math.floor(age*12/1000)%frames.length
+   :Math.min(frames.length-1,Math.floor(progress*frames.length));
+
+  const img=frames[index];
+  if(!img?.complete||!img.naturalWidth)continue;
+
+  const size=code==='DDM-01'?65+progress*125:
+             code==='ACM-01'?145:105;
+
+  const scale=size/Math.max(img.naturalWidth,img.naturalHeight);
+  const w=img.naturalWidth*scale;
+  const h=img.naturalHeight*scale;
+
+  c.save();
+  c.globalAlpha=code==='SLM-01'?.85:Math.min(1,(1-progress)*3);
+  c.drawImage(img,x-w/2,y-h/2,w,h);
+  c.restore();
+ }
+ if(!effects.size)mineVisualsRC068.delete(key);
+}
+
+window.addEventListener('gg:visualTheme',()=>{
+ if(window.ggVisualTheme?.current()==='classic')
+  loadMineEffectsRC068();
+ else mineVisualsRC068.clear();
+});
+
+setInterval(()=>{
+ const now=performance.now();
+ for(const [key,effects] of mineVisualsRC068){
+  for(const [code,e] of effects){
+   if(now-e.start>=e.duration)effects.delete(code);
+  }
+  if(!effects.size)mineVisualsRC068.delete(key);
+ }
+},2000);
+
 socket.on('gg:combatEffectRC04',e=>{
     if(!joined||!e||!e.id)return;
     const key=(e.player?'p':'n')+e.id;
+
+    if(e.code==='CLEAR'){
+        mineVisualsRC068.get(key)?.delete('SLM-01');
+    }
+
+    if(e.ok&&Object.prototype.hasOwnProperty.call(mineCountsRC068,e.code)&&
+       window.ggVisualTheme?.current()==='classic'){
+        loadMineEffectsRC068();
+
+        if(!mineVisualsRC068.has(key))
+            mineVisualsRC068.set(key,new Map());
+
+        mineVisualsRC068.get(key).set(e.code,{
+            start:performance.now(),
+            duration:e.code==='SLM-01'
+                ?Math.max(0,Number(e.remaining)||0)
+                :1000
+        });
+    }
+
+
 
     if(e.code==='CLEAR'){
         const old=combatStatusesRC06.get(key);
@@ -1349,6 +1448,7 @@ function ship(v,isMe,npc,dt=0){
  ctx.textAlign='center';ctx.font=(boss?'800 13px':'700 11px')+' system-ui';ctx.fillStyle=window.ggVisualTheme?.current()==='classic'?(npc?'#ff6d6a':'#f3f4f5'):(npc?'#ff9b89':isMe?'#ddfff0':'#badbff');ctx.strokeStyle='#060a12';ctx.lineWidth=3;ctx.lineJoin='round';
  const own=state.players.find(p=>p.id===meId);
  if(!npc&&!isMe&&state.map==='UBA')ctx.fillStyle=ubaEnemy(o.id)?'#ff5058':'#6bbcff';else if(!npc&&!isMe&&own?.company&&o.company&&own.company!==o.company)ctx.fillStyle='#ff5058';
+ drawMineEffectsRC068(ctx,o,npc,p.x,p.y);
  drawStatusRC04(ctx,o,npc,p.x,p.y+(npc?layout.name:hud.name)-13);
  const name=(o.clanTag?'['+o.clanTag+'] ':'')+o.name;
  if(npc){const nameY=p.y+layout.name;if(!globalThis.ggText281?.draw(ctx,name,p.x,nameY,DPR)){ctx.strokeText(name,p.x,nameY);ctx.fillText(name,p.x,nameY);}}
@@ -2236,9 +2336,81 @@ const x=p.x-Math.sin(e.heading)*shift-Math.cos(e.heading)*rear,y=p.y+Math.cos(e.
 const xx=q.x-Math.sin(prev.heading)*shift-Math.cos(prev.heading)*rear,yy=q.y+Math.cos(prev.heading)*shift-Math.sin(prev.heading)*rear;ctx.beginPath();ctx.moveTo(xx,yy);ctx.lineTo(x,y);if(level){ctx.globalAlpha=f*.15;ctx.strokeStyle=base;ctx.lineWidth=14;ctx.stroke();}ctx.globalAlpha=f*(boosted?.86:.50);ctx.strokeStyle=bright;ctx.lineWidth=boosted?4:2.5;ctx.stroke();}}}finally{ctx.restore();}
  }
 }
+
+const shipEffectDefsRC069=Object.freeze({
+ 'weaken':['diminisher',27],
+ 'fortress':['sentinel',38],
+ 'nano-repair':['solace',27],
+ 'prism':['spectrum',35],
+ 'singularity':['venom',35]
+});
+
+const shipEffectFramesRC069=new Map();
+
+function loadShipEffectsRC069(){
+ if(window.ggVisualTheme?.current()!=='classic')return;
+
+ for(const [code,[ship,count]] of Object.entries(shipEffectDefsRC069)){
+  if(shipEffectFramesRC069.has(code))continue;
+
+  const frames=[];
+
+  for(let i=1;i<=count;i++){
+   const img=new Image();
+   img.decoding='async';
+   img.src='./assets/ship-effects-rc069/'+ship+'/'+String(i).padStart(3,'0')+'.webp';
+   frames.push(img);
+  }
+
+  shipEffectFramesRC069.set(code,frames);
+ }
+}
+
+function drawShipEffectRC069(c,p,r,t,code,alpha,phase){
+ if(window.ggVisualTheme?.current()!=='classic')return false;
+ if(!Object.prototype.hasOwnProperty.call(shipEffectDefsRC069,code))return false;
+
+ if(!shipEffectFramesRC069.has(code))
+  loadShipEffectsRC069();
+
+ const frames=shipEffectFramesRC069.get(code);
+ if(!frames?.length)return false;
+
+ const mobile=document.documentElement.dataset.ggDevice==='mobile';
+ const fps=mobile?12:24;
+
+ const index=Number.isFinite(phase)
+  ?Math.min(frames.length-1,Math.max(0,Math.floor(phase*frames.length)))
+  :Math.floor(t*fps/1000)%frames.length;
+
+ const img=frames[index];
+
+ if(!img?.complete||!img.naturalWidth)return false;
+
+ const size=Math.max(90,r*2.6);
+ const scale=size/Math.max(img.naturalWidth,img.naturalHeight);
+ const w=img.naturalWidth*scale;
+ const h=img.naturalHeight*scale;
+
+ c.save();
+ try{
+  c.globalAlpha*=Math.min(1,alpha);
+  c.globalCompositeOperation='source-over';
+  c.drawImage(img,p.x-w/2,p.y-h/2,w,h);
+ }finally{
+  c.restore();
+ }
+
+ return true;
+}
+
+window.addEventListener('gg:visualTheme',loadShipEffectsRC069);
+setTimeout(loadShipEffectsRC069,500);
+
 function shipFxDraw168(c,p,r,t,code,level,alpha=1,heading=0,phase=null){
  const d=shipFx168[code];if(!d||![p.x,p.y,r,t,alpha].every(Number.isFinite)||r<=0||alpha<=0)return;
  const [base,bright,kind]=d,R=Math.max(20,r),tau=Math.PI*2,n=level===2?18:level===1?10:4;
+ if(drawShipEffectRC069(c,p,R,t,code,alpha,phase))return;
  const retro80=window.ggVisualTheme?.current()==='classic'&&window.ggLocalPack;
  if(retro80?.has('impact:ability:'+code)&&retro80.drawExact){
   c.save();try{c.translate(p.x,p.y);c.globalAlpha*=Math.min(1,alpha);const opts={width:R*2,height:R*2,time:t};const key='impact:ability:'+code;const rendered=Number.isFinite(phase)?retro80.drawProgress(c,key,phase,opts):retro80.drawExact(c,key,opts);if(rendered)return;}finally{c.restore();}
@@ -2548,7 +2720,54 @@ function drawMineRC04(c,m,t){
     c.beginPath();c.arc(0,0,4,0,Math.PI*2);c.fill();
     c.restore();
 }
+
+const mineTexturesRC067=new Map();
+
+function loadMinesRC067(){
+ if(mineTexturesRC067.size)return;
+ const counts={"ACM-01": 1, "SLM-01": 3, "DDM-01": 58, "EMPM-01": 17, "SABM-01": 17};
+ for(const [code,count] of Object.entries(counts)){
+  const frames=[];
+  for(let i=1;i<=count;i++){
+   const img=new Image();
+   img.decoding='async';
+   img.src='./assets/mines-rc067/'+code+'/'+
+    String(i).padStart(3,'0')+'.webp';
+   frames.push(img);
+  }
+  mineTexturesRC067.set(code,frames);
+ }
+}
+
+function drawMineTextureRC067(ctx,m,t){
+ if(window.ggVisualTheme?.current()!=='classic')return false;
+ loadMinesRC067();
+ const code=String(m.code||m.type||m.kind||'').toUpperCase();
+ const frames=mineTexturesRC067.get(code);
+ if(!frames?.length)return false;
+ const index=Math.floor(t*12/1000)%frames.length;
+ let img=frames[index];
+ if(!img.complete||!img.naturalWidth)img=frames[0];
+ if(!img.complete||!img.naturalWidth)return false;
+ const scale=28/Math.max(img.naturalWidth,img.naturalHeight);
+ const w=img.naturalWidth*scale;
+ const h=img.naturalHeight*scale;
+ ctx.drawImage(img,-w/2,-h/2,w,h);
+ return true;
+}
+
+window.addEventListener('gg:visualTheme',()=>{
+ if(window.ggVisualTheme?.current()==='classic')loadMinesRC067();
+});
+
+if(window.ggVisualTheme?.current()==='classic')loadMinesRC067();
+
 function drawMines(t){for(const m of state.mines||[]){const p=screen(m.x,m.y);if(p.x<-20||p.x>W+20||p.y<-20||p.y>H+20)continue;ctx.save();ctx.translate(p.x,p.y);
+ if(drawMineTextureRC067(ctx,m,t)){
+  ctx.restore();
+  continue;
+ }
+
 if(window.ggVisualTheme?.current()==='classic'){
     drawMineRC04(ctx,m,t);
     ctx.restore();continue;
@@ -3114,7 +3333,13 @@ function petTargetVisual(id){
 }
 function combatTargetVisual(id){if(!id)return null;const pet=petTargetVisual(id);if(pet)return pet;return entities.get('n'+id)||entities.get('p'+id)||(state.hitac?.units||[]).find(u=>'hitac:'+u.id===id)||[state.ice?.boss,...(state.ice?.icy||[])].filter(Boolean).find(u=>'ice:'+u.id===id)||(id==="event:spaceball"?visibleSpaceball():null);}
 function frame(t){if(fpsLimiter&&!fpsLimiter.allow(t)){requestAnimationFrame(frame);return;}adaptQuality(t);if(joined&&!document.hidden)effectBudget?.sample(t);else effectBudget?.reset();networkPerformanceFrame(t);performanceFrame(t);resetTextureBudget180(quality,combatDetail143(),DPR);const dt=Math.max(0,Math.min((t-last)/1000,.1));last=t;const alpha=1-Math.exp(-dt*48),motionAlpha=1-Math.exp(-dt*22);const me=entities.get('p'+meId);for(const [key,v] of entities){const local=v===me,player=key.startsWith('p');v.frameTarget=!v.data.deadUntil&&(local?attacking:v.data.attack)?combatTargetVisual(local?selected:v.data.target):null;let q=local?(window.ggMotion236?.pilotPosition(v.motion,t)||window.ggMotion236?.position(v.motion,t,false)):window.ggMotion236?.position(v.motion,t,false);if(local&&!v.data.deadUntil&&dest){const intent=v.visualIntent;
- q=window.ggMotion236?.steer(q,intent,v.ta)||q;if(dragging&&dragStart?.moved&&heldPointer){const dx=heldPointer.clientX-W/2,dy=heldPointer.clientY-H/2;if(q&&Math.hypot(dx,dy)>18)q={...q,a:Math.atan2(dy,dx)};}}if(q&&!v.data.deadUntil){v.tx=clamp(q.x,25,world.w-25);v.ty=clamp(q.y,25,world.h-25);v.ta=q.a;}const ox=v.x,oy=v.y;const manual=local&&dest&&!v.data.deadUntil&&socket.connected&&manualPilotStep(v,v.visualIntent,t,dt,visualSpeed);if(manual){v.x=clamp(manual.x,25,world.w-25);v.y=clamp(manual.y,25,world.h-25);}else advanceVisual(v,local?alpha:motionAlpha,camera,W,H,local,true);if(v.data.ship&&!v.data.deadUntil)v.thrustPower=window.ggThruster143?.level(v.thrustPower,Math.hypot(v.x-ox,v.y-oy),dt)||0;else v.thrustPower=0;}for(const [key,v] of entities){const target=v.frameTarget;if(key.startsWith('p')&&!v.data.deadUntil){const firing=v.shotAim215?.until>t;
+ /* RC070A: heading from visible pilot position */
+ if(q&&intent&&Number.isFinite(v.x)&&Number.isFinite(v.y)){
+  const headingRC070=window.ggMotion236?.steer(
+   {x:v.x,y:v.y,a:q.a},intent,v.ta
+  );
+  if(headingRC070)q={...q,a:headingRC070.a};
+ }if(dragging&&dragStart?.moved&&heldPointer){const dx=heldPointer.clientX-W/2,dy=heldPointer.clientY-H/2;if(q&&Math.hypot(dx,dy)>18)q={...q,a:Math.atan2(dy,dx)};}}if(q&&!v.data.deadUntil){v.tx=clamp(q.x,25,world.w-25);v.ty=clamp(q.y,25,world.h-25);v.ta=q.a;}const ox=v.x,oy=v.y;const manual=local&&dest&&!v.data.deadUntil&&socket.connected&&manualPilotStep(v,v.visualIntent,t,dt,visualSpeed);if(manual){v.x=clamp(manual.x,25,world.w-25);v.y=clamp(manual.y,25,world.h-25);}else advanceVisual(v,local?alpha:motionAlpha,camera,W,H,local,true);if(v.data.ship&&!v.data.deadUntil)v.thrustPower=window.ggThruster143?.level(v.thrustPower,Math.hypot(v.x-ox,v.y-oy),dt)||0;else v.thrustPower=0;}for(const [key,v] of entities){const target=v.frameTarget;if(key.startsWith('p')&&!v.data.deadUntil){const firing=v.shotAim215?.until>t;
  let desired=v.ta;
  const tracksBall=(v===me?selected:v.data.target)==='event:spaceball';
  if(target&&(!firing||tracksBall)&&Math.hypot(target.x-v.x,target.y-v.y)>.01)desired=Math.atan2(target.y-v.y,target.x-v.x);
