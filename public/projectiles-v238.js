@@ -233,7 +233,12 @@ function drawRocketSalvo(ctx,shot,now,screen,target,camera,w,height,pack,glow=1)
  }
  // Cull the currently rendered trail, not the entire original shot path.
  function visible(s,camera,w,h,padding=45){
-  if(!s||![camera?.x,camera?.y,w,h,padding].every(Number.isFinite))return false;
+  if(!s||!camera||
+ !Number.isFinite(camera.x)||
+ !Number.isFinite(camera.y)||
+ !Number.isFinite(w)||
+ !Number.isFinite(h)||
+ !Number.isFinite(padding))return false;
   const left=camera.x-w/2-padding,right=camera.x+w/2+padding,top=camera.y-h/2-padding,bottom=camera.y+h/2+padding;
   const a=s.head,b=s.impact!==null?a:s.tail;
   return Math.max(a.x,b.x)>=left&&Math.min(a.x,b.x)<=right&&Math.max(a.y,b.y)>=top&&Math.min(a.y,b.y)<=bottom;
