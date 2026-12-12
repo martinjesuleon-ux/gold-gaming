@@ -1,0 +1,136 @@
+{
+  "productId": "starter-pack",
+  "amount": 10000,
+  "currency": "CLP",
+  "maximumPurchases": 1,
+  "items": [
+    {
+      "category": "ships",
+      "code": "leonov",
+      "name": "Leonov",
+      "quantity": 1,
+      "storage": "inventory"
+    },
+    {
+      "category": "lasers",
+      "code": "LF-3",
+      "name": "LF-3",
+      "quantity": 6,
+      "storage": "inventory"
+    },
+    {
+      "category": "shields",
+      "code": "SG3N-B02",
+      "name": "SG3N-B02",
+      "quantity": 6,
+      "storage": "inventory"
+    },
+    {
+      "category": "engines",
+      "code": "G3N-7900",
+      "name": "G3N-7900",
+      "quantity": 6,
+      "storage": "inventory"
+    },
+    {
+      "category": "launchers",
+      "code": "HST-2",
+      "name": "HST-2",
+      "quantity": 1,
+      "storage": "inventory"
+    },
+    {
+      "category": "robots",
+      "code": "REP-4",
+      "name": "REP-4",
+      "quantity": 1,
+      "storage": "inventory"
+    },
+    {
+      "category": "resources",
+      "code": "seprom",
+      "name": "Seprom",
+      "quantity": 10000,
+      "storage": "stack"
+    },
+    {
+      "category": "resources",
+      "code": "promerium",
+      "name": "Promerium",
+      "quantity": 5000,
+      "storage": "stack"
+    },
+    {
+      "category": "resources",
+      "code": "xenomit",
+      "name": "Xenomita (pruebas)",
+      "quantity": 500,
+      "storage": "stack"
+    },
+    {
+      "category": "ammo",
+      "code": "MCB-25",
+      "name": "MCB-25",
+      "quantity": 50000,
+      "storage": "stack"
+    },
+    {
+      "category": "ammo",
+      "code": "MCB-50",
+      "name": "MCB-50",
+      "quantity": 25000,
+      "storage": "stack"
+    },
+    {
+      "category": "ammo",
+      "code": "UCB-100",
+      "name": "UCB-100",
+      "quantity": 10000,
+      "storage": "stack"
+    },
+    {
+      "category": "ammo",
+      "code": "RSB-75",
+      "name": "RSB-75",
+      "quantity": 5000,
+      "storage": "stack"
+    },
+    {
+      "category": "rockets",
+      "code": "PLT-3030",
+      "name": "PLT-3030",
+      "quantity": 2000,
+      "storage": "stack"
+    },
+    {
+      "category": "rockets",
+      "code": "PLT-2021",
+      "name": "PLT-2021",
+      "quantity": 1000,
+      "storage": "stack"
+    },
+    {
+      "category": "launcherAmmo",
+      "code": "UBR-100",
+      "name": "UBR-100",
+      "quantity": 500,
+      "storage": "stack"
+    },
+    {
+      "category": "consumables",
+      "code": "log-disk",
+      "name": "Ficheros",
+      "quantity": 100,
+      "storage": "stack"
+    },
+    {
+      "category": "consumables",
+      "code": "gate-energy",
+      "name": "Energias extra",
+      "quantity": 500,
+      "storage": "stack"
+    }
+  ],
+  "missing": [],
+  "paymentsEnabled": false
+}

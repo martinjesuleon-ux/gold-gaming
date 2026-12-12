@@ -1,0 +1,83 @@
+
+/* GG_RC128_ITEM_TOOLTIPS */
+
+#gg128Tooltip{
+ position:fixed;
+ z-index:2147483647;
+ pointer-events:none;
+ width:max-content;
+ min-width:170px;
+ max-width:min(310px,85vw);
+ max-height:75vh;
+ overflow:hidden;
+ box-sizing:border-box;
+ padding:12px 14px;
+ border:1px solid #b89a55;
+ border-radius:5px;
+ background:linear-gradient(145deg,#192635,#090f18);
+ color:#e0e7ef;
+ font:12px/1.5 Arial,sans-serif;
+ box-shadow:0 5px 24px #000b;
+ text-align:left;
+}
+
+#gg128Tooltip[hidden]{
+ display:none!important;
+}
+
+#gg128Tooltip .gg128Title{
+ display:block;
+ color:#f2cf82;
+ font-size:15px;
+}
+
+#gg128Tooltip .gg128Category{
+ display:block;
+ color:#91a6bc;
+ padding-bottom:7px;
+ border-bottom:1px solid #354352;
+}
+
+#gg128Tooltip p{
+ margin:8px 0;
+ color:#d1dbe6;
+}
+
+#gg128Tooltip .gg128Stat{
+ color:#dbe8f3;
+ padding:1px 0;
+}
+
+#gg128Tooltip .gg128Price{
+ color:#e7c477;
+ margin-top:7px;
+ padding-top:6px;
+ border-top:1px solid #354352;
+}
+
+
+/* GG_RC1282_EFFECTS */
+
+#gg128Tooltip .gg128Effect{
+ color:#e4d1a2;
+ line-height:1.5;
+}
+
+html.gg127Flight #gg128Tooltip,
+html.gg127Flight #gg128Tooltip *{
+ visibility:visible!important;
+ pointer-events:none!important;
+}
+
+
+
+/* GG_RC1283_COMPLETE */
+
+#gg128Tooltip{
+ max-width:min(370px,90vw);
+}
+
+#gg128Tooltip p{
+ white-space:pre-line;
+}
+

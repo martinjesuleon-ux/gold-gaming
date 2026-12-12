@@ -1,0 +1,172 @@
+
+/* GG_RC127_ARSENAL */
+
+#gg127Restore{
+ position:fixed;
+ top:8px;
+ left:50%;
+ transform:translateX(-50%);
+ z-index:9999;
+ padding:7px 14px;
+ border:1px solid #b99a56;
+ background:#111923;
+ color:#f4d38b;
+ font-size:11px;
+ pointer-events:auto;
+}
+
+#gg127Restore[hidden]{
+ display:none!important;
+}
+
+html.gg127Flight #hud *{
+ visibility:hidden!important;
+ pointer-events:none!important;
+}
+
+html.gg127Flight #hud .gg127MiniPath,
+html.gg127Flight #hud .gg127MiniPanel,
+html.gg127Flight #hud .gg127MiniPanel *{
+ visibility:visible!important;
+}
+
+html.gg127Flight #hud #mini{
+ pointer-events:auto!important;
+}
+
+html.gg127Flight #ggMobileRC02 *{
+ visibility:hidden!important;
+ pointer-events:none!important;
+}
+
+html.gg127Flight #mobMiniRC027{
+ visibility:visible!important;
+ pointer-events:auto!important;
+}
+
+html.gg127Flight #gg123EventsButton,
+html.gg127Flight #eventFeed{
+ visibility:hidden!important;
+ pointer-events:none!important;
+}
+
+/* EVENTOS MOVILES */
+
+html[data-gg-device="mobile"]:not(.gg127Flight)
+#gg123EventsButton:not([hidden]){
+ position:fixed!important;
+ top:calc(env(safe-area-inset-top,0px) + 48px)!important;
+ right:8px!important;
+ left:auto!important;
+ width:100px!important;
+ height:30px!important;
+ z-index:9998!important;
+ visibility:visible!important;
+ pointer-events:auto!important;
+}
+
+html[data-gg-device="mobile"]:not(.gg127Flight)
+#hud #eventFeed.gg123Mobile:not(.gg123Closed):not([hidden]){
+ visibility:visible!important;
+ position:fixed!important;
+ top:calc(env(safe-area-inset-top,0px) + 82px)!important;
+ right:8px!important;
+ left:auto!important;
+ transform:none!important;
+ width:min(270px,75vw)!important;
+ z-index:9997!important;
+}
+
+html[data-gg-device="mobile"]
+#hud #eventFeed.gg123Mobile #eventFeedDetails{
+ position:relative!important;
+ top:auto!important;
+ right:auto!important;
+ width:100%!important;
+ max-height:45vh!important;
+ box-sizing:border-box;
+ overflow:auto;
+}
+
+html[data-gg-device="mobile"]
+#hud #eventFeed.gg123Closed{
+ display:none!important;
+}
+
+
+/* GG_RC1272_SHIP */
+
+html.gg127Flight #hud .gg127ShipPath,
+html.gg127Flight #hud #shipWindow,
+html.gg127Flight #hud #shipWindow *{
+ visibility:visible!important;
+}
+
+html.gg127Flight #hud #shipWindow,
+html.gg127Flight #hud #shipWindow *{
+ pointer-events:auto!important;
+}
+
+html.gg127Flight #hud #shipWindow[hidden]{
+ display:block!important;
+}
+
+
+/* GG_RC1273_QUICK */
+
+#gg127Controls{
+ position:fixed;
+ top:8px;
+ left:50%;
+ transform:translateX(-50%);
+ display:flex;
+ align-items:center;
+ gap:6px;
+ z-index:9999;
+ pointer-events:auto;
+}
+
+#gg127Controls[hidden],
+#gg127Quick[hidden]{
+ display:none!important;
+}
+
+#gg127Controls #gg127Restore,
+#gg127Controls #gg127Quick{
+ position:static;
+ transform:none;
+ padding:7px 12px;
+ border:1px solid #b99a56;
+ border-radius:4px;
+ background:#111923;
+ color:#f4d38b;
+ font-size:11px;
+ white-space:nowrap;
+ pointer-events:auto;
+}
+
+#gg127Quick[aria-expanded="true"]{
+ background:#59451d!important;
+}
+
+html.gg127Flight.gg127QuickOpen
+#hud .gg127QuickPath,
+html.gg127Flight.gg127QuickOpen
+#hud .arsenal,
+html.gg127Flight.gg127QuickOpen
+#hud .arsenal *{
+ visibility:visible!important;
+}
+
+html.gg127Flight.gg127QuickOpen
+#hud .arsenal button,
+html.gg127Flight.gg127QuickOpen
+#hud .arsenal .gg-quick-wrap{
+ pointer-events:auto!important;
+}
+
+html.gg127Flight.gg127QuickOpen
+#hud .arsenal [hidden]{
+ display:none!important;
+}
+

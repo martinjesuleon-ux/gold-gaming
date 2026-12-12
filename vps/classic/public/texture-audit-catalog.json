@@ -1,0 +1,432 @@
+[
+  {
+    "name": "Streuner",
+    "key": "npc:streuner",
+    "kind": "npc"
+  },
+  {
+    "name": "Lordakia",
+    "key": "npc:lordakia",
+    "kind": "npc"
+  },
+  {
+    "name": "Saimon",
+    "key": "npc:saimon",
+    "kind": "npc"
+  },
+  {
+    "name": "Boss Streuner",
+    "key": "npc:boss-streuner",
+    "kind": "npc"
+  },
+  {
+    "name": "Uber-Streuner",
+    "key": "npc:uber-streuner",
+    "kind": "npc"
+  },
+  {
+    "name": "Sibelonit",
+    "key": "npc:sibelonit",
+    "kind": "npc"
+  },
+  {
+    "name": "Boss Lordakia",
+    "key": "npc:boss-lordakia",
+    "kind": "npc"
+  },
+  {
+    "name": "Mordon",
+    "key": "npc:mordon",
+    "kind": "npc"
+  },
+  {
+    "name": "StreuneR",
+    "key": "npc:streuner",
+    "kind": "npc"
+  },
+  {
+    "name": "Devolarium",
+    "key": "npc:devolarium",
+    "kind": "npc"
+  },
+  {
+    "name": "Kristallin",
+    "key": "npc:kristallin",
+    "kind": "npc"
+  },
+  {
+    "name": "Boss Saimon",
+    "key": "npc:boss-saimon",
+    "kind": "npc"
+  },
+  {
+    "name": "Uber-Lordakia",
+    "key": "npc:uber-lordakia",
+    "kind": "npc"
+  },
+  {
+    "name": "Kristallin Infectado",
+    "key": "npc:kristallin-infectado",
+    "kind": "npc"
+  },
+  {
+    "name": "Interceptor",
+    "key": "npc:interceptor",
+    "kind": "npc"
+  },
+  {
+    "name": "Boss Mordon",
+    "key": "npc:boss-mordon",
+    "kind": "npc"
+  },
+  {
+    "name": "Sibelon",
+    "key": "npc:sibelon",
+    "kind": "npc"
+  },
+  {
+    "name": "Boss Sibelonit",
+    "key": "npc:boss-sibelonit",
+    "kind": "npc"
+  },
+  {
+    "name": "Boss StreuneR",
+    "key": "npc:boss-streuner",
+    "kind": "npc"
+  },
+  {
+    "name": "Uber Saimon",
+    "key": "npc:uber-saimon",
+    "kind": "npc"
+  },
+  {
+    "name": "Barracuda",
+    "key": "npc:barracuda",
+    "kind": "npc"
+  },
+  {
+    "name": "Saboteur",
+    "key": "npc:saboteur",
+    "kind": "npc"
+  },
+  {
+    "name": "Boss Kristallin",
+    "key": "npc:boss-kristallin",
+    "kind": "npc"
+  },
+  {
+    "name": "Lordakium",
+    "key": "npc:lordakium",
+    "kind": "npc"
+  },
+  {
+    "name": "Uber-Mordon",
+    "key": "npc:uber-mordon",
+    "kind": "npc"
+  },
+  {
+    "name": "Uber-Sibelonit",
+    "key": "npc:uber-sibelonit",
+    "kind": "npc"
+  },
+  {
+    "name": "Boss Devolarium",
+    "key": "npc:boss-devolarium",
+    "kind": "npc"
+  },
+  {
+    "name": "Uber-StreuneR",
+    "key": "npc:uber-streuner",
+    "kind": "npc"
+  },
+  {
+    "name": "Boss Sibelon",
+    "key": "npc:boss-sibelon",
+    "kind": "npc"
+  },
+  {
+    "name": "Kristallon",
+    "key": "npc:kristallon",
+    "kind": "npc"
+  },
+  {
+    "name": "Uber-Devolarium",
+    "key": "npc:uber-devolarium",
+    "kind": "npc"
+  },
+  {
+    "name": "Uber Kristallin",
+    "key": "npc:uber-kristallin",
+    "kind": "npc"
+  },
+  {
+    "name": "Annihilator",
+    "key": "npc:annihilator",
+    "kind": "npc"
+  },
+  {
+    "name": "Boss Lordakium",
+    "key": "npc:boss-lordakium",
+    "kind": "npc"
+  },
+  {
+    "name": "Uber Sibelon",
+    "key": "npc:uber-sibelon",
+    "kind": "npc"
+  },
+  {
+    "name": "Deadly Battleray",
+    "key": "npc:deadly-battleray",
+    "kind": "npc"
+  },
+  {
+    "name": "Uber-Lordakium",
+    "key": "npc:uber-lordakium",
+    "kind": "npc"
+  },
+  {
+    "name": "Boss Kristallon",
+    "key": "npc:boss-kristallon",
+    "kind": "npc"
+  },
+  {
+    "name": "Uber-Kristallon",
+    "key": "npc:uber-kristallon",
+    "kind": "npc"
+  },
+  {
+    "name": "Cubikon",
+    "key": "npc:cubikon",
+    "kind": "npc"
+  },
+  {
+    "name": "Boss Kucurbium",
+    "key": "npc:boss-kucurbium",
+    "kind": "npc"
+  },
+  {
+    "name": "Vagrant",
+    "key": "npc:vagrant",
+    "kind": "npc"
+  },
+  {
+    "name": "Marauder",
+    "key": "npc:marauder",
+    "kind": "npc"
+  },
+  {
+    "name": "Evil Iris",
+    "key": "npc:evil-iris",
+    "kind": "npc"
+  },
+  {
+    "name": "Ufonit",
+    "key": "npc:ufonit",
+    "kind": "npc"
+  },
+  {
+    "name": "Icy",
+    "key": "npc:icy",
+    "kind": "npc"
+  },
+  {
+    "name": "Infernal",
+    "key": "npc:infernal",
+    "kind": "npc"
+  },
+  {
+    "name": "Outcast",
+    "key": "npc:outcast",
+    "kind": "npc"
+  },
+  {
+    "name": "Scorher",
+    "key": "npc:scorher",
+    "kind": "npc"
+  },
+  {
+    "name": "Corsair",
+    "key": "npc:corsair",
+    "kind": "npc"
+  },
+  {
+    "name": "Ravager",
+    "key": "npc:ravager",
+    "kind": "npc"
+  },
+  {
+    "name": "Convict",
+    "key": "npc:convict",
+    "kind": "npc"
+  },
+  {
+    "name": "Hooligan",
+    "key": "npc:hooligan",
+    "kind": "npc"
+  },
+  {
+    "name": "DemaNeR",
+    "key": "npc:demaner",
+    "kind": "npc"
+  },
+  {
+    "name": "Melter",
+    "key": "npc:melter",
+    "kind": "npc"
+  },
+  {
+    "name": "Impulse II",
+    "key": "npc:impulse-ii",
+    "kind": "npc"
+  },
+  {
+    "name": "Kucurbium",
+    "key": "npc:kucurbium",
+    "kind": "npc"
+  },
+  {
+    "name": "Demon Drone",
+    "key": "npc:demon-drone",
+    "kind": "npc"
+  },
+  {
+    "name": "Boss Kucurbium (Kappa)",
+    "key": "npc:boss-kucurbium-kappa-",
+    "kind": "npc"
+  },
+  {
+    "name": "Kucurbium (large)",
+    "key": "npc:kucurbium-large-",
+    "kind": "npc"
+  },
+  {
+    "name": "Attend XI",
+    "key": "npc:attend-xi",
+    "kind": "npc"
+  },
+  {
+    "name": "Emperor-Sibelon",
+    "key": "npc:emperor-sibelon",
+    "kind": "npc"
+  },
+  {
+    "name": "Hitac Mothership",
+    "key": "npc:hitac-mothership",
+    "kind": "npc"
+  },
+  {
+    "name": "Emperor-Lordakium",
+    "key": "npc:emperor-lordakium",
+    "kind": "npc"
+  },
+  {
+    "name": "Super Ice Meteoroid",
+    "key": "npc:super-ice-meteoroid",
+    "kind": "npc"
+  },
+  {
+    "name": "Devourer",
+    "key": "npc:devourer",
+    "kind": "npc"
+  },
+  {
+    "name": "Hitac Minion",
+    "key": "npc:hitac-minion",
+    "kind": "npc"
+  },
+  {
+    "name": "Emperor-Kristallon",
+    "key": "npc:emperor-kristallon",
+    "kind": "npc"
+  },
+  {
+    "name": "Century-Falcon (Kappa)",
+    "key": "npc:century-falcon-kappa-",
+    "kind": "npc"
+  },
+  {
+    "name": "Frightful Curcubitor",
+    "key": "npc:frightful-curcubitor",
+    "kind": "npc"
+  },
+  {
+    "name": "Strokelight Barrage",
+    "key": "npc:strokelight-barrage",
+    "kind": "npc"
+  },
+  {
+    "name": "Century-Falcon",
+    "key": "npc:century-falcon",
+    "kind": "npc"
+  },
+  {
+    "name": "Phoenix",
+    "key": "sprite:classic-ship-phoenix",
+    "kind": "ship"
+  },
+  {
+    "name": "Yamato",
+    "key": "sprite:classic-ship-yamato",
+    "kind": "ship"
+  },
+  {
+    "name": "Defcom",
+    "key": "sprite:classic-ship-defcom",
+    "kind": "ship"
+  },
+  {
+    "name": "Liberator",
+    "key": "sprite:classic-ship-liberator",
+    "kind": "ship"
+  },
+  {
+    "name": "Piranha",
+    "key": "sprite:classic-ship-piranha",
+    "kind": "ship"
+  },
+  {
+    "name": "Nostromo",
+    "key": "sprite:classic-ship-nostromo",
+    "kind": "ship"
+  },
+  {
+    "name": "BigBoy",
+    "key": "sprite:classic-ship-bigboy",
+    "kind": "ship"
+  },
+  {
+    "name": "Leonov",
+    "key": "sprite:classic-ship-leonov",
+    "kind": "ship"
+  },
+  {
+    "name": "Vengeance",
+    "key": "sprite:classic-ship-vengeance",
+    "kind": "ship"
+  },
+  {
+    "name": "Goliath",
+    "key": "sprite:classic-ship-goliath",
+    "kind": "ship"
+  },
+  {
+    "name": "Spearhead",
+    "key": "sprite:classic-ship-spearhead",
+    "kind": "ship"
+  },
+  {
+    "name": "Aegis",
+    "key": "sprite:classic-ship-aegis",
+    "kind": "ship"
+  },
+  {
+    "name": "Citadel",
+    "key": "sprite:classic-ship-citadel",
+    "kind": "ship"
+  },
+  {
+    "name": "Cyborg",
+    "key": "sprite:classic-ship-cyborg",
+    "kind": "ship"
+  }
+]

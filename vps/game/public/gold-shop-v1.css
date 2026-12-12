@@ -1,0 +1,221 @@
+#gg-gold-shop-button{
+ background:linear-gradient(160deg,#fff0a1,#c89429 55%,#88601c)!important;
+ border:1px solid #ffe39a!important;
+ color:#181006!important;
+ font-weight:900!important;
+ box-shadow:0 0 10px #e4b93b55!important;
+ min-width:65px;
+ cursor:pointer;
+}
+#gg-gold-shop-button span{
+ color:#181006!important;
+ font-weight:900!important;
+}
+#gg-gold-shop{
+ position:fixed;
+ z-index:10020;
+ top:15vh;
+ left:8px;
+ width:680px;
+ height:500px;
+ max-width:calc(100vw - 16px);
+ max-height:85dvh;
+ min-width:240px;
+ min-height:180px;
+ background:linear-gradient(145deg,#18202c,#080d15);
+ border:1px solid #c89c43;
+ border-radius:5px;
+ box-shadow:0 8px 40px #000b;
+ color:#e6e9ef;
+ font:13px Arial,sans-serif;
+ display:flex;
+ flex-direction:column;
+ resize:both;
+ overflow:hidden;
+ box-sizing:border-box;
+}
+#gg-gold-shop[hidden]{
+ display:none!important;
+}
+#gg-gold-shop *{
+ box-sizing:border-box;
+}
+#gg-gold-shop .gs-header{
+ display:flex;
+ align-items:center;
+ justify-content:space-between;
+ padding:9px 12px;
+ background:linear-gradient(90deg,#503713,#211b12);
+ color:#ffe3a0;
+ border-bottom:1px solid #9e7736;
+ cursor:move;
+ touch-action:none;
+ font-weight:900;
+ letter-spacing:1px;
+}
+#gg-gold-shop button,
+#gg-gold-shop select{
+ border:1px solid #9d793a;
+ background:#20232b;
+ color:#f6d589;
+ border-radius:3px;
+ padding:7px 10px;
+ font-size:12px;
+ cursor:pointer;
+}
+#gg-gold-shop .gs-close{
+ padding:3px 9px;
+ font-size:18px;
+}
+#gg-gold-shop .gs-tools{
+ display:flex;
+ gap:6px;
+ flex-wrap:wrap;
+ align-items:center;
+ padding:8px;
+ border-bottom:1px solid #55472e;
+}
+#gg-gold-shop .gs-tools button.active{
+ background:#c69b40;
+ color:#151008;
+ font-weight:bold;
+}
+#gg-gold-shop .gs-grid{
+ flex:1;
+ min-height:0;
+ overflow:auto;
+ display:grid;
+ grid-template-columns:repeat(auto-fit,minmax(180px,1fr));
+ align-content:start;
+ gap:8px;
+ padding:10px;
+}
+#gg-gold-shop .gs-product{
+ display:flex;
+ flex-direction:column;
+ gap:8px;
+ padding:12px;
+ border:1px solid #786039;
+ border-radius:4px;
+ background:linear-gradient(145deg,#222a35,#10151e);
+}
+#gg-gold-shop .gs-symbol{
+ text-align:center;
+ font-size:34px;
+ color:#e8bd58;
+ text-shadow:0 0 15px #d6a94366;
+}
+#gg-gold-shop .gs-name{
+ color:#f6d58c;
+ font-size:14px;
+ font-weight:bold;
+}
+#gg-gold-shop .gs-description{
+ color:#aeb9c7;
+ font-size:12px;
+ min-height:30px;
+}
+#gg-gold-shop .gs-price{
+ color:#ffe3a0;
+ font-size:21px;
+ font-weight:bold;
+}
+#gg-gold-shop .gs-buy{
+ background:linear-gradient(#b68c37,#71501c);
+ color:#fff1bd;
+ margin-top:auto;
+ opacity:.65;
+ cursor:not-allowed;
+}
+#gg-gold-shop .gs-footer{
+ padding:8px;
+ color:#d2b16c;
+ background:#10141c;
+ border-top:1px solid #69542e;
+ text-align:center;
+ font-size:11px;
+}
+#gg-gold-shop .gs-resize{
+ position:absolute;
+ right:0;
+ bottom:0;
+ width:20px;
+ height:20px;
+ cursor:nwse-resize;
+ touch-action:none;
+ background:linear-gradient(135deg,transparent 50%,#b68c37 51%,#b68c37 60%,transparent 61%,transparent 70%,#b68c37 71%);
+}
+@media(max-width:700px),(pointer:coarse){
+ #gg-gold-shop{
+  width:min(460px,92vw);
+  height:70dvh;
+  font-size:11px;
+ }
+ #gg-gold-shop .gs-grid{
+  grid-template-columns:repeat(auto-fit,minmax(130px,1fr));
+  gap:5px;
+  padding:6px;
+ }
+ #gg-gold-shop .gs-product{
+  padding:7px;
+  gap:5px;
+ }
+ #gg-gold-shop .gs-symbol{
+  font-size:24px;
+ }
+ #gg-gold-shop .gs-price{
+  font-size:17px;
+ }
+ #gg-gold-shop .gs-tools button{
+  padding:5px 7px;
+  font-size:10px;
+ }
+}
+
+
+/* GG_GOLD_SHOP_V2_BEGIN */
+
+#gg-gold-shop .gs-product{
+ transition:border-color .15s,box-shadow .15s;
+}
+
+#gg-gold-shop .gs-product:hover{
+ border-color:#e2b955;
+ box-shadow:0 0 12px #d9a43b22;
+}
+
+#gg-gold-shop .gs-name{
+ line-height:1.35;
+ min-height:32px;
+}
+
+#gg-gold-shop .gs-description{
+ line-height:1.4;
+}
+
+#gg-gold-shop .gs-price{
+ white-space:nowrap;
+}
+
+#gg-gold-shop .gs-buy:disabled{
+ cursor:not-allowed;
+ opacity:.65;
+}
+
+/* GG_GOLD_SHOP_V2_END */
+
+/* GG_GOLD_SHOP_CHAMPION_V41 */
+#gg-gold-shop .gs-champion-select{
+ width:100%;
+ min-width:0;
+ padding:7px;
+ border:1px solid #9c792b;
+ border-radius:4px;
+ background:#101722;
+ color:#f5d77b;
+ font-size:12px;
+}
+#gg-gold-shop .gs-champion-select option{
+ background:#101722;
+ color:#ffffff;
+}

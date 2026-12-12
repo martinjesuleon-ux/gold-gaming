@@ -1,0 +1,1095 @@
+{
+  "version": 1,
+  "ship": "goliath",
+  "design": "Exalted",
+  "active": 0,
+  "configs": [
+    {
+      "ship": [
+        "i0",
+        "i1",
+        "i2",
+        "i3",
+        "i4",
+        "i5",
+        "i6",
+        "i7",
+        "i8",
+        "i9",
+        "i10",
+        "i11",
+        "i12",
+        "i13",
+        "i14",
+        "i15",
+        "i16",
+        "i17",
+        "i18",
+        "i19",
+        "i20",
+        "i21",
+        "i22",
+        "i23",
+        "i24",
+        "i25",
+        "i26",
+        "i27",
+        "i28",
+        "i29",
+        "i30",
+        "i31",
+        "i32",
+        "i33",
+        "i34",
+        "i35",
+        "i36",
+        "i37",
+        "i38",
+        "i39",
+        "i40",
+        "i41",
+        "i42",
+        "i43"
+      ],
+      "drones": [
+        {
+          "id": "i44",
+          "items": [
+            "i47",
+            "i48"
+          ]
+        },
+        {
+          "id": "i49",
+          "items": [
+            "i52",
+            "i53"
+          ]
+        },
+        {
+          "id": "i54",
+          "items": [
+            "i57",
+            "i58"
+          ]
+        },
+        {
+          "id": "i59",
+          "items": [
+            "i62",
+            "i63"
+          ]
+        },
+        {
+          "id": "i64",
+          "items": [
+            "i67",
+            "i68"
+          ]
+        },
+        {
+          "id": "i69",
+          "items": [
+            "i72",
+            "i73"
+          ]
+        },
+        {
+          "id": "i74",
+          "items": [
+            "i77",
+            "i78"
+          ]
+        },
+        {
+          "id": "i79",
+          "items": [
+            "i82",
+            "i83"
+          ]
+        },
+        {
+          "id": "i84",
+          "items": [
+            "i87",
+            "i88"
+          ]
+        },
+        {
+          "id": "i89",
+          "items": [
+            "i92",
+            "i93"
+          ]
+        }
+      ]
+    },
+    {
+      "ship": [
+        "i42",
+        "i0",
+        "i7",
+        "i8",
+        "i6",
+        "i9",
+        "i22",
+        "i2",
+        "i4",
+        "i5",
+        "i10",
+        "i94",
+        "i95",
+        "i96",
+        "i97",
+        "i98",
+        "i99",
+        "i12",
+        "i3",
+        "i19",
+        "i20",
+        "i21",
+        "i23",
+        "i24",
+        "i25",
+        "i87",
+        "i88",
+        "i26",
+        "i77",
+        "i27",
+        "i78",
+        "i28",
+        "i29",
+        "i100",
+        "i101",
+        "i102",
+        "i103",
+        "i104",
+        "i105",
+        "i106",
+        "i107",
+        "i108",
+        "i43",
+        "i1"
+      ],
+      "drones": [
+        {
+          "id": "i44",
+          "items": [
+            "i17",
+            "i33"
+          ]
+        },
+        {
+          "id": "i49",
+          "items": [
+            "i37",
+            "i38"
+          ]
+        },
+        {
+          "id": "i54",
+          "items": [
+            "i34",
+            "i35"
+          ]
+        },
+        {
+          "id": "i59",
+          "items": [
+            "i15",
+            "i16"
+          ]
+        },
+        {
+          "id": "i64",
+          "items": [
+            "i109",
+            "i36"
+          ]
+        },
+        {
+          "id": "i69",
+          "items": [
+            "i41",
+            "i110"
+          ]
+        },
+        {
+          "id": "i74",
+          "items": [
+            "i13",
+            "i14"
+          ]
+        },
+        {
+          "id": "i79",
+          "items": [
+            "i39",
+            "i40"
+          ]
+        },
+        {
+          "id": "i84",
+          "items": [
+            "i111",
+            "i112"
+          ]
+        },
+        {
+          "id": "i89",
+          "items": [
+            "i113",
+            "i114"
+          ]
+        }
+      ]
+    }
+  ],
+  "items": [
+    {
+      "id": "i0",
+      "category": "cpus",
+      "code": "SL-04",
+      "level": 1,
+      "points": 0
+    },
+    {
+      "id": "i1",
+      "category": "cpus",
+      "code": "SMB-01",
+      "level": 1,
+      "points": 0
+    },
+    {
+      "id": "i2",
+      "category": "cpus",
+      "code": "NC-AWB",
+      "level": 1,
+      "points": 0
+    },
+    {
+      "id": "i3",
+      "category": "cpus",
+      "code": "NC-RRB",
+      "level": 1,
+      "points": 0
+    },
+    {
+      "id": "i4",
+      "category": "cpus",
+      "code": "R0K-T01",
+      "level": 1,
+      "points": 0
+    },
+    {
+      "id": "i5",
+      "category": "cpus",
+      "code": "RL-LB1",
+      "level": 1,
+      "points": 0
+    },
+    {
+      "id": "i6",
+      "category": "cpus",
+      "code": "GEMINEX-XI",
+      "level": 1,
+      "points": 0
+    },
+    {
+      "id": "i7",
+      "category": "cpus",
+      "code": "AJP-01",
+      "level": 1,
+      "points": 0
+    },
+    {
+      "id": "i8",
+      "category": "cpus",
+      "code": "AROL-X",
+      "level": 1,
+      "points": 0
+    },
+    {
+      "id": "i9",
+      "category": "cpus",
+      "code": "ISH-01",
+      "level": 1,
+      "points": 0
+    },
+    {
+      "id": "i10",
+      "category": "lasers",
+      "code": "LF-4",
+      "level": 16,
+      "points": 0
+    },
+    {
+      "id": "i11",
+      "category": "shields",
+      "code": "SG3N-B03",
+      "level": 16,
+      "points": 0
+    },
+    {
+      "id": "i12",
+      "category": "launchers",
+      "code": "HST-2",
+      "level": 1,
+      "points": 0
+    },
+    {
+      "id": "i13",
+      "category": "shields",
+      "code": "SG3N-B03",
+      "level": 16,
+      "points": 0
+    },
+    {
+      "id": "i14",
+      "category": "shields",
+      "code": "SG3N-B03",
+      "level": 16,
+      "points": 0
+    },
+    {
+      "id": "i15",
+      "category": "shields",
+      "code": "SG3N-B03",
+      "level": 16,
+      "points": 0
+    },
+    {
+      "id": "i16",
+      "category": "shields",
+      "code": "SG3N-B03",
+      "level": 16,
+      "points": 0
+    },
+    {
+      "id": "i17",
+      "category": "shields",
+      "code": "SG3N-B03",
+      "level": 16,
+      "points": 0
+    },
+    {
+      "id": "i18",
+      "category": "lasers",
+      "code": "LF-4",
+      "level": 16,
+      "points": 0
+    },
+    {
+      "id": "i19",
+      "category": "lasers",
+      "code": "LF-4",
+      "level": 16,
+      "points": 0
+    },
+    {
+      "id": "i20",
+      "category": "lasers",
+      "code": "LF-4",
+      "level": 16,
+      "points": 0
+    },
+    {
+      "id": "i21",
+      "category": "lasers",
+      "code": "LF-4",
+      "level": 16,
+      "points": 0
+    },
+    {
+      "id": "i22",
+      "category": "cpus",
+      "code": "MIN-T02",
+      "level": 1,
+      "points": 0
+    },
+    {
+      "id": "i23",
+      "category": "lasers",
+      "code": "LF-4",
+      "level": 16,
+      "points": 0
+    },
+    {
+      "id": "i24",
+      "category": "lasers",
+      "code": "LF-4",
+      "level": 16,
+      "points": 0
+    },
+    {
+      "id": "i25",
+      "category": "lasers",
+      "code": "LF-4",
+      "level": 16,
+      "points": 0
+    },
+    {
+      "id": "i26",
+      "category": "lasers",
+      "code": "LF-4",
+      "level": 16,
+      "points": 0
+    },
+    {
+      "id": "i27",
+      "category": "lasers",
+      "code": "LF-4",
+      "level": 16,
+      "points": 0
+    },
+    {
+      "id": "i28",
+      "category": "lasers",
+      "code": "LF-4",
+      "level": 16,
+      "points": 0
+    },
+    {
+      "id": "i29",
+      "category": "lasers",
+      "code": "LF-4",
+      "level": 16,
+      "points": 0
+    },
+    {
+      "id": "i30",
+      "category": "lasers",
+      "code": "LF-4",
+      "level": 16,
+      "points": 0
+    },
+    {
+      "id": "i31",
+      "category": "lasers",
+      "code": "LF-4",
+      "level": 16,
+      "points": 0
+    },
+    {
+      "id": "i32",
+      "category": "lasers",
+      "code": "LF-4",
+      "level": 16,
+      "points": 0
+    },
+    {
+      "id": "i33",
+      "category": "shields",
+      "code": "SG3N-B03",
+      "level": 16,
+      "points": 0
+    },
+    {
+      "id": "i34",
+      "category": "shields",
+      "code": "SG3N-B03",
+      "level": 16,
+      "points": 0
+    },
+    {
+      "id": "i35",
+      "category": "shields",
+      "code": "SG3N-B03",
+      "level": 16,
+      "points": 0
+    },
+    {
+      "id": "i36",
+      "category": "shields",
+      "code": "SG3N-B03",
+      "level": 16,
+      "points": 0
+    },
+    {
+      "id": "i37",
+      "category": "shields",
+      "code": "SG3N-B03",
+      "level": 16,
+      "points": 0
+    },
+    {
+      "id": "i38",
+      "category": "shields",
+      "code": "SG3N-B03",
+      "level": 16,
+      "points": 0
+    },
+    {
+      "id": "i39",
+      "category": "shields",
+      "code": "SG3N-B03",
+      "level": 16,
+      "points": 0
+    },
+    {
+      "id": "i40",
+      "category": "shields",
+      "code": "SG3N-B03",
+      "level": 16,
+      "points": 0
+    },
+    {
+      "id": "i41",
+      "category": "shields",
+      "code": "SG3N-B03",
+      "level": 16,
+      "points": 0
+    },
+    {
+      "id": "i42",
+      "category": "robots",
+      "code": "REP-4",
+      "level": 1,
+      "points": 0
+    },
+    {
+      "id": "i43",
+      "category": "cpus",
+      "code": "CLO4K-XL-CPU",
+      "level": 1,
+      "points": 0
+    },
+    {
+      "id": "i44",
+      "category": "drones",
+      "code": "iris",
+      "level": 16,
+      "points": 3100,
+      "designId": "i45",
+      "designId2": "i46"
+    },
+    {
+      "id": "i45",
+      "category": "drone-designs",
+      "code": "Havoc",
+      "level": 1,
+      "points": 0
+    },
+    {
+      "id": "i46",
+      "category": "drone-designs",
+      "code": "Spartan",
+      "level": 1,
+      "points": 0
+    },
+    {
+      "id": "i47",
+      "category": "lasers",
+      "code": "LF-4",
+      "level": 16,
+      "points": 0
+    },
+    {
+      "id": "i48",
+      "category": "lasers",
+      "code": "LF-4",
+      "level": 16,
+      "points": 0
+    },
+    {
+      "id": "i49",
+      "category": "drones",
+      "code": "iris",
+      "level": 16,
+      "points": 3100,
+      "designId": "i50",
+      "designId2": "i51"
+    },
+    {
+      "id": "i50",
+      "category": "drone-designs",
+      "code": "Havoc",
+      "level": 1,
+      "points": 0
+    },
+    {
+      "id": "i51",
+      "category": "drone-designs",
+      "code": "Spartan",
+      "level": 1,
+      "points": 0
+    },
+    {
+      "id": "i52",
+      "category": "lasers",
+      "code": "LF-4",
+      "level": 16,
+      "points": 0
+    },
+    {
+      "id": "i53",
+      "category": "lasers",
+      "code": "LF-4",
+      "level": 16,
+      "points": 0
+    },
+    {
+      "id": "i54",
+      "category": "drones",
+      "code": "iris",
+      "level": 16,
+      "points": 3100,
+      "designId": "i55",
+      "designId2": "i56"
+    },
+    {
+      "id": "i55",
+      "category": "drone-designs",
+      "code": "Havoc",
+      "level": 1,
+      "points": 0
+    },
+    {
+      "id": "i56",
+      "category": "drone-designs",
+      "code": "Spartan",
+      "level": 1,
+      "points": 0
+    },
+    {
+      "id": "i57",
+      "category": "lasers",
+      "code": "LF-4",
+      "level": 16,
+      "points": 0
+    },
+    {
+      "id": "i58",
+      "category": "lasers",
+      "code": "LF-4",
+      "level": 16,
+      "points": 0
+    },
+    {
+      "id": "i59",
+      "category": "drones",
+      "code": "iris",
+      "level": 16,
+      "points": 3100,
+      "designId": "i60",
+      "designId2": "i61"
+    },
+    {
+      "id": "i60",
+      "category": "drone-designs",
+      "code": "Havoc",
+      "level": 1,
+      "points": 0
+    },
+    {
+      "id": "i61",
+      "category": "drone-designs",
+      "code": "Spartan",
+      "level": 1,
+      "points": 0
+    },
+    {
+      "id": "i62",
+      "category": "lasers",
+      "code": "LF-4",
+      "level": 16,
+      "points": 0
+    },
+    {
+      "id": "i63",
+      "category": "lasers",
+      "code": "LF-4",
+      "level": 16,
+      "points": 0
+    },
+    {
+      "id": "i64",
+      "category": "drones",
+      "code": "iris",
+      "level": 16,
+      "points": 3100,
+      "designId": "i65",
+      "designId2": "i66"
+    },
+    {
+      "id": "i65",
+      "category": "drone-designs",
+      "code": "Havoc",
+      "level": 1,
+      "points": 0
+    },
+    {
+      "id": "i66",
+      "category": "drone-designs",
+      "code": "Spartan",
+      "level": 1,
+      "points": 0
+    },
+    {
+      "id": "i67",
+      "category": "lasers",
+      "code": "LF-4",
+      "level": 16,
+      "points": 0
+    },
+    {
+      "id": "i68",
+      "category": "lasers",
+      "code": "LF-4",
+      "level": 16,
+      "points": 0
+    },
+    {
+      "id": "i69",
+      "category": "drones",
+      "code": "iris",
+      "level": 16,
+      "points": 3100,
+      "designId": "i70",
+      "designId2": "i71"
+    },
+    {
+      "id": "i70",
+      "category": "drone-designs",
+      "code": "Havoc",
+      "level": 1,
+      "points": 0
+    },
+    {
+      "id": "i71",
+      "category": "drone-designs",
+      "code": "Spartan",
+      "level": 1,
+      "points": 0
+    },
+    {
+      "id": "i72",
+      "category": "lasers",
+      "code": "LF-4",
+      "level": 16,
+      "points": 0
+    },
+    {
+      "id": "i73",
+      "category": "lasers",
+      "code": "LF-4",
+      "level": 16,
+      "points": 0
+    },
+    {
+      "id": "i74",
+      "category": "drones",
+      "code": "iris",
+      "level": 16,
+      "points": 3100,
+      "designId": "i75",
+      "designId2": "i76"
+    },
+    {
+      "id": "i75",
+      "category": "drone-designs",
+      "code": "Havoc",
+      "level": 1,
+      "points": 0
+    },
+    {
+      "id": "i76",
+      "category": "drone-designs",
+      "code": "Spartan",
+      "level": 1,
+      "points": 0
+    },
+    {
+      "id": "i77",
+      "category": "lasers",
+      "code": "LF-4",
+      "level": 16,
+      "points": 0
+    },
+    {
+      "id": "i78",
+      "category": "lasers",
+      "code": "LF-4",
+      "level": 16,
+      "points": 0
+    },
+    {
+      "id": "i79",
+      "category": "drones",
+      "code": "iris",
+      "level": 16,
+      "points": 3100,
+      "designId": "i80",
+      "designId2": "i81"
+    },
+    {
+      "id": "i80",
+      "category": "drone-designs",
+      "code": "Havoc",
+      "level": 1,
+      "points": 0
+    },
+    {
+      "id": "i81",
+      "category": "drone-designs",
+      "code": "Spartan",
+      "level": 1,
+      "points": 0
+    },
+    {
+      "id": "i82",
+      "category": "lasers",
+      "code": "LF-4",
+      "level": 16,
+      "points": 0
+    },
+    {
+      "id": "i83",
+      "category": "lasers",
+      "code": "LF-4",
+      "level": 16,
+      "points": 0
+    },
+    {
+      "id": "i84",
+      "category": "drones",
+      "code": "apis",
+      "level": 16,
+      "points": 3100,
+      "designId": "i85",
+      "designId2": "i86"
+    },
+    {
+      "id": "i85",
+      "category": "drone-designs",
+      "code": "Havoc",
+      "level": 1,
+      "points": 0
+    },
+    {
+      "id": "i86",
+      "category": "drone-designs",
+      "code": "Spartan",
+      "level": 1,
+      "points": 0
+    },
+    {
+      "id": "i87",
+      "category": "lasers",
+      "code": "LF-4",
+      "level": 16,
+      "points": 0
+    },
+    {
+      "id": "i88",
+      "category": "lasers",
+      "code": "LF-4",
+      "level": 16,
+      "points": 0
+    },
+    {
+      "id": "i89",
+      "category": "drones",
+      "code": "zeus",
+      "level": 16,
+      "points": 3100,
+      "designId": "i90",
+      "designId2": "i91"
+    },
+    {
+      "id": "i90",
+      "category": "drone-designs",
+      "code": "Havoc",
+      "level": 1,
+      "points": 0
+    },
+    {
+      "id": "i91",
+      "category": "drone-designs",
+      "code": "Spartan",
+      "level": 1,
+      "points": 0
+    },
+    {
+      "id": "i92",
+      "category": "lasers",
+      "code": "LF-4",
+      "level": 16,
+      "points": 0
+    },
+    {
+      "id": "i93",
+      "category": "lasers",
+      "code": "LF-4",
+      "level": 16,
+      "points": 0
+    },
+    {
+      "id": "i94",
+      "category": "engines",
+      "code": "G3N-7900",
+      "level": 1,
+      "points": 0
+    },
+    {
+      "id": "i95",
+      "category": "engines",
+      "code": "G3N-7900",
+      "level": 1,
+      "points": 0
+    },
+    {
+      "id": "i96",
+      "category": "engines",
+      "code": "G3N-7900",
+      "level": 1,
+      "points": 0
+    },
+    {
+      "id": "i97",
+      "category": "engines",
+      "code": "G3N-7900",
+      "level": 1,
+      "points": 0
+    },
+    {
+      "id": "i98",
+      "category": "engines",
+      "code": "G3N-7900",
+      "level": 1,
+      "points": 0
+    },
+    {
+      "id": "i99",
+      "category": "engines",
+      "code": "G3N-7900",
+      "level": 1,
+      "points": 0
+    },
+    {
+      "id": "i100",
+      "category": "engines",
+      "code": "G3N-7900",
+      "level": 1,
+      "points": 0
+    },
+    {
+      "id": "i101",
+      "category": "engines",
+      "code": "G3N-7900",
+      "level": 1,
+      "points": 0
+    },
+    {
+      "id": "i102",
+      "category": "engines",
+      "code": "G3N-7900",
+      "level": 1,
+      "points": 0
+    },
+    {
+      "id": "i103",
+      "category": "engines",
+      "code": "G3N-7900",
+      "level": 1,
+      "points": 0
+    },
+    {
+      "id": "i104",
+      "category": "engines",
+      "code": "G3N-7900",
+      "level": 1,
+      "points": 0
+    },
+    {
+      "id": "i105",
+      "category": "engines",
+      "code": "G3N-7900",
+      "level": 1,
+      "points": 0
+    },
+    {
+      "id": "i106",
+      "category": "engines",
+      "code": "G3N-7900",
+      "level": 1,
+      "points": 0
+    },
+    {
+      "id": "i107",
+      "category": "engines",
+      "code": "G3N-7900",
+      "level": 1,
+      "points": 0
+    },
+    {
+      "id": "i108",
+      "category": "engines",
+      "code": "G3N-7900",
+      "level": 1,
+      "points": 0
+    },
+    {
+      "id": "i109",
+      "category": "shields",
+      "code": "SG3N-B03",
+      "level": 1,
+      "points": 0
+    },
+    {
+      "id": "i110",
+      "category": "shields",
+      "code": "SG3N-B03",
+      "level": 16,
+      "points": 0
+    },
+    {
+      "id": "i111",
+      "category": "shields",
+      "code": "SG3N-B03",
+      "level": 16,
+      "points": 0
+    },
+    {
+      "id": "i112",
+      "category": "shields",
+      "code": "SG3N-B03",
+      "level": 16,
+      "points": 0
+    },
+    {
+      "id": "i113",
+      "category": "shields",
+      "code": "SG3N-B03",
+      "level": 16,
+      "points": 0
+    },
+    {
+      "id": "i114",
+      "category": "shields",
+      "code": "SG3N-B03",
+      "level": 16,
+      "points": 0
+    }
+  ],
+  "pilot": {
+    "points": 50,
+    "skills": {
+      "heat": 5,
+      "alien": 5,
+      "hull1": 2,
+      "hull2": 3,
+      "mine1": 1,
+      "evade1": 2,
+      "evade2": 2,
+      "optics": 5,
+      "repair": 5,
+      "rocket": 5,
+      "shield": 5,
+      "bounty1": 2,
+      "bounty2": 3,
+      "absorption": 5
+    }
+  },
+  "formation": "ring"
+}

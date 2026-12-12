@@ -1,0 +1,5 @@
+'use strict';
+const test=require('node:test'),assert=require('node:assert/strict'),{createTickMetrics}=require('../tick-metrics-v283');
+test('measures tick spacing, synchronous work and snapshot generation independently',()=>{const m=createTickMetrics();assert.equal(m.stats().samples,0);m.record(0,5,null);m.record(50,60,55);m.record(140,200,180);const s=m.stats();assert.equal(s.samples,2);assert.deepEqual(s.intervalMs,{mean:70,p95:90,max:90});assert.deepEqual(s.workMs,{mean:35,p95:60,max:60});assert.deepEqual(s.snapshotMs,{mean:12.5,p95:20,max:20});assert.equal(s.intervalsOver75Ms,1);assert.equal(s.workOver50Ms,1);});
+test('ring remains bounded and rejects invalid measurements',()=>{const m=createTickMetrics(20);m.record(NaN,0,null);for(let i=0;i<100;i++)m.record(i*50,i*50+2,null);const s=m.stats();assert.equal(s.samples,20);assert.equal(s.intervalMs.mean,50);assert.equal(s.workMs.max,2);assert.equal(s.snapshotMs.max,0);});
+test('server diagnostics are behind existing admin authentication',()=>{const s=require('node:fs').readFileSync(require('node:path').join(__dirname,'../server.js'),'utf8');assert.match(s,/app.get\('\/api\/admin\/performance',admin,/);});

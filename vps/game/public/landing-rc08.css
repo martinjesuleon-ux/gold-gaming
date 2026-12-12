@@ -1,0 +1,374 @@
+#join.rc08-landing{
+    box-sizing:border-box!important;
+    width:100%!important;
+    max-width:1180px!important;
+    max-height:none!important;
+    margin:0 auto!important;
+    padding:30px!important;
+    display:grid!important;
+    grid-template-columns:minmax(0,1fr) minmax(0,1fr);
+    gap:30px!important;
+    background:#080d16ee!important;
+    border:1px solid #b9954b66!important;
+    border-radius:16px!important;
+    box-shadow:0 24px 90px #0009;
+}
+.rc08-shell{
+    box-sizing:border-box!important;
+    width:min(1240px,96vw)!important;
+    max-width:none!important;
+    height:auto!important;
+    max-height:96vh!important;
+    overflow-y:auto!important;
+    padding:20px!important;
+    background:transparent!important;
+    border:0!important;
+    box-shadow:none!important;
+}
+#rc08Header{
+    grid-column:1/-1;
+    display:flex;
+    align-items:center;
+    justify-content:space-between;
+    padding:0 0 18px;
+    border-bottom:1px solid #c6a45c44;
+}
+#rc08Header strong{
+    font-size:23px;
+    letter-spacing:3px;
+    color:#e8c475;
+}
+#rc08Header span{
+    font-size:11px;
+    letter-spacing:2px;
+    color:#acb9c9;
+}
+#rc08Hero{
+    grid-column:1/-1;
+    min-height:230px;
+    display:flex;
+    flex-direction:column;
+    justify-content:center;
+    padding:35px;
+    border:1px solid #b9954b44;
+    border-radius:12px;
+    background:
+      linear-gradient(90deg,#080c16 8%,#080c16cc 42%,transparent),
+      url('/assets/goliath-rc202/base.webp') right center/contain no-repeat,
+      radial-gradient(ellipse at 80% 50%,#57401c,#111c2d 55%,#080c16);
+}
+#rc08Hero h1{
+    margin:8px 0!important;
+    font-size:clamp(30px,4vw,54px)!important;
+    line-height:1.1;
+    color:#f0d28d!important;
+    letter-spacing:2px;
+}
+#rc08Hero p{
+    color:#c0cad8;
+    font-size:15px;
+    line-height:1.5;
+}
+#rc08Hero small{
+    color:#e2b759;
+    letter-spacing:3px;
+}
+#join.rc08-landing #rc07Fields{
+    width:100%!important;
+    min-width:0!important;
+    box-sizing:border-box;
+    padding:24px;
+    background:#111925;
+    border:1px solid #344052;
+    border-radius:12px;
+    gap:13px;
+}
+#rc07Fields input:not([type=radio]):not([type=checkbox]){
+    box-sizing:border-box!important;
+    width:100%!important;
+    min-height:44px;
+    border:1px solid #455266;
+    border-radius:6px;
+    background:#090f19;
+    color:#fff;
+}
+#rc07Fields #launch{
+    min-height:48px;
+    background:linear-gradient(135deg,#f0d28b,#aa792d)!important;
+    color:#101018!important;
+    font-weight:900;
+    letter-spacing:2px;
+    border:0!important;
+    border-radius:6px;
+}
+#rc07Preference{
+    width:100%!important;
+    min-width:0!important;
+    align-content:start;
+    gap:14px!important;
+}
+#rc07Preference h2{
+    font-size:20px!important;
+    margin:0 0 6px;
+    letter-spacing:2px;
+}
+.rc08-landing .rc07-card{
+    box-sizing:border-box;
+    position:relative;
+    min-height:205px!important;
+    overflow:hidden;
+    padding:20px!important;
+    justify-content:flex-end;
+    border-radius:10px!important;
+    transition:border-color .2s,transform .2s,box-shadow .2s;
+}
+.rc08-landing .rc07-card:hover{
+    transform:translateY(-2px);
+    border-color:#e6bd65;
+}
+.rc08-landing .rc07-card:has(input:checked){
+    border:2px solid #e9c16b!important;
+    box-shadow:0 0 20px #c99b3944;
+}
+.rc08-landing .rc07-card span{
+    position:relative;
+    z-index:2;
+    font-size:17px;
+    font-weight:800;
+    letter-spacing:1px;
+}
+.rc08-landing .rc07-card img{
+    position:absolute;
+    inset:0;
+    width:100%!important;
+    height:100%!important;
+    object-fit:contain;
+    opacity:.8;
+    pointer-events:none;
+}
+.rc08-landing .rc07-gold{
+    background:radial-gradient(ellipse at center,#59401f,#111925 70%)!important;
+}
+.rc08-landing .rc07-gold:after{
+    content:'';
+    position:absolute;
+    inset:0;
+    background:linear-gradient(transparent 30%,#080d16 100%);
+}
+.rc08-landing .rc07-retro{
+    background:
+      linear-gradient(0deg,#080d16 5%,transparent 100%),
+      url('/retro/npc-f0048.jpg') center 35%/cover!important;
+}
+.rc08-landing .rc07-pvp{
+    padding:20px!important;
+    border-color:#a85249!important;
+    background:linear-gradient(135deg,#32191c,#111925)!important;
+}
+.rc08-landing .rc07-pvp strong{
+    font-size:18px;
+    color:#ffb1a4;
+}
+#rc08Footer{
+    grid-column:1/-1;
+    text-align:center;
+    padding:18px 0 0;
+    border-top:1px solid #c6a45c33;
+    font-size:11px;
+    letter-spacing:2px;
+    color:#8c9bae;
+}
+#join.rc08-landing:not(.rc07-register){
+    grid-template-columns:1fr;
+    max-width:760px!important;
+}
+@media(max-width:760px){
+    .rc08-shell{padding:8px!important}
+    #join.rc08-landing{
+        grid-template-columns:1fr!important;
+        padding:14px!important;
+        gap:16px!important;
+    }
+    #rc08Hero{padding:20px;min-height:180px}
+    #rc08Header strong{font-size:17px}
+    #rc08Header span{display:none}
+    #join.rc08-landing #rc07Fields{padding:16px}
+}
+
+/* RC08.1 - Ajuste automatico de pantalla */
+
+@media (min-width:761px){
+
+.rc08-shell{
+    width:min(1180px,96vw)!important;
+    max-height:98dvh!important;
+    padding:8px!important;
+    overflow:visible!important;
+}
+
+#join.rc08-landing{
+    padding:16px!important;
+    gap:12px!important;
+    max-height:none!important;
+    overflow:visible!important;
+}
+
+#rc08Header{
+    padding:0 0 8px!important;
+}
+
+#rc08Header strong{
+    font-size:20px!important;
+}
+
+#rc08Hero{
+    box-sizing:border-box;
+    min-height:0!important;
+    height:clamp(85px,15vh,155px)!important;
+    padding:12px 24px!important;
+}
+
+#rc08Hero h1{
+    font-size:clamp(22px,3vh,36px)!important;
+    margin:3px 0!important;
+}
+
+#rc08Hero h1 br{
+    display:none;
+}
+
+#rc08Hero p{
+    font-size:12px!important;
+    margin:4px 0!important;
+}
+
+#rc08Hero small{
+    font-size:9px!important;
+}
+
+#join.rc08-landing #rc07Fields{
+    padding:14px!important;
+    gap:6px!important;
+}
+
+#rc07Fields h1{
+    font-size:clamp(22px,3.5vh,36px)!important;
+    margin:3px 0!important;
+}
+
+#rc07Fields p{
+    margin:4px 0!important;
+}
+
+#rc07Fields input:not([type=radio]):not([type=checkbox]){
+    min-height:32px!important;
+    height:34px!important;
+    padding:6px 10px!important;
+}
+
+#rc07Fields #launch{
+    min-height:36px!important;
+    padding:8px!important;
+}
+
+#rc07Preference{
+    gap:8px!important;
+}
+
+#rc07Preference h2{
+    font-size:16px!important;
+    margin:0!important;
+}
+
+.rc08-landing .rc07-card{
+    min-height:clamp(90px,16vh,155px)!important;
+    padding:12px!important;
+}
+
+.rc08-landing .rc07-card span{
+    font-size:14px!important;
+}
+
+.rc08-landing .rc07-pvp{
+    padding:12px!important;
+}
+
+.rc08-landing .rc07-pvp strong{
+    font-size:14px!important;
+}
+
+.rc08-landing .rc07-pvp p{
+    margin:5px 0!important;
+    font-size:11px!important;
+}
+
+.rc08-landing .rc07-pvp small{
+    font-size:10px!important;
+    line-height:1.4!important;
+}
+
+#rc08Footer{
+    padding:6px 0 0!important;
+    font-size:9px!important;
+}
+
+}
+
+.rc08-landing .rc07-gold{
+    background:linear-gradient(0deg,#080d16,transparent 65%),url('/landing-gold.webp') center/cover no-repeat!important;
+}
+
+.rc08-landing .rc07-retro{
+    background:linear-gradient(0deg,#080d16,transparent 65%),url('/landing-retro.webp') center/cover no-repeat!important;
+}
+
+.rc08-landing .rc07-gold img,
+.rc08-landing .rc07-gold:after{
+    display:none!important;
+}
+
+.rc08-landing .rc07-card span{
+    text-shadow:0 2px 5px #000;
+}
+
+
+/* RC08.3 */
+#join.rc08-landing #rc07Preference{
+    display:flex;
+    flex-direction:column;
+    gap:10px;
+}
+
+#join.rc08-landing .rc07-card{
+    flex:1 1 auto;
+    min-height:clamp(180px,27vh,290px)!important;
+    border-radius:12px;
+}
+
+#join.rc08-landing .rc07-gold{
+    background:linear-gradient(0deg,rgba(5,9,15,.85),transparent 40%),url('/landing-gold.webp') center center/cover no-repeat!important;
+}
+
+#join.rc08-landing .rc07-retro{
+    background:linear-gradient(0deg,rgba(5,9,15,.85),transparent 40%),url('/landing-retro.webp') center center/cover no-repeat!important;
+}
+
+#join.rc08-landing .rc07-card span{
+    font-size:17px;
+}
+
+#join.rc08-landing .rc07-card small{
+    font-size:13px;
+}
+
+#join.rc08-landing .rc07-pvp{
+    padding:14px!important;
+    line-height:1.5;
+}
+
+@media(max-height:800px){
+    #join.rc08-landing .rc07-card{
+        min-height:clamp(140px,24vh,220px)!important;
+    }
+}
+

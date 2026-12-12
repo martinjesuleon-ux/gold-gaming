@@ -1,0 +1,201 @@
+#hud .arsenal[data-quick-arsenal=true]{width:min(650px,64vw)!important;background:transparent!important;border:0!important;box-shadow:none!important;padding:0!important;gap:3px}
+#hud .arsenal[data-quick-arsenal=true]>.gg-arsenal-source{display:none!important}
+#hud .arsenal[data-quick-arsenal=true]>div:not(.gg-premium-slots):not(.gg-arsenal-source){display:none}
+#hud .gg-quick-wrap{--slot:clamp(30px,4vw,55px);position:relative;width:100%;display:grid;gap:3px;pointer-events:auto}
+#hud .gg-quick-expanded{display:grid;gap:3px;min-width:0}
+#hud .gg-quick-tray{display:flex;gap:3px;overflow-x:auto;max-width:100%;min-height:var(--slot);scrollbar-width:thin;padding-bottom:2px}
+#hud .gg-quick-categories{display:grid;grid-template-columns:repeat(11,minmax(0,1fr));gap:3px}
+#hud .gg-quick-bar{display:grid!important;grid-template-columns:repeat(10,minmax(0,1fr));gap:3px}
+#hud .gg-quick-wrap button{position:relative;min-width:0;padding:0!important;letter-spacing:0;color:#f7e6b6;border:1px solid #6ab5d5;border-radius:4px;background:linear-gradient(145deg,#2b465a,#0b1824 65%,#1f3545);box-shadow:inset 0 0 0 1px #101f2b;font:700 12px Arial,sans-serif}
+#hud .gg-quick-wrap button:hover{border-color:#d7d9a0;filter:brightness(1.15)}
+#hud .gg-quick-wrap button.active,#hud .gg-quick-wrap button[aria-pressed=true],#hud .gg-quick-wrap button.gg-quick-chosen{border-color:#ffcf67!important;outline:1px solid #ffda7a;outline-offset:-2px;background:linear-gradient(#35536a,#142632);color:#ffdf84}
+#hud .gg-quick-wrap button.gg-quick-drop{outline:2px dashed #a3e9ff;outline-offset:-3px}
+#hud .gg-quick-category{height:var(--slot);font-size:clamp(16px,2.3vw,29px)!important}
+#hud .gg-quick-wrap :is(.gg-quick-slot,.gg-quick-item){height:var(--slot)!important;display:flex;flex-direction:column;align-items:center;justify-content:center;overflow:hidden}
+#hud .gg-quick-item{flex:0 0 var(--slot)}
+#hud .gg-quick-wrap :is(.gg-quick-slot,.gg-quick-item) canvas{width:82%;height:55%;object-fit:contain;pointer-events:none}
+#hud .gg-quick-icon{font-size:clamp(14px,2vw,25px);line-height:1;pointer-events:none}
+#hud .gg-quick-code,#hud .gg-quick-count{font-size:clamp(7px,.8vw,10px);line-height:1.08;max-width:100%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;pointer-events:none}
+#hud .gg-quick-count{color:#c2e9ff;font-variant-numeric:tabular-nums}
+#hud .gg-quick-wrap .gg-quick-slot[data-shortcut]::after{top:auto!important;bottom:1px;right:2px;font-size:8px;line-height:10px;padding:0 1px;background:#06101a;border:0}
+#hud .gg-quick-toggle{position:absolute!important;right:-34px;bottom:22px;width:30px;height:30px;font-size:20px!important}
+#hud .gg-quick-hint,#hud .gg-quick-status{font:11px Arial,sans-serif;color:#d0e5f1;text-shadow:1px 1px #000;min-height:12px}
+#hud .gg-quick-hint .gg-quick-reset{padding:2px 5px!important;font-size:10px}
+#hud .gg-premium-slots{display:grid!important;grid-template-columns:repeat(10,minmax(0,1fr))!important}
+#hud .gg-premium-slots[hidden]{display:none!important}
+@media(max-width:800px){#hud .arsenal[data-quick-arsenal=true]{width:calc(100vw - 76px)!important}#hud .gg-quick-wrap{--slot:clamp(26px,7vw,44px)}}
+
+/* RC35: compact battle bar, real cooldown and status indicators. */
+#hud .arsenal[data-quick-arsenal=true]{width:min(550px,55vw)!important;gap:1px}
+#hud .gg-quick-wrap{--slot:clamp(30px,3.4vw,46px);gap:2px}
+#hud .gg-quick-expanded,#hud .gg-quick-tray,#hud .gg-quick-categories,#hud .gg-quick-bar{gap:2px}
+#hud .gg-quick-tray{padding-bottom:0;min-height:var(--slot)}
+#hud .gg-quick-wrap :is(.gg-quick-slot,.gg-quick-item){justify-content:center;border-radius:2px;background:linear-gradient(#2c4154,#142534 65%,#0a1723)}
+#hud .gg-quick-wrap :is(.gg-quick-slot,.gg-quick-item) canvas{width:94%;height:76%;margin-top:-5px}
+#hud .gg-quick-code{display:none}
+#hud .gg-quick-count{position:absolute;left:2px;bottom:1px;font:700 9px/10px monospace;letter-spacing:-.25px;max-width:calc(100% - 11px)}
+#hud .gg-quick-state{position:absolute;bottom:1px;left:2px;font:700 8px/10px Arial;color:#f3dba5;pointer-events:none}
+#hud .gg-quick-state:empty,#hud .gg-quick-cool:empty{display:none}
+#hud .gg-quick-cool{position:absolute;top:2px;left:3px;right:3px;border:1px solid #597f9a;background:#071522d9;color:#d8ecff;font:700 9px/11px monospace;text-align:center;pointer-events:none}
+#hud .gg-quick-recharging canvas{opacity:.5}
+#hud .gg-quick-unavailable canvas{opacity:.38}
+#hud .gg-quick-unavailable .gg-quick-state{color:#ffad96}
+#hud .gg-quick-toggle{right:-30px;bottom:15px;width:26px;height:26px;border:1px solid #71c1df;border-radius:6px;background:linear-gradient(#304b60,#0d1c2b);color:#c5e8f8;font-size:17px!important}
+#hud .gg-quick-hint{position:absolute;top:-16px;right:0;min-height:0;line-height:1;opacity:.65}
+#hud .gg-quick-hint .gg-quick-reset{padding:0 3px!important;font:9px/12px Arial}
+#hud .gg-quick-status{position:absolute;bottom:100%;left:0;max-width:100%;background:#081725d9;pointer-events:none;min-height:0;font-size:11px}
+#hud .gg-quick-status:empty{display:none}
+#hud .gg-quick-wrap .gg-quick-slot[data-shortcut]::after{font:700 8px/10px monospace;right:1px;bottom:1px}
+@media(max-width:800px){#hud .arsenal[data-quick-arsenal=true]{width:calc(100vw - 72px)!important}#hud .gg-quick-wrap{--slot:clamp(26px,6.4vw,42px)}}
+
+#hud .gg-quick-wrap .gg-premium-slots{gap:2px;margin:0;padding:0;background:transparent}#hud .gg-quick-wrap .gg-premium-slots .gg-quick-slot[data-shortcut]::after{content:attr(data-shortcut);position:absolute;bottom:1px;right:1px;color:#ffe4a0;background:#06101a;font:700 8px/10px monospace;pointer-events:none}#hud .gg-quick-wrap .gg-premium-slots .gg-quick-slot{border-color:#b99a51}
+
+#hud .gg-quick-tray[data-group=other] { flex-wrap:wrap; max-height:calc(3 * var(--slot) + 8px); overflow-y:auto; }
+#hud .gg-pet-shortcut { position:relative; display:grid; place-items:center; width:76%; aspect-ratio:1; color:#ffce73; background:#e9a53a; clip-path:polygon(50% 0,95% 24%,95% 76%,50% 100%,5% 76%,5% 24%); }
+#hud .gg-pet-shortcut::before { content:''; position:absolute; inset:1.5px; background:#162633; clip-path:inherit; }
+#hud .gg-pet-shortcut > * { position:relative; pointer-events:none; }
+#hud .gg-quick-wrap .gg-pet-shortcut canvas { width:94%; height:84%; margin:0; object-fit:contain; filter:grayscale(1) sepia(1) saturate(2.7); }
+
+/* Keep both quick-slot rows inside the viewport in windowed mode. */
+#hud .arsenal[data-quick-arsenal=true]{bottom:max(14px,env(safe-area-inset-bottom))!important;max-height:calc(100dvh - 32px)!important}
+@media(max-height:500px){
+ #hud .gg-quick-wrap{--slot:clamp(23px,8dvh,35px)}
+}
+
+/* GG_RC8494_KUCURBIUM_ARSENAL: show complete rows, no scrollbars. */
+#hud .arsenal[data-quick-arsenal=true]{
+ overflow:visible!important;min-height:max-content!important;max-height:none!important;
+ min-width:min(250px,calc(100vw - 70px))!important;container-type:inline-size;
+ scrollbar-width:none!important;
+}
+#hud .arsenal[data-quick-arsenal=true]::-webkit-scrollbar,#hud .gg-quick-wrap *::-webkit-scrollbar{display:none!important}
+#hud .arsenal[data-quick-arsenal=true] .gg-quick-wrap{
+ --slot:clamp(20px,calc((100cqi - 20px)/11),82px);
+ width:100%;min-width:0;overflow:visible!important;gap:2px;
+}
+#hud .gg-quick-wrap,#hud .gg-quick-expanded,#hud .gg-quick-categories,#hud .gg-quick-bar,#hud .gg-quick-wrap .gg-premium-slots{overflow:visible!important;scrollbar-width:none!important;min-width:0}
+#hud .gg-quick-wrap .gg-quick-tray{
+ display:grid!important;grid-template-columns:repeat(11,minmax(0,1fr));gap:2px;
+ overflow:visible!important;scrollbar-width:none!important;min-height:0!important;height:auto!important;padding:0!important
+}
+#hud .gg-quick-wrap .gg-quick-tray:empty,#hud .gg-quick-expanded[hidden],#hud .gg-quick-wrap .gg-premium-slots[hidden]{display:none!important}
+#hud .gg-quick-wrap .gg-quick-item{width:100%;min-width:0}
+#hud .gg-quick-wrap .gg-quick-category{font-size:clamp(12px,calc(var(--slot)*.52),36px)!important}
+#hud .gg-quick-wrap .gg-quick-count{font-size:clamp(6px,calc(var(--slot)*.2),13px)}
+#hud .gg-quick-wrap .gg-quick-state{font-size:clamp(6px,calc(var(--slot)*.17),12px)}
+
+/* GG_RC8496_ARSENAL_UP: the battle rows stay in place; only the item tray scrolls. */
+#hud .arsenal[data-quick-arsenal=true]{overflow:visible!important;align-content:start!important}
+#hud .arsenal[data-quick-arsenal=true] .gg-quick-wrap{position:relative!important;align-content:start!important;overflow:visible!important;min-height:0!important}
+#hud .arsenal[data-quick-arsenal=true] .gg-quick-expanded{
+ position:absolute!important;bottom:calc(100% + 2px)!important;top:auto!important;left:0!important;right:0!important;
+ width:100%!important;max-width:100%!important;height:auto!important;min-width:0!important;
+ display:grid!important;gap:2px;overflow:visible!important;z-index:10;
+}
+#hud .arsenal[data-quick-arsenal=true] .gg-quick-expanded[hidden]{display:none!important}
+#hud .arsenal[data-quick-arsenal=true] .gg-quick-tray{
+ display:flex!important;flex-flow:row nowrap!important;align-items:stretch;gap:2px;
+ width:100%!important;max-width:100%!important;min-width:0!important;
+ overflow-x:auto!important;overflow-y:hidden!important;
+ scrollbar-width:thin!important;scrollbar-color:#748ea1 #11202c;
+ height:auto!important;min-height:0!important;padding:0 0 2px!important;
+}
+#hud .arsenal[data-quick-arsenal=true] .gg-quick-tray:empty{display:none!important}
+#hud .arsenal[data-quick-arsenal=true] .gg-quick-tray::-webkit-scrollbar{display:block!important;height:7px!important;width:0!important}
+#hud .arsenal[data-quick-arsenal=true] .gg-quick-tray::-webkit-scrollbar-track{background:#11202c;border-radius:2px}
+#hud .arsenal[data-quick-arsenal=true] .gg-quick-tray::-webkit-scrollbar-thumb{background:#748ea1;border-radius:3px;border:1px solid #32495b}
+#hud .arsenal[data-quick-arsenal=true] .gg-quick-tray .gg-quick-item{
+ flex:0 0 var(--slot)!important;width:var(--slot)!important;min-width:var(--slot)!important;max-width:var(--slot)!important
+}
+#hud .arsenal[data-quick-arsenal=true] .gg-quick-categories,
+#hud .arsenal[data-quick-arsenal=true] .gg-quick-bar,
+#hud .arsenal[data-quick-arsenal=true] .gg-premium-slots{overflow:visible!important;scrollbar-width:none!important}
+
+
+/* RC058B - Geometria PC */
+html:not([data-gg-device="mobile"])
+#hud .arsenal[data-quick-arsenal=true]{
+ overflow:visible!important;
+}
+
+html:not([data-gg-device="mobile"])
+#hud .arsenal[data-quick-arsenal=true] .gg-quick-toggle{
+ right:-30px!important;
+ bottom:18px!important;
+ width:26px!important;
+ height:26px!important;
+}
+
+html:not([data-gg-device="mobile"])
+#hud .arsenal[data-quick-arsenal=true] > .gg213-resize[data-edge="se"]{
+ width:26px!important;
+ height:16px!important;
+ bottom:auto!important;
+ right:auto!important;
+ cursor:se-resize!important;
+ z-index:1000!important;
+ pointer-events:auto!important;
+}
+
+/* RC058C - Movimiento libre PC */
+
+#hud .ggMoveRC058C{
+ display:none!important;
+}
+
+html:not([data-gg-device="mobile"])
+#hud .arsenal[data-quick-arsenal=true] > .ggMoveRC058C{
+ display:flex!important;
+ position:absolute!important;
+ top:-25px!important;
+ left:50%!important;
+ transform:translateX(-50%)!important;
+ width:84px!important;
+ height:21px!important;
+ align-items:center!important;
+ justify-content:center!important;
+ background:linear-gradient(#263b4b,#101c27)!important;
+ color:#cbdbe7!important;
+ border:1px solid #607b8d!important;
+ border-radius:4px!important;
+ font:700 10px Arial,sans-serif!important;
+ cursor:move!important;
+ touch-action:none!important;
+ user-select:none!important;
+ pointer-events:auto!important;
+ z-index:1001!important;
+}
+
+html:not([data-gg-device="mobile"])
+#hud .ggMoveRC058C:hover{
+ color:#ffe0a0!important;
+ border-color:#d5b66c!important;
+}
+
+/* RC058D - Controles verticales */
+
+html:not([data-gg-device="mobile"])
+#hud .arsenal[data-quick-arsenal=true] > .ggMoveRC058C{
+ width:26px!important;
+ height:26px!important;
+ right:auto!important;
+ bottom:auto!important;
+ transform:none!important;
+ font-size:0!important;
+ cursor:move!important;
+ touch-action:none!important;
+}
+
+html:not([data-gg-device="mobile"])
+#hud .arsenal[data-quick-arsenal=true] > .ggMoveRC058C::before{
+ content:"\2194";
+ font-size:21px!important;
+ position:absolute;
+}
+
+html:not([data-gg-device="mobile"])
+#hud .arsenal[data-quick-arsenal=true] > .ggMoveRC058C::after{
+ content:"\2195";
+ font-size:21px!important;
+ position:absolute;
+}
